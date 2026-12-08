@@ -68,7 +68,7 @@ export default defineRailway(() => {
     source: chatwoot,
     build: { buildEnvironment: "V3", builder: "DOCKERFILE" },
     start:
-      "POSTGRES_STATEMENT_TIMEOUT=600s bundle exec rails db:chatwoot_prepare && bundle exec rails ip_lookup:setup && bin/rails server -p $PORT -e $RAILS_ENV",
+      '/bin/sh -c "POSTGRES_STATEMENT_TIMEOUT=600s bundle exec rails db:chatwoot_prepare && bundle exec rails ip_lookup:setup && bin/rails server -p $PORT -e $RAILS_ENV"',
     replicas: { iad: 1 },
     env: chatwootEnv,
   });
@@ -77,7 +77,7 @@ export default defineRailway(() => {
     source: chatwoot,
     build: { buildEnvironment: "V3", builder: "DOCKERFILE" },
     start:
-      "bundle exec rails ip_lookup:setup && bundle exec sidekiq -C config/sidekiq.yml",
+      '/bin/sh -c "bundle exec rails ip_lookup:setup && bundle exec sidekiq -C config/sidekiq.yml"',
     replicas: { iad: 1 },
     env: chatwootEnv,
   });
