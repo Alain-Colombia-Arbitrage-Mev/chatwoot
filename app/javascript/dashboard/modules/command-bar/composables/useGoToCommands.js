@@ -40,12 +40,11 @@ const GO_TO_COMMANDS = [
     shortcut: 'Alt+KeyV',
   },
   {
-    id: 'goto_captain',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN',
-    section: SECTION_GENERAL,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_assistants_overview_index' },
+    id: 'open_agent_bots_settings',
+    title: 'SIDEBAR.AGENT_BOTS',
+    section: SECTION_SETTINGS,
+    icon: 'i-lucide-bot',
+    routeName: 'agent_bots',
   },
   {
     id: 'goto_calls_dashboard',

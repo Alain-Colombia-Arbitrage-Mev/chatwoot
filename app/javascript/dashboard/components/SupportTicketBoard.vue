@@ -456,9 +456,11 @@ function onEscalationChange(ticket, escalated) {
 </script>
 
 <template>
-  <section class="flex flex-col flex-1 min-h-0 bg-n-surface-1">
+  <section
+    class="flex flex-col flex-1 min-h-0 min-w-0 overflow-y-auto [container-type:inline-size] bg-n-surface-1"
+  >
     <div class="px-3 py-3 border-y border-n-weak bg-n-surface-2">
-      <div class="flex items-start justify-between gap-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex items-start min-w-0 gap-2">
           <span
             class="inline-flex items-center justify-center flex-shrink-0 rounded-lg size-8 bg-n-brand/10 text-n-brand"
@@ -490,7 +492,9 @@ function onEscalationChange(ticket, escalated) {
         />
       </div>
 
-      <div class="grid grid-cols-2 gap-2 mt-3 xl:grid-cols-6">
+      <div
+        class="grid grid-cols-2 gap-2 mt-3 [@container(min-width:38rem)]:grid-cols-3 [@container(min-width:58rem)]:grid-cols-6"
+      >
         <div
           v-for="item in summaryItems"
           :key="item.key"
@@ -529,7 +533,7 @@ function onEscalationChange(ticket, escalated) {
         >
           <span class="truncate">{{ item.label }}</span>
           <span
-            class="px-1.5 py-0.5 rounded-md text-xxs"
+            class="max-w-full break-words px-1.5 py-0.5 rounded-md text-xxs"
             :class="
               activeBoardFilter === item.key
                 ? 'bg-white/20 text-white'
@@ -558,59 +562,68 @@ function onEscalationChange(ticket, escalated) {
       </NextInput>
     </div>
 
-    <div class="flex-1 min-h-0 overflow-auto">
-      <table class="min-w-[1060px] w-full border-separate border-spacing-0">
-        <thead class="sticky top-0 z-10 bg-n-surface-1">
-          <tr class="text-left border-b border-n-weak">
+    <div class="flex-1">
+      <table
+        class="block w-full border-separate border-spacing-0 [@container(min-width:72rem)]:table [@container(min-width:72rem)]:table-fixed"
+        role="table"
+      >
+        <thead
+          class="hidden sticky top-0 z-10 bg-n-surface-1 [@container(min-width:72rem)]:table-header-group"
+          role="rowgroup"
+        >
+          <tr class="text-start border-b border-n-weak">
             <th
-              class="px-3 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="w-1/5 px-3 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.TICKET') }}
             </th>
             <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="px-2 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.STATUS') }}
             </th>
             <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="px-2 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.PRIORITY') }}
             </th>
             <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="px-2 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.ESCALATION') }}
             </th>
             <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="px-2 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.RESOLUTIVE') }}
             </th>
             <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="px-2 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.ENDED') }}
             </th>
             <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="px-2 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.RESPONSIBLE') }}
             </th>
             <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="px-2 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.TEAM') }}
             </th>
             <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
+              class="px-2 py-2 text-xxs font-semibold uppercase break-words text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.UPDATED') }}
             </th>
             <th class="px-3 py-2" />
           </tr>
         </thead>
-        <tbody>
+        <tbody
+          class="block p-3 space-y-3 [@container(min-width:72rem)]:table-row-group [@container(min-width:72rem)]:p-0 [@container(min-width:72rem)]:space-y-0"
+          role="rowgroup"
+        >
           <tr v-if="isLoading && !tickets.length">
             <td colspan="10" class="px-3 py-6 text-center text-n-slate-11">
               <Spinner class="inline-block text-n-brand" />
@@ -627,11 +640,15 @@ function onEscalationChange(ticket, escalated) {
           <tr
             v-for="ticket in visibleTickets"
             :key="ticket.id"
-            class="group border-b cursor-pointer border-n-weak hover:bg-n-alpha-1"
+            class="grid grid-cols-2 gap-x-2 overflow-hidden border rounded-lg cursor-pointer border-n-weak hover:bg-n-alpha-1 [@container(min-width:40rem)]:grid-cols-3 [@container(min-width:72rem)]:table-row"
+            role="row"
             :class="{ 'bg-n-amber-2': ticketNeedsRouting(ticket) }"
             @click="emit('openTicket', ticket)"
           >
-            <td class="px-3 py-3 align-top border-b border-n-weak">
+            <td
+              class="col-span-full px-3 py-3 align-top border-b border-n-weak"
+              role="cell"
+            >
               <div class="flex items-start min-w-0 gap-2">
                 <span
                   class="inline-flex items-center justify-center flex-shrink-0 min-w-8 h-7 px-1.5 mt-0.5 rounded-md bg-n-slate-3 text-xxs font-medium text-n-slate-11"
@@ -645,21 +662,21 @@ function onEscalationChange(ticket, escalated) {
                     }}
                   </p>
                   <p
-                    class="m-0 mt-0.5 text-xs leading-5 text-n-slate-11 line-clamp-2"
+                    class="m-0 mt-0.5 text-xs leading-5 break-words text-n-slate-11 line-clamp-2"
                   >
                     {{ ticketSubject(ticket) }}
                   </p>
-                  <div class="flex flex-wrap gap-1 mt-2">
+                  <div class="flex flex-wrap min-w-0 gap-1 mt-2">
                     <span
                       v-if="ticketInbox(ticket)?.name"
-                      class="px-1.5 py-0.5 rounded-md bg-n-slate-3 text-xxs text-n-slate-11"
+                      class="max-w-full break-words px-1.5 py-0.5 rounded-md bg-n-slate-3 text-xxs text-n-slate-11"
                     >
                       {{ ticketInbox(ticket).name }}
                     </span>
                     <span
                       v-for="label in ticketLabels(ticket)"
                       :key="label"
-                      class="px-1.5 py-0.5 rounded-md bg-n-alpha-2 text-xxs text-n-slate-11"
+                      class="max-w-full break-words px-1.5 py-0.5 rounded-md bg-n-alpha-2 text-xxs text-n-slate-11"
                     >
                       {{ labelName(label) }}
                     </span>
@@ -667,9 +684,14 @@ function onEscalationChange(ticket, escalated) {
                 </div>
               </div>
             </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
+            <td
+              role="cell"
+              :data-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.STATUS')"
+              class="min-w-0 px-3 py-2 align-top text-xs border-n-weak text-n-slate-11 before:block before:mb-1 before:font-medium before:content-[attr(data-label)] [@container(min-width:72rem)]:px-2 [@container(min-width:72rem)]:py-3 [@container(min-width:72rem)]:border-b [@container(min-width:72rem)]:before:hidden"
+              @click.stop
+            >
               <select
-                class="w-28 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
+                class="w-full h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
                 :value="ticket.status"
                 :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.STATUS')"
                 @change="onStatusChange(ticket, $event)"
@@ -683,9 +705,14 @@ function onEscalationChange(ticket, escalated) {
                 </option>
               </select>
             </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
+            <td
+              role="cell"
+              :data-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.PRIORITY')"
+              class="min-w-0 px-3 py-2 align-top text-xs border-n-weak text-n-slate-11 before:block before:mb-1 before:font-medium before:content-[attr(data-label)] [@container(min-width:72rem)]:px-2 [@container(min-width:72rem)]:py-3 [@container(min-width:72rem)]:border-b [@container(min-width:72rem)]:before:hidden"
+              @click.stop
+            >
               <select
-                class="w-28 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
+                class="w-full h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
                 :value="ticket.priority || ''"
                 :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.PRIORITY')"
                 @change="onPriorityChange(ticket, $event)"
@@ -699,7 +726,12 @@ function onEscalationChange(ticket, escalated) {
                 </option>
               </select>
             </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
+            <td
+              role="cell"
+              :data-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.ESCALATION')"
+              class="min-w-0 px-3 py-2 align-top text-xs border-n-weak text-n-slate-11 before:block before:mb-1 before:font-medium before:content-[attr(data-label)] [@container(min-width:72rem)]:px-2 [@container(min-width:72rem)]:py-3 [@container(min-width:72rem)]:border-b [@container(min-width:72rem)]:before:hidden"
+              @click.stop
+            >
               <div class="flex flex-col items-start gap-2">
                 <span
                   class="inline-flex items-center max-w-full gap-1.5 px-2 py-1 rounded-md text-xxs font-medium outline outline-1"
@@ -725,6 +757,7 @@ function onEscalationChange(ticket, escalated) {
                   size="xs"
                   color="amber"
                   variant="faded"
+                  class="max-w-full"
                   icon="i-lucide-send"
                   :label="t('CHAT_LIST.TICKET_BOARD.ESCALATION.ESCALATE')"
                   @click.stop="onEscalationChange(ticket, true)"
@@ -734,6 +767,7 @@ function onEscalationChange(ticket, escalated) {
                   size="xs"
                   color="slate"
                   variant="faded"
+                  class="max-w-full"
                   icon="i-lucide-shield-check"
                   :label="
                     t('CHAT_LIST.TICKET_BOARD.ESCALATION.MARK_NOT_ESCALATED')
@@ -742,9 +776,13 @@ function onEscalationChange(ticket, escalated) {
                 />
               </div>
             </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak">
+            <td
+              role="cell"
+              :data-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.RESOLUTIVE')"
+              class="min-w-0 px-3 py-2 align-top text-xs border-n-weak text-n-slate-11 before:block before:mb-1 before:font-medium before:content-[attr(data-label)] [@container(min-width:72rem)]:px-2 [@container(min-width:72rem)]:py-3 [@container(min-width:72rem)]:border-b [@container(min-width:72rem)]:before:hidden"
+            >
               <span
-                class="inline-flex items-center max-w-36 px-2 py-1 text-xs font-medium rounded-md"
+                class="inline-flex items-center max-w-full px-2 py-1 text-xs font-medium rounded-md"
                 :class="reviewBadgeClass(ticket, ticketIsResolutive(ticket))"
               >
                 <span class="truncate">{{
@@ -752,17 +790,26 @@ function onEscalationChange(ticket, escalated) {
                 }}</span>
               </span>
             </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak">
+            <td
+              role="cell"
+              :data-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.ENDED')"
+              class="min-w-0 px-3 py-2 align-top text-xs border-n-weak text-n-slate-11 before:block before:mb-1 before:font-medium before:content-[attr(data-label)] [@container(min-width:72rem)]:px-2 [@container(min-width:72rem)]:py-3 [@container(min-width:72rem)]:border-b [@container(min-width:72rem)]:before:hidden"
+            >
               <span
-                class="inline-flex items-center max-w-32 px-2 py-1 text-xs font-medium rounded-md"
+                class="inline-flex items-center max-w-full px-2 py-1 text-xs font-medium rounded-md"
                 :class="reviewBadgeClass(ticket, ticketHasEnded(ticket))"
               >
                 <span class="truncate">{{ endedReviewLabel(ticket) }}</span>
               </span>
             </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
+            <td
+              role="cell"
+              :data-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.RESPONSIBLE')"
+              class="min-w-0 px-3 py-2 align-top text-xs border-n-weak text-n-slate-11 before:block before:mb-1 before:font-medium before:content-[attr(data-label)] [@container(min-width:72rem)]:px-2 [@container(min-width:72rem)]:py-3 [@container(min-width:72rem)]:border-b [@container(min-width:72rem)]:before:hidden"
+              @click.stop
+            >
               <select
-                class="w-40 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
+                class="w-full h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
                 :value="ticketAssigneeId(ticket) || ''"
                 :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.RESPONSIBLE')"
                 @change="onAgentChange(ticket, $event)"
@@ -779,9 +826,14 @@ function onEscalationChange(ticket, escalated) {
                 </option>
               </select>
             </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
+            <td
+              role="cell"
+              :data-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.TEAM')"
+              class="min-w-0 px-3 py-2 align-top text-xs border-n-weak text-n-slate-11 before:block before:mb-1 before:font-medium before:content-[attr(data-label)] [@container(min-width:72rem)]:px-2 [@container(min-width:72rem)]:py-3 [@container(min-width:72rem)]:border-b [@container(min-width:72rem)]:before:hidden"
+              @click.stop
+            >
               <select
-                class="w-36 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
+                class="w-full h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
                 :value="ticketTeamId(ticket) || ''"
                 :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.TEAM')"
                 @change="onTeamChange(ticket, $event)"
@@ -795,7 +847,9 @@ function onEscalationChange(ticket, escalated) {
               </select>
             </td>
             <td
-              class="px-2 py-3 text-xs align-top border-b whitespace-nowrap border-n-weak text-n-slate-11"
+              role="cell"
+              :data-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.UPDATED')"
+              class="min-w-0 px-3 py-2 align-top text-xs border-n-weak text-n-slate-11 before:block before:mb-1 before:font-medium before:content-[attr(data-label)] [@container(min-width:72rem)]:px-2 [@container(min-width:72rem)]:py-3 [@container(min-width:72rem)]:border-b [@container(min-width:72rem)]:before:hidden"
             >
               <TimeAgo
                 :conversation-id="ticket.id"
@@ -805,7 +859,10 @@ function onEscalationChange(ticket, escalated) {
                 :created-at-timestamp="ticket.created_at"
               />
             </td>
-            <td class="px-3 py-3 align-top border-b border-n-weak">
+            <td
+              class="col-span-full px-3 py-3 align-top border-t border-n-weak [@container(min-width:72rem)]:border-t-0 [@container(min-width:72rem)]:border-b"
+              role="cell"
+            >
               <Button
                 size="xs"
                 color="slate"

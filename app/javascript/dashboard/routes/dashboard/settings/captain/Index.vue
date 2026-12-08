@@ -23,11 +23,11 @@ const captainConfigStore = useCaptainConfigStore();
 const { runtime, uiFlags } = storeToRefs(captainConfigStore);
 
 const isLoading = computed(() => uiFlags.value.isFetching);
-const isMindblissCaptain = computed(
+const isDracmaCaptain = computed(
   () => !isOnChatwootCloud.value && isEnterprise
 );
 const isCaptainVisible = computed(
-  () => captainEnabled.value || isMindblissCaptain.value
+  () => captainEnabled.value || isDracmaCaptain.value
 );
 
 const providerLabel = computed(() => {
@@ -118,7 +118,7 @@ const featureToggles = computed(() => [
 ]);
 
 const shouldShowFeature = feature => {
-  if (isMindblissCaptain.value) {
+  if (isDracmaCaptain.value) {
     return true;
   }
 
@@ -137,7 +137,7 @@ const shouldShowFeature = feature => {
 };
 
 const isFeatureAccessible = feature => {
-  if (isMindblissCaptain.value) {
+  if (isDracmaCaptain.value) {
     return true;
   }
 

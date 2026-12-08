@@ -74,11 +74,12 @@ export class ConversationImporter {
       }
 
       if (!opts.dryRun) {
-        await this.memory.store(chunk.payload, normalizeTriage(triage), {
+        const stored = await this.memory.store(chunk.payload, normalizeTriage(triage), {
           answer: chunk.summary,
           escalate: false,
           sources: []
         });
+        if (!stored) continue;
       }
       result.stored += 1;
     }

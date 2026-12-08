@@ -72,7 +72,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::Preferences', type: :request do
         )
       end
 
-      it 'returns the Mindbliss Captain runtime' do
+      it 'returns the Dracma Captain runtime' do
         allow(Llm::Config).to receive(:provider_configured?)
           .with(Llm::Config::OPENROUTER_PROVIDER)
           .and_return(false)
@@ -83,7 +83,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::Preferences', type: :request do
 
         expect(response).to have_http_status(:success)
         expect(json_response[:runtime]).to include(
-          name: 'Mindbliss Captain',
+          name: 'Dracma Captain',
           provider: 'openrouter',
           provider_display_name: 'OpenRouter',
           model: 'upstage/solar-pro4',

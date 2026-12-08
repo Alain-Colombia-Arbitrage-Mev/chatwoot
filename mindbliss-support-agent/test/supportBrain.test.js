@@ -3,12 +3,15 @@ import test from 'node:test';
 import { SupportBrain, pseudonymousUser } from '../src/supportBrain.js';
 
 test('email LLM can only select an existing approved document', async () => {
-  let output = '{"source_id":"K1","answer":"Invented content"}';
+  let output = '{"source_id":"K1","language":"es","answer":"Invented content"}';
   const brain = new SupportBrain({ provider: 'openrouter', openRouter: {
     apiKey: 'test', chatUrl: 'https://openrouter.ai/api/v1/chat/completions', model: 'upstage/solar-pro4'
   } }, { fetchJson: async (_url, request) => {
     assert.equal(request.body.model, 'upstage/solar-pro4');
     assert.equal(request.body.temperature, 0);
+    assert.deepEqual(request.body.provider, { data_collection: 'deny', require_parameters: true });
+    assert.deepEqual(request.body.response_format, { type: 'json_object' });
+    assert.deepEqual(request.body.reasoning, { effort: 'none' });
     return { choices: [{ message: { content: output } }] };
   } });
   const knowledge = [{ payload: { content: 'Approved response' } }];
@@ -17,6 +20,29 @@ test('email LLM can only select an existing approved document', async () => {
     output = invalid;
     assert.equal(await brain.selectEmailKnowledge('question', knowledge, 'Company Two'), null);
   }
+});
+
+test('chat selector sends Nemotron the scoped history and only returns the selected FAQ', async () => {
+  const faq = { payload: { content: 'Horario aprobado', kb_language: 'es' } };
+  const brain = new SupportBrain({ provider: 'openrouter', openRouter: {
+    apiKey: 'test', chatUrl: 'https://openrouter.ai/api/v1/chat/completions', model: 'nvidia/nemotron-3.5-lightning'
+  } }, { fetchJson: async (_url, { body }) => {
+    assert.equal(body.model, 'nvidia/nemotron-3.5-lightning');
+    assert.deepEqual(JSON.parse(body.messages[1].content), {
+      question: '¿Y el sábado?', history: ['Pregunta sobre horario'],
+      knowledge: [{ source_id: 'K1', language: 'es', content: 'Horario aprobado' }]
+    });
+    return { choices: [{ message: { content: '{"source_id":"K1","language":"es","answer":"Dato inventado"}' } }] };
+  } });
+  assert.equal(await brain.selectChatKnowledge('¿Y el sábado?', [faq], [{ payload: { summary: 'Pregunta sobre horario' } }]), faq);
+  const englishFaq = { payload: { content: 'Approved hours', kb_language: 'en' } };
+  const respond = content => async () => ({ choices: [{ message: { content } }] });
+  brain.fetchJson = respond('{"source_id":"K2","language":"en"}');
+  assert.equal(await brain.selectChatKnowledge('Are you open on Saturday?', [faq, englishFaq], []), englishFaq);
+  brain.fetchJson = respond('{"source_id":"K1","language":"en"}');
+  assert.equal(await brain.selectChatKnowledge('Are you open on Saturday?', [faq], []), null);
+  brain.fetchJson = respond('{"source_id":"K1"}');
+  assert.equal(await brain.selectChatKnowledge('Saturday?', [faq], []), null);
 });
 
 test('calls legacy Mindbliss support brain with service token', async () => {
@@ -82,6 +108,7 @@ test('calls OpenRouter with solar-pro4 and parses strict support json', async ()
   assert.equal(request.options.headers['HTTP-Referer'], 'https://soporte.mindblisspower.com');
   assert.equal(request.options.headers['X-OpenRouter-Title'], 'Mindbliss Chatwoot Support Agent');
   assert.equal(request.options.body.model, 'upstage/solar-pro4');
+  assert.deepEqual(request.options.body.provider, { data_collection: 'deny' });
   assert.equal(request.options.body.messages[0].role, 'system');
   assert.equal(request.options.body.messages[1].role, 'user');
   assert.equal(request.options.body.messages[1].content, 'No llega el codigo OTP');

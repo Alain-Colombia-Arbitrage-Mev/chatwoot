@@ -454,7 +454,7 @@ function compactInbox(inbox = {}) {
 
 function buildTicketNote(title, body) {
   return [
-    '**Mindbliss Ticket Ops**',
+    '**Dracma - soporte**',
     '',
     title,
     '',

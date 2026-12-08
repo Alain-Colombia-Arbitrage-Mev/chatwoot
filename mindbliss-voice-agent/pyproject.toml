@@ -1,7 +1,7 @@
 [project]
 name = "mindbliss-voice-agent"
 version = "0.1.0"
-description = "Pipecat voice bridge for Mindbliss support calls."
+description = "Pipecat voice bridge for Dracma support calls."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

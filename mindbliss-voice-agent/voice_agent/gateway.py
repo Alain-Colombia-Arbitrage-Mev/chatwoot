@@ -12,7 +12,7 @@ from .config import Settings, get_settings
 from .security import verify_static_token, verify_twilio_signature, verify_whatsapp_signature
 from .twiml import connect_stream_twiml, reject_twiml
 
-app = FastAPI(title="Mindbliss Voice Gateway", version="0.1.0")
+app = FastAPI(title="Dracma Voice Gateway", version="0.1.0")
 
 E164_RE = re.compile(r"^\+[1-9]\d{7,14}$")
 
@@ -71,7 +71,7 @@ async def twilio_inbound(request: Request) -> Response:
             },
         )
     except Exception:
-        return xml_response(reject_twiml("Soporte Mindbliss no puede tomar la llamada en este momento."))
+        return xml_response(reject_twiml("Soporte Dracma no puede tomar la llamada en este momento."))
 
     return xml_response(
         connect_stream_twiml(

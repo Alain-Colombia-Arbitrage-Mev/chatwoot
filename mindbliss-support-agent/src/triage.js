@@ -149,8 +149,6 @@ export function classifySupportText(text) {
 }
 
 export function buildSupportPrompt(payload, triage, relatedMemories = []) {
-  const sender = payload.sender || {};
-  const conversation = payload.conversation || {};
   const intake = buildIntakeContext(payload);
   const memoryText =
     relatedMemories.length > 0
@@ -164,7 +162,7 @@ export function buildSupportPrompt(payload, triage, relatedMemories = []) {
       : '';
 
   return [
-    'Genera una respuesta corta y accionable para un ticket de soporte de Mindbliss Power.',
+    'Genera una respuesta corta y accionable para un ticket de soporte de Dracma.',
     'No prometas cambios financieros, reembolsos, compras, activaciones, comisiones ni cambios de cuenta.',
     'Si requiere validar identidad, pagos, árbol binario o estado de cuenta, indica que se escala a un agente humano.',
     'Antes de responder, verifica que existan nombre completo, telefono o WhatsApp y una descripcion corta del problema.',
@@ -173,8 +171,6 @@ export function buildSupportPrompt(payload, triage, relatedMemories = []) {
     '',
     `Categoria detectada: ${triage.category}`,
     `Prioridad detectada: ${triage.priority}`,
-    `Conversation ID Chatwoot: ${conversation.id || ''}`,
-    `Contacto: ${sender.name || 'sin nombre'}`,
     `Telefono o WhatsApp presente: ${intake.hasPhone ? 'si' : 'no'}`,
     `Descripcion corta presente: ${intake.hasDescription ? 'si' : 'no'}`,
     `Datos faltantes: ${intake.missing.length > 0 ? intake.missing.join(', ') : 'ninguno'}`,
@@ -185,6 +181,7 @@ export function buildSupportPrompt(payload, triage, relatedMemories = []) {
 }
 
 export function buildNote({
+  notePrefix = 'Dracma',
   supportResult,
   triage,
   relatedMemories,
@@ -211,7 +208,7 @@ export function buildNote({
   });
 
   return [
-    `**Mindbliss AI**`,
+    `**${notePrefix}**`,
     '',
     `Prioridad: ${triage.priority}`,
     `Categoria: ${triage.category}`,
@@ -241,6 +238,7 @@ export function cleanText(value) {
 
 export function redactPromptSensitiveText(value) {
   return cleanText(value)
+    .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[correo-redactado]')
     .replace(/\b\d{6,}\b/g, '[numero-redactado]')
     .replace(/\b(?:sk|pk|rk|or)-[A-Za-z0-9_-]{12,}\b/g, '[token-redactado]')
     .replace(/(password|contraseña|clave)\s*[:=]\s*\S+/gi, '$1=[redactado]');

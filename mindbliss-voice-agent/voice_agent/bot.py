@@ -65,7 +65,7 @@ async def run_bot(transport, runner_args, testing: bool = False) -> None:
     async def on_client_connected(_transport, _client):
         logger.info("voice client connected")
         await support_brain.say(
-            "Hola, soy soporte de Mindbliss Power. Cuentame en que puedo ayudarte."
+            "Hola, soy soporte de Dracma. Cuentame en que puedo ayudarte."
         )
 
     @transport.event_handler("on_client_disconnected")
@@ -96,7 +96,7 @@ def build_stt(openai_compatible_key: str):
         settings=OpenAISTTService.Settings(
             model=_env("VOICE_STT_MODEL", "openai/whisper-1"),
             language=_env("VOICE_LANGUAGE", "es"),
-            prompt="Mindbliss Power, OTP, telefono, arbol binario, referidos, pagos, reembolsos.",
+            prompt="Dracma, OTP, telefono, arbol binario, referidos, pagos, reembolsos.",
         ),
     )
 

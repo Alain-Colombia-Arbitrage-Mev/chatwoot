@@ -17,7 +17,7 @@ describe('captain preferences store', () => {
         models: {},
         features: {},
         runtime: {
-          name: 'Mindbliss Captain',
+          name: 'Dracma Captain',
           provider: 'openrouter',
           model: 'upstage/solar-pro4',
         },
@@ -28,7 +28,7 @@ describe('captain preferences store', () => {
     await store.fetch();
 
     expect(store.getRuntime).toEqual({
-      name: 'Mindbliss Captain',
+      name: 'Dracma Captain',
       provider: 'openrouter',
       model: 'upstage/solar-pro4',
     });

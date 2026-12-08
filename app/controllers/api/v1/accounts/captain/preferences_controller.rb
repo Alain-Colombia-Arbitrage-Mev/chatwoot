@@ -81,7 +81,7 @@ class Api::V1::Accounts::Captain::PreferencesController < Api::V1::Accounts::Bas
     reply_route = llm_route_for('reply_suggestion')
 
     {
-      name: 'Mindbliss Captain',
+      name: 'Dracma Captain',
       provider: assistant_route[:provider],
       provider_display_name: provider_display_name_for(assistant_route),
       model: assistant_route[:model],

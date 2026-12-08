@@ -126,6 +126,13 @@ describe('useGoToCommandHotKeys', () => {
     expect(goToCommandHotKeys.value.length).toBeGreaterThan(0);
   });
 
+  it('does not offer navigation to Captain', () => {
+    const { goToCommandHotKeys } = useGoToCommandHotKeys();
+    expect(goToCommandHotKeys.value.map(cmd => cmd.id)).not.toContain(
+      'goto_captain'
+    );
+  });
+
   it('should filter commands based on feature flags', () => {
     disabledFeatures = [MOCK_FEATURE_FLAGS.CRM];
     const { goToCommandHotKeys } = useGoToCommandHotKeys();

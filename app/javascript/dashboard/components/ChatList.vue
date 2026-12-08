@@ -387,10 +387,10 @@ const isScopedTicketRoute = computed(
     hasAppliedFiltersOrActiveFolders.value ||
     Boolean(
       props.conversationInbox ||
-        props.teamId ||
-        props.label ||
-        props.conversationType ||
-        props.foldersId
+      props.teamId ||
+      props.label ||
+      props.conversationType ||
+      props.foldersId
     )
 );
 
@@ -1163,9 +1163,11 @@ watch(appliedFilters, () => resetBulkActions());
     class="flex flex-col flex-shrink-0 conversations-list-wrap bg-n-surface-1 relative"
     :class="[
       { hidden: !showConversationList },
-      isOnExpandedLayout || showTicketBoard
-        ? 'basis-full'
-        : 'w-[340px] 2xl:w-[412px]',
+      showTicketBoard
+        ? 'w-full min-w-0'
+        : isOnExpandedLayout
+          ? 'basis-full'
+          : 'w-[340px] 2xl:w-[412px]',
     ]"
   >
     <slot />

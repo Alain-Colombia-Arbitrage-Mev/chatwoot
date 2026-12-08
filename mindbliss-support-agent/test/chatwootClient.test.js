@@ -57,3 +57,25 @@ test('createConversation sends assignment and subject fields', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('preserves existing labels and does not rewrite labels on a repeat or failed read', async () => {
+  const client = new ChatwootClient({});
+  const calls = [];
+  let labels = ['human-review'];
+  client.request = async (_path, options) => {
+    if (options) {
+      calls.push(options);
+      labels = options.body.labels;
+    }
+    return { payload: labels };
+  };
+  await client.addLabels(3, 5, ['mb_ticket']);
+  await client.addLabels(3, 5, ['mb_ticket']);
+  assert.deepEqual(labels, ['human-review', 'mb_ticket']);
+  assert.equal(calls.length, 1);
+  client.request = async (_path, options) => {
+    assert.equal(options, undefined);
+    throw new Error('cannot read labels');
+  };
+  await assert.rejects(client.addLabels(3, 5, ['mb_ticket']), /cannot read labels/);
+});

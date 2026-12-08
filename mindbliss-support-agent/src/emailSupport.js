@@ -9,11 +9,12 @@ export function isEmailWebhook(payload) {
 }
 
 export class EmailSupportProcessor {
-  constructor(config = {}, { chatwoot, memory, supportBrain } = {}) {
+  constructor(config = {}, { chatwoot, memory, supportBrain, tickets } = {}) {
     this.config = { routes: [], minRelevance: 0.7, ...config };
     this.chatwoot = chatwoot;
     this.memory = memory;
     this.supportBrain = supportBrain;
+    this.tickets = tickets;
     this.running = new Map();
   }
 
@@ -96,8 +97,8 @@ export class EmailSupportProcessor {
 
     const metadata = { incoming_message_id: payload.id, kind: selected ? 'knowledge' : 'acknowledgement', reason };
     await this.chatwoot.setPriority(route.accountId, conversationId, triage.priority);
-    await this.assignSupport(route, conversationId, live);
     await this.chatwoot.openConversation(route.accountId, conversationId);
+    await this.assignSupport(route, conversationId, live);
     await this.chatwoot.createMessage(route.accountId, conversationId, {
       content: buildEmailReply(route.companyName, conversationId, selected),
       privateMessage: false,
@@ -134,7 +135,9 @@ export class EmailSupportProcessor {
         sourceId: `mb-email-note-${route.accountId}-${metadata.incoming_message_id}`
       });
     }
-    await this.chatwoot.addLabels(route.accountId, conversationId, ['correo-recibido', 'pendiente-soporte']);
+    const labels = ['correo-recibido', 'pendiente-soporte'];
+    if (this.tickets?.enabled) labels.push(this.tickets.labelPrefix, `${this.tickets.labelPrefix}_escalated`);
+    await this.chatwoot.addLabels(route.accountId, conversationId, labels);
     await this.chatwoot.updateConversationCustomAttributes(route.accountId, conversationId, {
       email_support_processed_id: metadata.incoming_message_id,
       email_support_reply_kind: metadata.kind,

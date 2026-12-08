@@ -183,6 +183,12 @@ export class ChatwootClient {
     return Array.isArray(payload) ? payload : [];
   }
 
+  async listAssignableAgents(accountId, inboxId) {
+    const query = new URLSearchParams([['inbox_ids[]', inboxId]]);
+    const data = await this.request(`/api/v1/accounts/${accountId}/assignable_agents?${query}`);
+    return data.payload;
+  }
+
   async listTeams(accountId) {
     const data = await this.request(`/api/v1/accounts/${accountId}/teams`);
     const payload = data?.payload || data?.data?.payload || data || [];
@@ -206,9 +212,10 @@ export class ChatwootClient {
 
   async addLabels(accountId, conversationId, newLabels) {
     if (!newLabels.length) return null;
-    const existing = await this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}/labels`)
-      .catch(() => ({ payload: [] }));
-    const labels = Array.from(new Set([...(existing?.payload || existing || []), ...newLabels]));
+    const existing = await this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}/labels`);
+    const currentLabels = existing?.payload || existing;
+    const labels = Array.from(new Set([...currentLabels, ...newLabels]));
+    if (labels.length === currentLabels.length) return existing;
     return this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}/labels`, {
       method: 'POST',
       body: { labels }

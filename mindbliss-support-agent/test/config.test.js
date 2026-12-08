@@ -194,3 +194,47 @@ test('requires explicit production service urls when memory is enabled', () => {
     /VP_SUPPORT_AI_URL.*QDRANT_URL.*FALKORDB_URL/
   );
 });
+
+test('requires both tenant and bot identities for isolated Qdrant memory', () => {
+  const fixture = 'test-value';
+  const env = {
+    CHATWOOT_WEBHOOK_SECRET: fixture, CHATWOOT_API_ACCESS_TOKEN: fixture,
+    SUPPORT_AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: fixture,
+    QDRANT_URL: 'http://qdrant:6333'
+  };
+  assert.throws(() => readConfig({ ...env, CHATWOOT_MEMORY_TENANT_ID: 'installation-a' }), /CHATWOOT_MEMORY_BOT_ID/);
+  assert.throws(() => readConfig({ ...env, CHATWOOT_MEMORY_BOT_ID: '7' }), /CHATWOOT_MEMORY_TENANT_ID/);
+  const { memory } = readConfig({ ...env, CHATWOOT_MEMORY_TENANT_ID: 'installation-a', CHATWOOT_MEMORY_BOT_ID: '7' });
+  assert.equal(memory.tenantId, 'installation-a');
+  assert.equal(memory.botId, '7');
+  assert.equal(memory.falkorEnabled, false);
+});
+
+
+test('pilot requires an explicit account and inbox and excludes private resolution notes', () => {
+  const fixture = 'test-value';
+  const env = {
+    CHATWOOT_WEBHOOK_SECRET: fixture, CHATWOOT_API_ACCESS_TOKEN: fixture, OPENROUTER_API_KEY: fixture,
+    SUPPORT_AI_PROVIDER: 'openrouter', QDRANT_URL: 'http://qdrant:6333',
+    CHATWOOT_MEMORY_TENANT_ID: 'installation-a', CHATWOOT_MEMORY_BOT_ID: '7',
+    CHATWOOT_PILOT_ACCOUNT_ID: '3'
+  };
+  assert.throws(() => readConfig(env), /CHATWOOT_PILOT_INBOX_ID/);
+  assert.throws(() => readConfig({ ...env, CHATWOOT_PILOT_INBOX_ID: '10-invalid' }), /positive integers/);
+  const { chatwoot, resolutionMemory, support } = readConfig({ ...env, CHATWOOT_PILOT_INBOX_ID: '10', RESOLUTION_MEMORY_INCLUDE_PRIVATE: 'true' });
+  assert.equal(chatwoot.pilotInboxId, 10);
+  assert.equal(support.openRouter.model, 'nvidia/nemotron-3.5-lightning');
+  assert.equal(readConfig({ ...env, CHATWOOT_PILOT_INBOX_ID: '10', OPENROUTER_CHAT_MODEL: 'upstage/solar-pro4' }).support.openRouter.model, 'upstage/solar-pro4');
+  assert.equal(resolutionMemory.includePrivate, false);
+});
+
+
+test('tutorial origin must be HTTPS without credentials or an object path', () => {
+  const fixture = 'test-value';
+  const env = { CHATWOOT_WEBHOOK_SECRET: fixture, CHATWOOT_API_ACCESS_TOKEN: fixture,
+    VP_SUPPORT_AI_URL: 'http://support', VP_SUPPORT_AI_TOKEN: fixture, MEMORY_ENABLED: 'false' };
+  assert.equal(readConfig({ ...env, SUPPORT_TUTORIAL_ORIGIN: 'https://tutoriales.example.com/' }).knowledge.tutorialOrigin, 'https://tutoriales.example.com');
+  for (const origin of ['http://tutoriales.example.com', 'https://user:pass@tutoriales.example.com', 'https://tutoriales.example.com/a.mp4']) {
+    assert.throws(() => readConfig({ ...env, SUPPORT_TUTORIAL_ORIGIN: origin }), /HTTPS origin/);
+  }
+});

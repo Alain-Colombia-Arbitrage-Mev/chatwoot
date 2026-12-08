@@ -64,6 +64,7 @@ const ROUTE_META = {
     featureFlag: MOCK_FEATURE_FLAGS.AUDIT_LOGS,
     permissions: ['administrator'],
   },
+  agent_bots: { permissions: ['administrator'] },
   general_settings_index: { permissions: ['administrator'] },
   billing_settings_index: { permissions: ['administrator'] },
   account_overview_reports: {
@@ -139,6 +140,14 @@ describe('useGoToCommands', () => {
     const ids = goToCommands.value.map(cmd => cmd.id);
     expect(ids).not.toContain('open_automation_settings');
     expect(ids).toContain('open_agent_settings');
+  });
+
+  it('offers Agent Bots settings instead of Captain', () => {
+    const { goToCommands } = useGoToCommands();
+    const ids = goToCommands.value.map(cmd => cmd.id);
+
+    expect(ids).toContain('open_agent_bots_settings');
+    expect(ids).not.toContain('goto_captain');
   });
 
   it('should filter commands based on feature flags', () => {

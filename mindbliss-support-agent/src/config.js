@@ -18,11 +18,13 @@ export function readConfig(env = process.env) {
       baseUrl: stripTrailingSlash(env.CHATWOOT_BASE_URL || 'http://rails:3000'),
       apiAccessToken: env.CHATWOOT_API_ACCESS_TOKEN || '',
       timeoutMs: intFrom(env.CHATWOOT_API_TIMEOUT_MS, 15000),
+      pilotAccountId: intFrom(env.CHATWOOT_PILOT_ACCOUNT_ID, 0),
+      pilotInboxId: intFrom(env.CHATWOOT_PILOT_INBOX_ID, 0),
       publicReplies: boolFrom(env.CHATWOOT_AI_PUBLIC_REPLIES, false),
       openOnEscalate: boolFrom(env.CHATWOOT_OPEN_ON_ESCALATE, true),
       teamMap: mapFrom(env.CHATWOOT_PRIORITY_TEAM_MAP || ''),
       labelPrefix: env.CHATWOOT_AI_LABEL_PREFIX || 'mb_ai',
-      notePrefix: env.CHATWOOT_AI_NOTE_PREFIX || 'Mindbliss AI',
+      notePrefix: env.CHATWOOT_AI_NOTE_PREFIX || 'Dracma',
       forwardedProto: env.CHATWOOT_INTERNAL_FORWARDED_PROTO || 'https'
     },
     routing: {
@@ -43,9 +45,9 @@ export function readConfig(env = process.env) {
       openRouter: {
         apiKey: openRouterChatApiKey,
         chatUrl: stripTrailingSlash(env.OPENROUTER_CHAT_URL || 'https://openrouter.ai/api/v1/chat/completions'),
-        model: env.OPENROUTER_CHAT_MODEL || 'upstage/solar-pro4',
+        model: env.OPENROUTER_CHAT_MODEL || (env.CHATWOOT_PILOT_INBOX_ID ? 'nvidia/nemotron-3.5-lightning' : 'upstage/solar-pro4'),
         referer: env.OPENROUTER_HTTP_REFERER || env.CHATWOOT_PUBLIC_URL || '',
-        appTitle: env.OPENROUTER_APP_TITLE || 'Mindbliss Chatwoot Support Agent',
+        appTitle: env.OPENROUTER_APP_TITLE || 'Dracma Soporte',
         timeoutMs: intFrom(env.OPENROUTER_CHAT_TIMEOUT_MS, 90000),
         maxTokens: intFrom(env.OPENROUTER_CHAT_MAX_TOKENS, 700),
         temperature: numberFrom(env.OPENROUTER_CHAT_TEMPERATURE, 0.2, { min: 0, max: 2 }),
@@ -66,7 +68,9 @@ export function readConfig(env = process.env) {
     },
     knowledge: {
       enabled: boolFrom(env.KNOWLEDGE_COMMANDS_ENABLED, true),
-      maxChars: intFrom(env.KNOWLEDGE_COMMAND_MAX_CHARS, 8000)
+      maxChars: intFrom(env.KNOWLEDGE_COMMAND_MAX_CHARS, 8000),
+      tutorialOrigin: httpsOriginFrom(env.SUPPORT_TUTORIAL_ORIGIN),
+      chatMinRelevance: numberFrom(env.CHAT_KNOWLEDGE_MIN_RELEVANCE, 0.7, { min: 0, max: 1 })
     },
     emailSupport: {
       routes: emailRoutesFrom(env.EMAIL_SUPPORT_ROUTES || '[]'),
@@ -91,6 +95,8 @@ export function readConfig(env = process.env) {
       qdrantUrl: stripTrailingSlash(env.QDRANT_URL || ''),
       qdrantApiKey: env.QDRANT_API_KEY || '',
       collection: env.QDRANT_MEMORY_COLLECTION || 'chatwoot_memory',
+      tenantId: String(env.CHATWOOT_MEMORY_TENANT_ID || '').trim(),
+      botId: String(env.CHATWOOT_MEMORY_BOT_ID || '').trim(),
       openRouterApiKey: openRouterMemoryApiKey,
       embeddingUrl: env.OPENROUTER_EMBEDDING_URL || 'https://openrouter.ai/api/v1/embeddings',
       embeddingModel: env.OPENROUTER_EMBEDDING_MODEL || 'intfloat/multilingual-e5-large',
@@ -106,6 +112,14 @@ export function readConfig(env = process.env) {
       timeoutMs: intFrom(env.MEMORY_TIMEOUT_MS, 20000)
     }
   };
+
+  const pilotIds = [env.CHATWOOT_PILOT_ACCOUNT_ID, env.CHATWOOT_PILOT_INBOX_ID];
+  if (pilotIds.some(value => value !== undefined) && !pilotIds.every(value => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)))) {
+    throw new Error('CHATWOOT_PILOT_ACCOUNT_ID and CHATWOOT_PILOT_INBOX_ID must both be positive integers');
+  }
+  if (cfg.chatwoot.pilotInboxId && (!cfg.memory.enabled || !cfg.memory.tenantId || !cfg.memory.rerankEnabled || supportProvider !== 'openrouter')) {
+    throw new Error('Chat pilot requires OpenRouter and isolated Qdrant memory with reranking');
+  }
 
   const missing = [];
   if (!SUPPORT_AI_PROVIDERS.has(cfg.support.provider)) {
@@ -126,11 +140,18 @@ export function readConfig(env = process.env) {
   if (cfg.memory.enabled) {
     if (!secretPresent(cfg.memory.openRouterApiKey)) missing.push('OPENROUTER_MEMORY_API_KEY or OPENROUTER_API_KEY');
     if (!cfg.memory.qdrantUrl) missing.push('QDRANT_URL');
-    if (cfg.memory.falkorEnabled && !urlConfigured(cfg.memory.falkorUrl)) missing.push('FALKORDB_URL');
+    if (cfg.memory.tenantId || cfg.memory.botId) {
+      if (!cfg.memory.tenantId) missing.push('CHATWOOT_MEMORY_TENANT_ID');
+      if (!/^[1-9]\d*$/.test(cfg.memory.botId)) missing.push('CHATWOOT_MEMORY_BOT_ID (positive integer)');
+    } else if (cfg.memory.falkorEnabled && !urlConfigured(cfg.memory.falkorUrl)) {
+      missing.push('FALKORDB_URL');
+    }
   }
   if (missing.length > 0) {
     throw new Error(`Missing required env vars: ${missing.join(', ')}`);
   }
+  if (cfg.memory.tenantId) cfg.memory.falkorEnabled = false;
+  if (cfg.chatwoot.pilotInboxId) cfg.resolutionMemory.includePrivate = false;
   return cfg;
 }
 
@@ -200,4 +221,14 @@ function emailRoutesFrom(value) {
     seen.add(key);
     return { ...Object.fromEntries(ids.map(id => [id, route[id]])), companyName: route.companyName.trim().slice(0, 120) };
   });
+}
+
+function httpsOriginFrom(value) {
+  if (!value) return '';
+  let url;
+  try { url = new URL(value); } catch { throw new Error('SUPPORT_TUTORIAL_ORIGIN must be an HTTPS origin'); }
+  if (!url || url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('SUPPORT_TUTORIAL_ORIGIN must be an HTTPS origin');
+  }
+  return url.origin;
 }

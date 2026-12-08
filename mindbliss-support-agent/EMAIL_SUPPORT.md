@@ -18,7 +18,7 @@ messages, delivered through the company's Email channel, not a separate mail API
 3. In `/opt/chatwoot/source/.env.mindbliss-support-agent`, add an explicit route:
 
 ```dotenv
-EMAIL_SUPPORT_ROUTES='[{"accountId":2,"inboxId":3,"teamId":1,"botId":1,"companyName":"Mindbliss Power"}]'
+EMAIL_SUPPORT_ROUTES='[{"accountId":2,"inboxId":3,"teamId":1,"botId":1,"companyName":"Dracma"}]'
 EMAIL_SUPPORT_MIN_RELEVANCE=0.7
 ```
 
