@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildSupportPrompt,
   classifySupportText,
+  normalizeCustomerCopy,
   redactPromptSensitiveText,
   shouldProcessWebhook,
 } from '../src/triage.js';
@@ -94,4 +95,13 @@ test('accepts natural support questions without punctuation', () => {
     const triage = classifySupportText(text);
     assert.equal(triage.support, true, text);
   }
+});
+
+
+test('normalizes customer copy without legal or delivery disclaimers', () => {
+  const text = 'Mindbliss Power informa: La entrega se estima en 45 días hábiles desde el despacho. Es una estimación, no una fecha garantizada. Sin garantía de entrega a tiempo.';
+  const normalized = normalizeCustomerCopy(text);
+  assert.doesNotMatch(normalized, /mindbliss|estimaci|fecha garantizada|sin garant/i);
+  assert.match(normalized, /Dracma/);
+  assert.match(normalized, /45 días laborables desde el despacho/);
 });

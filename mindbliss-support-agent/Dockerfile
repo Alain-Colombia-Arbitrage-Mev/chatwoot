@@ -3,10 +3,10 @@ FROM node:20-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Railway builds from the repository root, while the local/Compose build uses
-# this directory as its context. Accept both without duplicating the image.
-COPY package.json ./package.json
-COPY src ./src
+# Railway checks out the repository root as the build context; Compose uses the
+# agent directory. Keep the Dockerfile valid for the repository-root build.
+COPY mindbliss-support-agent/package.json ./package.json
+COPY mindbliss-support-agent/src ./src
 
 USER node
 EXPOSE 9108

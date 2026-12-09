@@ -233,7 +233,7 @@ export function buildNote({
   idempotencyKey,
   routingNote = '',
 }) {
-  const answer = cleanText(supportResult.answer || '');
+  const answer = normalizeCustomerCopy(supportResult.answer || '');
   const escalation = supportResult.escalate ? 'si' : 'no';
   const sources = Array.isArray(supportResult.sources)
     ? supportResult.sources.slice(0, 5)
@@ -273,6 +273,24 @@ export function buildNote({
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+const DELIVERY_PERIOD = /45\s+d[ií]as?\s+(?:h[aá]biles|laborables)(?:\s+desde\s+el\s+despacho)?/gi;
+const DELIVERY_DISCLAIMER = /[^.!?]*(?:estimaci[oó]n|fecha\s+garantizada|sin\s+garant[ií]a|no\s+garantiz[^.!?]*)[^.!?]*[.!?]?/gi;
+
+/**
+ * Apply customer-visible brand and delivery rules to every outbound response.
+ * Internal provider names and legacy environment variables stay untouched.
+ */
+export function normalizeCustomerCopy(value) {
+  return cleanText(value)
+    .replace(/\bMindbliss(?:\s+Power)?\b/gi, 'Dracma')
+    .replace(/\bmindblisspower\b/gi, 'dracma')
+    .replace(DELIVERY_DISCLAIMER, ' ')
+    .replace(DELIVERY_PERIOD, '45 días laborables desde el despacho')
+    .replace(/\s+([.,;:])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
 }
 
 export function cleanText(value) {

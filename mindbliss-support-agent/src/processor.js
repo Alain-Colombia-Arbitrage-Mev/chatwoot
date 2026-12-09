@@ -24,6 +24,7 @@ import {
   buildSupportPrompt,
   classifySupportText,
   cleanText,
+  normalizeCustomerCopy,
   shouldProcessWebhook,
   redactPromptSensitiveText,
 } from './triage.js';
@@ -153,6 +154,10 @@ export class WebhookProcessor {
     const routing = !pilot || supportResult.escalate
       ? await this.routeConversation({ accountId, conversationId, payload, triage, supportResult, labels })
       : null;
+    supportResult = {
+      ...supportResult,
+      answer: normalizeCustomerCopy(supportResult.answer),
+    };
     const note = buildNote({
       notePrefix: this.config.chatwoot.notePrefix,
       supportResult,
@@ -166,7 +171,7 @@ export class WebhookProcessor {
       this.config.chatwoot.publicReplies && supportResult.escalate !== true;
     if (shouldPublicReply) {
       await this.chatwoot.createMessage(accountId, conversationId, {
-        content: cleanText(supportResult.answer),
+        content: normalizeCustomerCopy(supportResult.answer),
         privateMessage: false,
         sourceId: `mb-ai-public-${payload.id}`,
       });
@@ -209,7 +214,7 @@ export class WebhookProcessor {
     const selected = await this.supportBrain.selectChatKnowledge(payload.content, shortlist, history).catch(() => null);
     if (!shortlist.includes(selected)) return escalation;
     const { kb_answer, kb_video_key, kb_title, kb_language } = selected.payload;
-    const answer = redactPromptSensitiveText(kb_answer).slice(0, 3000);
+    const answer = normalizeCustomerCopy(redactPromptSensitiveText(kb_answer)).slice(0, 3000);
     if (!answer) return escalation;
 
     const videoUrl = tutorialUrl(this.config.knowledge.tutorialOrigin, kb_video_key);
