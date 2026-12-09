@@ -64,11 +64,12 @@ export class MaintenanceManager {
 
   async syncFaqs(raw = {}) {
     const accountId = validatedAccountId(raw);
+    const apiToken = raw.chatwoot_api_token;
     if (!this.memory.vectorEnabled()) {
       throw new MaintenanceError('memory_not_configured', 503);
     }
 
-    const chatwoot = this.chatwootClient(raw);
+    const chatwoot = apiToken ? this.chatwootWithApiToken(apiToken) : this.chatwootClient(raw);
     const portals = await chatwoot.listPortals(accountId);
     const requestedSlug = String(raw.portal_slug ?? raw.portalSlug ?? '').trim();
     const selectedPortals = requestedSlug
@@ -127,6 +128,13 @@ export class MaintenanceManager {
       if (payload.length === 0 || added === 0) break;
     }
     return conversations;
+  }
+
+  chatwootWithApiToken(token) {
+    return new ChatwootClient({
+      ...this.config.chatwoot,
+      apiAccessToken: token
+    });
   }
 
   chatwootClient(raw) {

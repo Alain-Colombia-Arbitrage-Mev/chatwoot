@@ -55,7 +55,7 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
              params: { portal_slug: 'guia-dracma' },
              headers: admin.create_new_auth_token,
              as: :json
-      end.to have_enqueued_job(SupportFaqSyncJob)
+      end.to have_enqueued_job(SupportFaqSyncJob).with(account.id, admin.id, 'guia-dracma')
 
       expect(response).to have_http_status(:accepted)
       expect(response.parsed_body).to include(

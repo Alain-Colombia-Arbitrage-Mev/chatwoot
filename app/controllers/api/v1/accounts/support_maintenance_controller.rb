@@ -2,16 +2,7 @@ class Api::V1::Accounts::SupportMaintenanceController < Api::V1::Accounts::BaseC
   before_action :ensure_administrator
 
   def faq_sync
-    auth = current_user.create_new_auth_token
-    SupportFaqSyncJob.perform_later(
-      Current.account.id,
-      current_user.id,
-      auth['access-token'],
-      auth['client'],
-      auth['uid'],
-      auth['token-type'],
-      params[:portal_slug]
-    )
+    SupportFaqSyncJob.perform_later(Current.account.id, current_user.id, params[:portal_slug])
     render json: { status: 'queued', account_id: Current.account.id }, status: :accepted
   end
 
