@@ -538,6 +538,7 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
       autoCreate: true,
       accountId: 3,
       inboxId: 4,
+      ledgerFile: `/tmp/dracma-crm-tickets-${process.pid}-401.json`,
       defaultPriority: 'high',
       defaultCategory: 'sin_respuesta',
       labelPrefix: 'mb_ticket',
@@ -599,7 +600,7 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
 
   existingTicket = true;
   const replay = await processor.process(payload);
-  assert.deepEqual(replay.crmTicket, { id: 91, displayId: 91, existing: true });
+  assert.deepEqual(replay.crmTicket, { id: 91, displayId: 17, existing: true });
   assert.equal(ticketCalls.length, 1);
 });
 
@@ -608,7 +609,7 @@ test('reports a CRM ticket failure while preserving the support handoff', async 
   const processor = new WebhookProcessor({
     env: 'test',
     chatwoot: { pilotAccountId: 3, pilotInboxIds: [3], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
-    tickets: { enabled: true, autoCreate: true, accountId: 3, inboxId: 4, labelPrefix: 'mb_ticket' },
+    tickets: { enabled: true, autoCreate: true, accountId: 3, inboxId: 4, ledgerFile: `/tmp/dracma-crm-tickets-${process.pid}-402.json`, labelPrefix: 'mb_ticket' },
     knowledge: { chatMinRelevance: 0.7 },
     routing: { enabled: false }
   }, {

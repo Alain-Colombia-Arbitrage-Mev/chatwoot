@@ -16,6 +16,7 @@ export function readConfig(env = process.env) {
     maxBodyBytes: intFrom(env.CHATWOOT_WEBHOOK_MAX_BODY_BYTES, 256 * 1024),
     chatwoot: {
       webhookInboxFile: env.CHATWOOT_WEBHOOK_INBOX_FILE || '/app/data/webhook-inbox',
+      ticketLedgerFile: env.SUPPORT_TICKET_LEDGER_FILE || '/app/data/crm-tickets.json',
       baseUrl: stripTrailingSlash(env.CHATWOOT_BASE_URL || 'http://rails:3000'),
       apiAccessToken: env.CHATWOOT_API_ACCESS_TOKEN || '',
       timeoutMs: intFrom(env.CHATWOOT_API_TIMEOUT_MS, 15000),

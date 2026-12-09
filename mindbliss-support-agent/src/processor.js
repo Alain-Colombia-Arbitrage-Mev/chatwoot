@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { ChatwootClient } from './chatwootClient.js';
 import { EmailSupportProcessor, isEmailWebhook } from './emailSupport.js';
@@ -219,11 +221,7 @@ export class WebhookProcessor {
     let crmTicketError = '';
     if (unanswered) {
       try {
-        const ticketMarker = `MB-CRM-TICKET: ${idempotencyKey}`;
-        const existingTicketId = await this.existingCrmTicketId(accountId, conversationId, ticketMarker);
-        crmTicket = existingTicketId
-          ? { id: existingTicketId, displayId: existingTicketId, existing: true }
-          : await this.createUnansweredCrmTicket({ payload, triage, supportResult, idempotencyKey });
+        crmTicket = await this.createUnansweredCrmTicket({ payload, triage, supportResult, idempotencyKey });
       } catch (error) {
         crmTicketError = error.message;
         console.warn(JSON.stringify({
@@ -348,15 +346,29 @@ export class WebhookProcessor {
     };
   }
 
-  async existingCrmTicketId(accountId, conversationId, marker) {
-    if (!this.chatwoot.recentMessages) return 0;
-    const messages = await this.chatwoot.recentMessages(accountId, conversationId);
-    const note = messages.find(message =>
-      message.private === true && String(message.content || '').includes(marker)
-    );
-    if (!note) return 0;
-    const match = String(note.content || '').match(/Conversaci[oó]n del ticket:\s*(\d+)/i);
-    return match ? Number(match[1]) : 0;
+  ticketLedgerPath() {
+    return this.config.tickets?.ledgerFile || this.config.chatwoot?.ticketLedgerFile || '/app/data/crm-tickets.json';
+  }
+
+  readTicketLedger() {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.ticketLedgerPath(), 'utf8'));
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  ticketLedgerKey(payload, idempotencyKey) {
+    return `${payload.account?.id || ''}:${idempotencyKey}`;
+  }
+
+  writeTicketLedger(ledger) {
+    const target = this.ticketLedgerPath();
+    fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+    const temp = `${target}.${process.pid}.tmp`;
+    fs.writeFileSync(temp, JSON.stringify(ledger, null, 2), { mode: 0o600 });
+    fs.renameSync(temp, target);
   }
 
   async createUnansweredCrmTicket({ payload, triage, supportResult, idempotencyKey }) {
@@ -370,6 +382,15 @@ export class WebhookProcessor {
     const question = normalizeCustomerCopy(payload.content).slice(0, this.config.tickets.maxContentChars || 8000);
     const subject = `Consulta sin respuesta #${conversationId}`;
     const sourceId = `mb-auto-ticket-${payload.account?.id || ''}-${payload.id || ''}`;
+    const ledger = this.readTicketLedger();
+    const ledgerKey = this.ticketLedgerKey(payload, idempotencyKey);
+    if (ledger[ledgerKey]?.id) {
+      return {
+        id: Number(ledger[ledgerKey].id),
+        displayId: ledger[ledgerKey].displayId || ledger[ledgerKey].id,
+        existing: true,
+      };
+    }
     const result = await this.tickets.create({
       account_id: ticketConfig.accountId,
       inbox_id: ticketConfig.inboxId,
@@ -401,6 +422,14 @@ export class WebhookProcessor {
     });
     const createdId = Number(result?.ticket?.id);
     if (!createdId) throw new Error('automatic CRM ticket returned without an id');
+    ledger[ledgerKey] = {
+      id: createdId,
+      displayId: result.ticket.display_id || createdId,
+      sourceConversationId: conversationId,
+      sourceMessageId: payload.id,
+      createdAt: new Date().toISOString(),
+    };
+    this.writeTicketLedger(ledger);
 
     await Promise.allSettled([
       this.chatwoot.createMessage(payload.account.id, conversationId, {
