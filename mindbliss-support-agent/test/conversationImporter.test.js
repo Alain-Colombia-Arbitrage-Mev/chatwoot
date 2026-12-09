@@ -46,6 +46,7 @@ test('builds redacted conversation chunks without private notes', () => {
 
 test('imports support conversations into memory store', async () => {
   const stored = [];
+  let accepted = true;
   const importer = new ConversationImporter({
     import: {},
     chatwoot: {},
@@ -62,7 +63,10 @@ test('imports support conversations into memory store', async () => {
       })
     },
     memory: {
-      store: async (...args) => stored.push(args)
+      store: async (...args) => {
+        if (accepted) stored.push(args);
+        return accepted;
+      }
     }
   });
 
@@ -73,6 +77,12 @@ test('imports support conversations into memory store', async () => {
   assert.equal(stored.length, 1);
   assert.equal(stored[0][0].source, 'chatwoot_backfill');
   assert.equal(stored[0][1].category, 'payments');
+
+  accepted = false;
+  const skipped = await importer.run({ account_id: 3, max_pages: 2 });
+  assert.equal(skipped.chunks_seen, 1);
+  assert.equal(skipped.chunks_stored, 0);
+  assert.equal(skipped.conversations_imported, 0);
 });
 
 test('snake_case import overrides take precedence over config defaults', async () => {

@@ -36,7 +36,7 @@ function fixture() {
   };
   const memory = { approvedKnowledge: async () => knowledge };
   const supportBrain = { selectEmailKnowledge: async (_query, hits) => hits[0] || null };
-  const processor = new EmailSupportProcessor({ routes: [route] }, { chatwoot, memory, supportBrain });
+  const processor = new EmailSupportProcessor({ routes: [route] }, { chatwoot, memory, supportBrain, tickets: { enabled: true, labelPrefix: 'mb_ticket' } });
   const payload = { event: 'message_created', id: 77, message_type: 'incoming', private: false,
     content_type: 'incoming_email', account: { id: 2 }, inbox: { id: 3 }, conversation: { id: 12, channel: 'Channel::Email' } };
   return { processor, payload, calls, messages, incoming, conversation, knowledge, chatwoot, memory, supportBrain };
@@ -54,6 +54,7 @@ test('email uses approved content and assigns only a confirmed support agent', a
   assert.equal(reply.contentAttributes.email_support.incoming_message_id, 77);
   assert.deepEqual(f.calls.find(c => c[0] === 'assign').slice(1), [2, 12, { assigneeId: 5 }]);
   assert.equal(f.conversation.status, 'open');
+  assert.ok(f.calls.find(c => c[0] === 'labels')[3].includes('mb_ticket_escalated'));
   assert.equal(f.conversation.custom_attributes.email_support_human_review_required, true);
   assert.equal(f.conversation.custom_attributes.support_resolution_complete, false);
 });

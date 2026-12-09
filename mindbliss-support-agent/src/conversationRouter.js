@@ -58,11 +58,13 @@ export class ConversationRouter {
 
     const context = routingContext({ payload, triage, labels });
     const match = bestRule(this.rules, context);
-    const agent = await this.selectAgent(accountId, match?.rule);
     const teamId =
       positiveInt(match?.rule?.teamId) ||
       this.config.defaultTeamId ||
-      positiveInt(this.config.priorityTeamMap[cleanText(triage.priority).toLowerCase()]);
+      positiveInt(this.config.priorityTeamMap[cleanText(triage.priority).toLowerCase()]) ||
+      current.teamId;
+    const inboxId = positiveInt(conversation.inbox_id || payload.inbox?.id || payload.conversation?.inbox_id);
+    const agent = await this.selectAgent(accountId, match?.rule, inboxId, teamId);
     const strategy = match?.rule
       ? 'routing_rule'
       : teamId
@@ -125,29 +127,35 @@ export class ConversationRouter {
     if (!this.chatwoot?.getConversation || !accountId || !conversationId) {
       return payload.conversation || {};
     }
-    return this.chatwoot.getConversation(accountId, conversationId).catch(() => payload.conversation || {});
+    return this.chatwoot.getConversation(accountId, conversationId);
   }
 
-  async selectAgent(accountId, rule = null) {
+  async selectAgent(accountId, rule, inboxId, teamId) {
     const requestedAgents = [
       ...agentTargetsFromRule(rule),
       ...(this.config.defaultAssigneeEmail ? [{ email: this.config.defaultAssigneeEmail }] : [])
     ];
-    if (requestedAgents.length === 0) return { id: null, email: '', reason: '' };
+    if (!inboxId && !requestedAgents.length) return { id: null, email: '', reason: '' };
 
-    const agents = await this.chatwoot?.listAgents?.(accountId).catch(error => {
+    let eligible;
+    try {
+      const agents = inboxId
+        ? await this.chatwoot.listAssignableAgents(accountId, inboxId)
+        : await this.chatwoot.listAgents(accountId);
+      eligible = agents.filter(agent => agentRoleAllowed(agent, this.config.allowedAgentRoles));
+      if (inboxId && teamId) {
+        const members = await this.chatwoot.listTeamMembers(accountId, teamId);
+        const memberIds = new Set(members.map(agentId));
+        eligible = eligible.filter(agent => memberIds.has(agentId(agent)));
+      }
+    } catch (error) {
       warn('support_route_agents_lookup_failed', 0, error);
-      return [];
-    });
-    const list = Array.isArray(agents) ? agents : [];
-    const matches = [];
-
-    for (const target of requestedAgents) {
-      const match = resolveAgentTarget(target, list);
-      if (!match || !agentRoleAllowed(match, this.config.allowedAgentRoles)) continue;
-      matches.push(match);
+      return { id: null, email: '', reason: 'no_assignable_agent_found' };
     }
 
+    const matches = requestedAgents.length
+      ? requestedAgents.map(target => resolveAgentTarget(target, eligible)).filter(Boolean)
+      : eligible;
     const agent = selectPreferredAgent(matches, this.config.preferAvailableAgents);
     if (!agent) return { id: null, email: '', reason: 'no_assignable_agent_found' };
 

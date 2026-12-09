@@ -1,7 +1,7 @@
 import { fetchJson } from './http.js';
 import { GraphMemory } from './falkorGraph.js';
 import { contactHash, deterministicPointId } from './security.js';
-import { cleanText } from './triage.js';
+import { cleanText, redactPromptSensitiveText } from './triage.js';
 
 export class MemoryStore {
   constructor(config) {
@@ -11,18 +11,30 @@ export class MemoryStore {
   }
 
   async related(payload) {
-    if (!this.enabled()) return [];
-    const content = cleanText(payload.content);
-    if (!content) return [];
+    if (!this.config.enabled || !this.vectorEnabled()) return [];
+    const scope = this.chatScope(payload);
+    const content = redactSensitiveText(payload.content).slice(0, this.config.storeMaxChars);
+    if (!scope || !content) return [];
 
-    const hash = contactHash(payload);
-    const enrichedPayload = { ...payload, contact_hash: hash };
-    let hits = [];
-    if (this.vectorEnabled()) {
-      hits = await this.vectorRelated(enrichedPayload, content).catch(() => []);
-    }
-    const graphHits = await this.graph.related(enrichedPayload).catch(() => []);
-    return dedupeMemories([...hits, ...graphHits]);
+    const vector = await this.embed(`query: ${content}`);
+    const hits = dedupeMemories(await this.search(scope, vector));
+    if (!this.config.rerankEnabled || hits.length < 2) return hits;
+    return this.rerank(content, hits).catch(() => hits);
+  }
+
+  chatScope(payload) {
+    const accountId = positiveId(payload.account?.id);
+    const conversationId = positiveId(payload.conversation?.id);
+    const contactId = positiveId(payload.sender?.id);
+    const { tenantId, botId } = this.config;
+    if (!tenantId || !botId || !accountId || !conversationId || !contactId) return null;
+    return {
+      tenant_id: tenantId,
+      account_id: Number(accountId),
+      bot_id: botId,
+      conversation_id: conversationId,
+      contact_id: contactId
+    };
   }
 
   async approvedKnowledge(payload) {
@@ -35,10 +47,11 @@ export class MemoryStore {
       const vector = await this.embed(`query: ${content}`);
       hits = await this.searchAccountKnowledge(payload, vector);
     }
-    const graph = await this.graph.related({ account: { id: accountId } });
+    const graph = this.config.tenantId ? [] : await this.graph.related({ account: { id: accountId } });
     const approved = dedupeMemories([...hits, ...graph]).filter(hit => {
       const p = hit.payload || {};
       return Number(p.account_id) === accountId && p.kb_scope === 'account' &&
+        (p.tenant_id || '') === (this.config.tenantId || '') &&
         ['chatwoot_kb_note', 'chatwoot_help_center', 'falkordb_kb'].includes(p.source) &&
         cleanText(p.content || p.summary);
     });
@@ -48,17 +61,19 @@ export class MemoryStore {
 
   async store(payload, triage, supportResult) {
     if (!this.enabled()) return false;
-    const content = redactSensitiveText(cleanText(payload.content).slice(0, this.config.storeMaxChars));
+    const content = redactSensitiveText(payload.content).slice(0, this.config.storeMaxChars);
     if (!content) return false;
 
-    const hash = contactHash(payload);
-    const summary = cleanText(supportResult?.answer || content).slice(0, 700);
-    let stored = false;
-
-    if (this.vectorEnabled()) {
-      stored = await this.storeVector(payload, hash, triage, supportResult, summary, content).catch(() => false);
+    const summary = redactSensitiveText(supportResult?.answer || content).slice(0, 700);
+    if (payload.kb_scope !== 'account') {
+      const scope = this.chatScope(payload);
+      if (!scope || !this.vectorEnabled() || !payload.id || payload.source === 'chatwoot_backfill') return false;
+      return this.storeVector(payload, null, triage, supportResult, summary, content, scope);
     }
 
+    const hash = contactHash(payload);
+    const stored = this.vectorEnabled() && await this.storeVector(payload, hash, triage, supportResult, summary, content).catch(() => false);
+    if (this.config.tenantId) return stored;
     const graphStored = await this.graph.store({
       payload,
       contactHash: hash,
@@ -84,21 +99,13 @@ export class MemoryStore {
     );
   }
 
-  async vectorRelated(payload, content) {
-    const vector = await this.embed(`query: ${content}`);
-    await this.ensureCollection();
-    const hits = dedupeMemories([
-      ...(await this.search(payload, vector).catch(() => [])),
-      ...(await this.searchAccountKnowledge(payload, vector).catch(() => []))
-    ]);
-    if (!this.config.rerankEnabled || hits.length < 2) return hits.slice(0, this.config.searchLimit);
-    return this.rerank(content, hits).catch(() => hits);
-  }
-
-  async storeVector(payload, hash, triage, supportResult, summary, content) {
+  async storeVector(payload, hash, triage, supportResult, summary, content, scope = null) {
     const vector = await this.embed(`passage: ${content}`);
     await this.ensureCollection();
-    const pointId = deterministicPointId(payload.account?.id, payload.conversation?.id, payload.id);
+    const identity = scope
+      ? [JSON.stringify(scope)]
+      : [...(this.config.tenantId ? [JSON.stringify(this.config.tenantId)] : []), payload.account?.id, payload.conversation?.id];
+    const pointId = deterministicPointId(...identity, payload.id);
     await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points?wait=true`, {
       method: 'PUT',
       body: {
@@ -109,13 +116,17 @@ export class MemoryStore {
             source: payload.source || 'chatwoot_webhook',
             kb_scope: payload.kb_scope || null,
             kb_title: payload.kb_title || null,
+            ...(payload.kb_language ? { kb_language: payload.kb_language } : {}),
+            ...(payload.kb_answer ? { kb_answer: redactSensitiveText(payload.kb_answer).slice(0, this.config.storeMaxChars) } : {}),
+            ...(payload.kb_video_key ? { kb_video_key: payload.kb_video_key } : {}),
             kb_tags: Array.isArray(payload.kb_tags) ? payload.kb_tags : [],
             account_id: Number(payload.account?.id) || null,
             conversation_id: String(payload.conversation?.id || ''),
             message_id: String(payload.id || ''),
             chunk_index: Number.isFinite(payload.chunk_index) ? payload.chunk_index : null,
             message_count: Number.isFinite(payload.message_count) ? payload.message_count : null,
-            contact_hash: hash,
+            ...(this.config.tenantId ? { tenant_id: this.config.tenantId } : {}),
+            ...(scope || { contact_hash: hash }),
             category: triage.category,
             priority: triage.priority,
             support_reason: triage.reason,
@@ -170,40 +181,42 @@ export class MemoryStore {
     return vector;
   }
 
-  async search(payload, vector) {
-    const response = await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/search`, {
+  async search(scope, vector) {
+    const response = await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/query`, {
       method: 'POST',
       body: {
-        vector,
+        query: vector,
         limit: this.config.searchLimit,
         with_payload: true,
         filter: {
-          must: [
-            { key: 'account_id', match: { value: Number(payload.account?.id) || 0 } },
-            { key: 'contact_hash', match: { value: contactHash(payload) } }
-          ]
+          must: Object.entries(scope).map(([key, value]) => ({ key, match: { value } }))
         }
       }
     });
-    return Array.isArray(response?.result) ? response.result : [];
+    const points = response?.result?.points;
+    if (!Array.isArray(points)) return [];
+    return points.filter(hit => Object.entries(scope).every(([key, value]) => hit.payload?.[key] === value) && !hit.payload.kb_scope);
   }
 
   async searchAccountKnowledge(payload, vector) {
-    const response = await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/search`, {
+    const response = await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/query`, {
       method: 'POST',
       body: {
-        vector,
+        query: vector,
         limit: this.config.searchLimit,
         with_payload: true,
         filter: {
           must: [
             { key: 'account_id', match: { value: Number(payload.account?.id) || 0 } },
-            { key: 'kb_scope', match: { value: 'account' } }
+            { key: 'kb_scope', match: { value: 'account' } },
+            this.config.tenantId
+              ? { key: 'tenant_id', match: { value: this.config.tenantId } }
+              : { is_empty: { key: 'tenant_id' } }
           ]
         }
       }
     });
-    return Array.isArray(response?.result) ? response.result : [];
+    return Array.isArray(response?.result?.points) ? response.result.points : [];
   }
 
   async rerank(query, hits) {
@@ -316,8 +329,10 @@ function dedupeMemories(memories) {
 }
 
 export function redactSensitiveText(text) {
-  return cleanText(text)
-    .replace(/\b\d{6,}\b/g, '[numero-redactado]')
-    .replace(/\b(?:sk|pk|rk|or)-[A-Za-z0-9_-]{12,}\b/g, '[token-redactado]')
-    .replace(/(password|contraseña|clave)\s*[:=]\s*\S+/gi, '$1=[redactado]');
+  return redactPromptSensitiveText(text);
+}
+
+function positiveId(value) {
+  const id = typeof value === 'number' || typeof value === 'string' ? String(value) : '';
+  return /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)) ? id : null;
 }

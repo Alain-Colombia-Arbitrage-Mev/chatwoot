@@ -1,17 +1,17 @@
 # Mindbliss Support Agent
 
-Bridge between Chatwoot and AI support agents for Mindbliss Power.
+Bridge between Chatwoot and AI support agents for Dracma.
 
 Flow:
 
 1. Chatwoot sends a signed `message_created` webhook from the dedicated AgentBot.
 2. This bridge verifies `X-Chatwoot-Signature`.
 3. Non-support or private/outgoing messages are ignored.
-4. Support messages are enriched with Qdrant + FalkorDB + OpenRouter rerank memory.
+4. Support messages can be enriched with Qdrant memories from the same chat.
 5. The bridge adds labels, priority and a private note for the human support team.
 6. The bridge routes the conversation to a Chatwoot team or support agent.
-7. If enabled, it stores redacted vector memory in Qdrant and relation memory in FalkorDB.
-8. When a case is resolved, it stores the resolution transcript as memory for future answers.
+7. If configured, it stores redacted vector memory in Qdrant for that chat.
+8. When a case is resolved, it can store a redacted transcript for that same chat.
 
 Public replies are disabled by default. Use `CHATWOOT_AI_PUBLIC_REPLIES=true` only after QA.
 
@@ -112,17 +112,47 @@ RESOLUTION_MEMORY_MAX_MESSAGES=150
 RESOLUTION_MEMORY_CHUNK_MAX_CHARS=3500
 ```
 
-## Resolved case memory
+## Text pilot in one inbox
 
-The AgentBot receives `conversation_resolved` and `conversation_status_changed`
-events from Chatwoot. When the final status is `resolved`, the bridge fetches
-the conversation messages through the Chatwoot API, skips private notes by
-default, redacts sensitive values through the memory store, and writes chunks
-with `source=chatwoot_resolution` to Qdrant and FalkorDB. Stored cases receive
-the Chatwoot label `mb_ai_memory_trained`.
+Set `CHATWOOT_PILOT_ACCOUNT_ID` and `CHATWOOT_PILOT_INBOX_ID` on a dedicated
+bridge instance, alongside the isolated memory settings below. Both IDs are
+required. `CHATWOOT_PILOT_INBOX_ID` accepts a comma-separated list (for example
+`1,3` for the main widget and the Help Center ticket widget). The AgentBot must
+also be assigned to each listed inbox in Chatwoot. Only signed webhooks from
+that account and those inboxes are accepted.
+In that inbox, publish customer-safe FAQs via a private agent note beginning
+with `#kb`. Relevant approved workspace FAQs are added to the prompt separately
+from the chat history. The pilot produces private drafts only and opens the
+conversation for human review if no FAQ qualifies or model generation fails.
 
-Keep Qdrant and FalkorDB bound to localhost/private Docker networks. Use an SSH
-tunnel for dashboards and debugging instead of exposing database ports publicly.
+## Isolated chat memory
+
+Configure one bridge per AgentBot, with its dedicated webhook secret and API token:
+
+```env
+SUPPORT_AI_PROVIDER=openrouter
+MEMORY_ENABLED=true
+CHATWOOT_MEMORY_TENANT_ID=installation-a
+CHATWOOT_MEMORY_BOT_ID=7
+QDRANT_URL=http://qdrant:6333
+QDRANT_MEMORY_COLLECTION=chatwoot_memory
+```
+
+Use a stable tenant ID unique to each Chatwoot installation sharing Qdrant. The
+bridge reads the workspace (Chatwoot account), contact and conversation IDs from
+signed webhooks, not from the model or message text. A missing identity skips
+conversational memory. Use Qdrant 1.10+ on a private network; the application
+filters and verifies tenant, account, bot, contact and conversation on every
+chat lookup. A Qdrant credential with collection-wide access can still read
+all points, so only trusted services should have it.
+
+This mode does not read old unscoped chat points or FalkorDB. Approved email
+knowledge is separate and must be published explicitly for the tenant/account
+before it can be selected. Existing points are not migrated or deleted. Keep
+private transcripts disabled (`RESOLUTION_MEMORY_INCLUDE_PRIVATE=false`).
+Historical imports do not populate isolated chat memory: they do not prove
+which bot handled the historical chat. Review collection retention and contact
+deletion procedures before enabling memory with production data.
 
 Check runtime wiring:
 
@@ -209,18 +239,9 @@ curl -fsS -X POST http://127.0.0.1:9108/tickets/123/escalate \
 
 ## Import existing conversations
 
-Backfill historical support conversations into Qdrant and FalkorDB from the support EC2:
-
-```bash
-docker compose -f docker-compose.production.yaml -f docker-compose.mindbliss-support.yaml exec \
-  mindbliss-support-agent node src/importConversations.js \
-  --account-id 2 \
-  --status all \
-  --max-conversations 500
-```
-
-The importer skips private notes by default and stores only chunks classified as support
-requests. To run a small dry run first:
+Historical import can still be used as a dry run to estimate the number of
+support chunks. It does not write them to conversational memory because the
+historical API does not establish the identity of the receiving bot:
 
 ```bash
 docker compose -f docker-compose.production.yaml -f docker-compose.mindbliss-support.yaml exec \
@@ -228,15 +249,6 @@ docker compose -f docker-compose.production.yaml -f docker-compose.mindbliss-sup
   --account-id 2 \
   --max-conversations 10 \
   --dry-run
-```
-
-The same importer is exposed over localhost for controlled operations:
-
-```bash
-curl -fsS -X POST http://127.0.0.1:9108/memory/import \
-  -H "Authorization: Bearer $MEMORY_IMPORT_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"account_id":2,"status":"all","max_conversations":100}'
 ```
 
 ## Add documentation from Chatwoot
@@ -253,6 +265,7 @@ Pregunta: El usuario no recibe el codigo OTP por correo.
 Respuesta: Validar el telefono del usuario y usar reenvio por SMS cuando el correo falle.
 ```
 
-The bridge stores the note as account-level knowledge in Qdrant and FalkorDB,
+The bridge stores the note as account-level knowledge in Qdrant (and FalkorDB
+only outside isolated mode),
 adds labels to the conversation, and replies with a private confirmation note
 containing `MB-KB-ID`. Public customer messages are never created by this flow.

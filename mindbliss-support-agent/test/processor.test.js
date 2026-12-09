@@ -44,6 +44,7 @@ test('creates private note with labels and memory for support messages', async (
   };
   const processor = new WebhookProcessor(
     {
+      tickets: { enabled: true, labelPrefix: 'mb_ticket' },
       chatwoot: {
         teamMap: { urgent: 9, high: 8 },
         publicReplies: false,
@@ -70,6 +71,8 @@ test('creates private note with labels and memory for support messages', async (
   );
 
   assert.equal(result.status, 'private_note_created');
+  assert.equal(result.ticketId, 15);
+  assert.ok(calls.find(call => call[0] === 'labels')[3].includes('mb_ticket_escalated'));
   assert.equal(
     calls.some(
       call => call[0] === 'message' && call[3].privateMessage === true
@@ -84,6 +87,7 @@ test('creates private note with labels and memory for support messages', async (
     calls.some(call => call[0] === 'store'),
     true
   );
+  assert.deepEqual(calls.find(call => call[0] === 'store')[3], { escalate: true });
   assert.equal(result.routing.teamId, 8);
   assert.equal(
     calls.some(call => call[0] === 'routeApply'),
@@ -214,4 +218,201 @@ test('stores resolved conversations in memory without asking support brain', asy
     ),
     true
   );
+});
+
+
+test('pilot rejects other inboxes and includes only relevant approved knowledge in the draft', async () => {
+  const selections = [];
+  const replies = [];
+  const handoffs = [];
+  const assignments = [];
+  const lookups = [];
+  const processor = new WebhookProcessor({
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], notePrefix: 'Dracma', labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    knowledge: { chatMinRelevance: 0.7, tutorialOrigin: 'https://tutoriales.example.com' },
+    routing: {}
+  }, {
+    chatwoot: {
+      getConversation: async () => ({ inbox_id: 10, meta: { assignee_type: 'AgentBot', assignee: { id: 1 } } }),
+      listAssignableAgents: async (...args) => {
+        lookups.push(args);
+        return [{ id: 7, role: 'agent', confirmed: true, availability_status: 'online' }];
+      },
+      assignConversation: async (...args) => assignments.push(args),
+      hasNoteMarker: async () => false,
+      addLabels: async () => {}, setPriority: async () => {}, openConversation: async (...args) => handoffs.push(args),
+      createMessage: async (_account, _conversation, message) => replies.push(message)
+    },
+    memory: {
+      related: async () => [{ payload: { summary: 'Historial privado de este chat' } }],
+      approvedKnowledge: async () => [
+        { payload: { content: 'Pregunta: ¿Cuál es el horario?', kb_language: 'es', kb_answer: 'Atendemos de lunes a viernes', kb_video_key: 'horario.mp4' }, rerank_score: 0.91 },
+        { payload: { content: 'Fuente irrelevante' }, rerank_score: 0.4 }
+      ],
+      store: async () => true
+    },
+    supportBrain: { selectChatKnowledge: async (question, candidates, history) => {
+      selections.push({ question, candidates, history });
+      return candidates[0];
+    }, ask: async () => assert.fail('pilot must not request model-authored text') }
+  });
+  const payload = {
+    event: 'message_created', message_type: 'incoming', id: 48, content: '¿En qué horario atienden?',
+    account: { id: 3 }, conversation: { id: 55, inbox_id: 10 }, inbox: { id: 10 }
+  };
+  assert.deepEqual(await processor.process({ ...payload, account: { id: 4 } }), { status: 'ignored', reason: 'outside_pilot_inbox' });
+  assert.deepEqual(await processor.process({ ...payload, inbox: { id: 11 } }), { status: 'ignored', reason: 'outside_pilot_inbox' });
+  assert.equal((await processor.process(payload)).status, 'private_note_created');
+  assert.equal(replies.length, 1);
+  assert.equal(replies[0].privateMessage, true);
+  assert.equal(handoffs.length, 0);
+  assert.deepEqual(lookups, []);
+  assert.deepEqual(assignments, []);
+  assert.equal(selections[0].question, payload.content);
+  assert.equal(selections[0].candidates.length, 1);
+  assert.match(selections[0].history[0].payload.summary, /Historial privado/);
+  assert.match(replies[0].content, /^\*\*Dracma\*\*/);
+  assert.match(replies[0].content, /Atendemos de lunes a viernes/);
+  assert.match(replies[0].content, /https:\/\/tutoriales\.example\.com\/horario\.mp4/);
+  assert.doesNotMatch(replies[0].content, /Pregunta: ¿Cuál es el horario/);
+
+  const approvedKnowledge = processor.memory.approvedKnowledge;
+  processor.memory.approvedKnowledge = async () => { throw new Error('Qdrant unavailable'); };
+  assert.equal((await processor.process({ ...payload, id: 49 })).status, 'private_note_created');
+  assert.equal(selections.length, 1);
+  assert.match(replies[1].content, /revisar manualmente/);
+  assert.deepEqual(handoffs, [[3, 55]]);
+  assert.deepEqual(lookups, [[3, 10]]);
+  assert.deepEqual(assignments, [[3, 55, { assigneeId: 7 }]]);
+
+  processor.memory.approvedKnowledge = approvedKnowledge;
+  processor.supportBrain.selectChatKnowledge = async () => ({ payload: { content: 'Respuesta inventada' } });
+  await processor.process({ ...payload, id: 50 });
+  assert.doesNotMatch(replies[2].content, /Respuesta inventada/);
+  assert.deepEqual(handoffs, [[3, 55], [3, 55]]);
+
+  processor.supportBrain.selectChatKnowledge = async () => { throw new Error('OpenRouter unavailable'); };
+  await processor.process({ ...payload, id: 51 });
+  assert.match(replies[3].content, /revisar manualmente/);
+  assert.equal(handoffs.length, 3);
+
+  processor.supportBrain.selectChatKnowledge = async (_question, candidates) => candidates.find(hit => hit.payload.kb_title?.includes('cuesta'));
+  const card = await processor.process({ ...payload, id: 52, content: '¿Cuánto cuesta la tarjeta virtual?' });
+  assert.equal(card.triage.category, 'sales');
+  assert.equal(replies[4].privateMessage, true);
+  assert.match(replies[4].content, /10 USD.*ayuda\.dracma\.club.*¿Qué te importa más/);
+
+  const wallet = await processor.process({ ...payload, id: 53, content: '¿Qué es la wallet?' });
+  assert.equal(wallet.triage.category, 'sales');
+  assert.match(replies[5].content, /revisar manualmente/);
+  const personal = await processor.process({ ...payload, id: 54, content: '¿Qué beneficios tiene mi tarjeta bloqueada?' });
+  assert.notEqual(personal.triage.category, 'sales');
+  assert.match(replies[6].content, /revisar manualmente/);
+
+  const privateBotNote = { ...payload, private: true, message_type: 'outgoing', content: '#kb Test document', sender: { type: 'agent_bot' } };
+  assert.deepEqual(await processor.process(privateBotNote), { status: 'ignored', reason: 'pilot_knowledge_requires_agent' });
+});
+
+test('pilot hands incoming images, audio and video to a human without sending media to AI or memory', async () => {
+  const notes = [];
+  const handoffs = [];
+  const labels = [];
+  const processor = new WebhookProcessor({
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async (_account, _conversation, marker) => notes.some(note => note.content.includes(marker)),
+      addLabels: async (_account, _conversation, values) => labels.push(values),
+      setPriority: async () => {},
+      openConversation: async (...args) => handoffs.push(args),
+      createMessage: async (_account, _conversation, note) => notes.push(note)
+    },
+    supportBrain: { ask: async () => assert.fail('must not call model'), selectChatKnowledge: async () => assert.fail('must not select a FAQ') },
+    memory: { related: async () => assert.fail('must not read history'), store: async () => assert.fail('must not store media') }
+  });
+  const base = { event: 'message_created', message_type: 'incoming', account: { id: 3 }, inbox: { id: 10 }, conversation: { id: 55 } };
+  for (const [index, file_type] of ['image', 'audio', 'video'].entries()) {
+    const payload = { ...base, id: index + 1, content: index === 2 ? '¿En qué horario atienden?' : null,
+      attachments: [{ file_type, data_url: 'https://example.com/private-media' }] };
+    assert.equal((await processor.process(payload, 'first-delivery')).ticketId, 55);
+    assert.equal((await processor.process(payload, 'second-delivery')).status, 'duplicate');
+  }
+  assert.deepEqual(await processor.process({ ...base, private: true, attachments: [{ file_type: 'image' }] }), { status: 'ignored' });
+  assert.deepEqual(await processor.process({ ...base, inbox: { id: 11 }, attachments: [{ file_type: 'image' }] }), { status: 'ignored', reason: 'outside_pilot_inbox' });
+  assert.equal(notes.length, 3);
+  assert.deepEqual(handoffs, [[3, 55], [3, 55], [3, 55]]);
+  assert.ok(labels.every(values => values.includes('mb_ticket_escalated')));
+  assert.ok(notes.every(note => note.privateMessage && !note.content.includes('private-media')));
+  assert.match(notes[0].content, /imagen/);
+  assert.match(notes[1].content, /audio/);
+  assert.match(notes[2].content, /video/);
+});
+
+
+test('an explicit email route handles mail independently of the widget pilot inbox', async () => {
+  const payload = { account: { id: 3 }, inbox: { id: 2 }, content_type: 'incoming_email' };
+  const processor = new WebhookProcessor({ chatwoot: { pilotAccountId: 3, pilotInboxIds: [1] } }, {
+    chatwoot: {}, memory: {}, supportBrain: {}, router: {},
+    emailSupport: { process: async event => {
+      assert.equal(event, payload);
+      return { status: 'email_draft_created' };
+    } }
+  });
+  assert.equal((await processor.process(payload)).status, 'email_draft_created');
+});
+
+test('help center widget inbox is served by the pilot and escalates to a ticket without safe knowledge', async () => {
+  const notes = [];
+  const labels = [];
+  const handoffs = [];
+  const searches = [];
+  const processor = new WebhookProcessor({
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [1, 3], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: false },
+    knowledge: { chatMinRelevance: 0.7 },
+    tickets: { enabled: true, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async (_account, _conversation, values) => labels.push(values),
+      setPriority: async () => {},
+      openConversation: async (...args) => handoffs.push(args),
+      createMessage: async (_account, _conversation, note) => notes.push(note)
+    },
+    memory: {
+      related: async () => [],
+      approvedKnowledge: async payload => {
+        searches.push(payload.account.id);
+        return payload.content.includes('horario')
+          ? [{ payload: { kb_language: 'es', kb_answer: 'Atendemos de lunes a viernes' }, rerank_score: 0.9 }]
+          : [{ payload: { kb_language: 'es', kb_answer: 'Respuesta poco relacionada' }, rerank_score: 0.2 }];
+      },
+      store: async () => true
+    },
+    supportBrain: { selectChatKnowledge: async (_question, candidates) => candidates[0], ask: async () => assert.fail('must not write free text') }
+  });
+  const base = { event: 'message_created', message_type: 'incoming', account: { id: 3 }, inbox: { id: 3 }, conversation: { id: 6 }, sender: { id: 9 } };
+
+  const answered = await processor.process({ ...base, id: 1, content: '¿En qué horario atienden?' });
+  assert.equal(answered.status, 'private_note_created');
+  assert.equal(answered.ticketId, undefined);
+  assert.match(notes[0].content, /Atendemos de lunes a viernes/);
+  assert.deepEqual(handoffs, []);
+
+  const unknown = await processor.process({ ...base, id: 2, content: '¿Puedo cambiar el color de la app?' });
+  assert.equal(unknown.ticketId, 6);
+  assert.match(notes[1].content, /revisar manualmente/);
+  assert.doesNotMatch(notes[1].content, /poco relacionada/);
+  assert.ok(labels[1].includes('mb_ticket_escalated'));
+  assert.deepEqual(handoffs, [[3, 6]]);
+
+  const kyc = await processor.process({ ...base, id: 3, content: 'Mi KYC sigue pendiente de validación' });
+  assert.equal(kyc.ticketId, 6);
+  assert.deepEqual(handoffs, [[3, 6], [3, 6]]);
+  assert.deepEqual(searches, [3, 3]);
+  assert.ok(notes.every(note => note.privateMessage));
+
+  assert.deepEqual(await processor.process({ ...base, id: 4, inbox: { id: 2 }, content: 'Hola' }), { status: 'ignored', reason: 'outside_pilot_inbox' });
 });

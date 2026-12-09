@@ -5,7 +5,9 @@ import {
   buildKnowledgePayload,
   isKnowledgeCommandWebhook,
   parseKnowledgeCommand,
+  tutorialUrl,
 } from './knowledgeCommand.js';
+import { cardKnowledge, isProductInquiry, salesFollowup } from './productKnowledge.js';
 import { MemoryStore } from './memoryStore.js';
 import { buildRoutingNote, ConversationRouter } from './conversationRouter.js';
 import {
@@ -23,7 +25,16 @@ import {
   classifySupportText,
   cleanText,
   shouldProcessWebhook,
+  redactPromptSensitiveText,
 } from './triage.js';
+
+const MEDIA_TYPES = new Map([['image', 'imagen'], ['audio', 'audio'], ['video', 'video']]);
+
+function incomingMediaTypes(payload) {
+  if (payload?.event !== 'message_created' || payload.private === true || payload.message_type !== 'incoming') return [];
+  if (!Array.isArray(payload.attachments)) return [];
+  return Array.from(new Set(payload.attachments.map(attachment => MEDIA_TYPES.get(attachment?.file_type)).filter(Boolean)));
+}
 
 export class WebhookProcessor {
   constructor(config, deps = {}) {
@@ -32,7 +43,7 @@ export class WebhookProcessor {
     this.supportBrain = deps.supportBrain || new SupportBrain(config.support);
     this.memory = deps.memory || new MemoryStore(config.memory);
     this.emailSupport = deps.emailSupport || new EmailSupportProcessor(config.emailSupport, {
-      chatwoot: this.chatwoot, memory: this.memory, supportBrain: this.supportBrain
+      chatwoot: this.chatwoot, memory: this.memory, supportBrain: this.supportBrain, tickets: config.tickets
     });
     this.router =
       deps.router ||
@@ -47,15 +58,37 @@ export class WebhookProcessor {
   }
 
   async process(payload, deliveryId = '') {
+    const { pilotAccountId, pilotInboxIds = [] } = this.config.chatwoot;
+    const pilot = pilotInboxIds.length > 0;
+    if (isEmailWebhook(payload)) return this.emailSupport.process(payload);
+    if (pilot) {
+      const inboxId = payload?.inbox?.id ?? payload?.conversation?.inbox_id ?? payload?.inbox_id;
+      if (getWebhookAccountId(payload) !== pilotAccountId || !pilotInboxIds.includes(Number(inboxId))) {
+        return { status: 'ignored', reason: 'outside_pilot_inbox' };
+      }
+      if (isKnowledgeCommandWebhook(payload) && (payload.sender?.type !== 'user' || payload.message_type !== 'outgoing')) {
+        return { status: 'ignored', reason: 'pilot_knowledge_requires_agent' };
+      }
+    }
     if (isKnowledgeCommandWebhook(payload))
       return this.processKnowledgeCommand(payload, deliveryId);
-    if (isEmailWebhook(payload)) return this.emailSupport.process(payload);
     if (isResolvedConversationWebhook(payload))
       return this.processResolvedConversation(payload, deliveryId);
-    if (!shouldProcessWebhook(payload)) return { status: 'ignored' };
+    const mediaTypes = pilot ? incomingMediaTypes(payload) : [];
+    const media = mediaTypes.length > 0;
+    if (!media && !shouldProcessWebhook(payload)) return { status: 'ignored' };
 
-    const triage = classifySupportText(payload.content);
-    if (!triage.support) return { status: 'ignored', reason: triage.reason };
+    const classified = classifySupportText(payload.content);
+    if (!media && !classified.support && (!pilot || classified.reason === 'filtered_non_support')) {
+      return { status: 'ignored', reason: classified.reason };
+    }
+    const triage = classified.support ? classified : { ...classified, support: true, category: 'general', priority: 'normal' };
+    const sales = pilot && !media && triage.priority !== 'urgent' && isProductInquiry(payload.content);
+    if (sales) {
+      triage.category = 'sales';
+      triage.priority = 'normal';
+      triage.reason = 'product_inquiry';
+    }
 
     const accountId = payload.account?.id;
     const conversationId = payload.conversation?.id;
@@ -63,7 +96,10 @@ export class WebhookProcessor {
       return { status: 'ignored', reason: 'missing_chatwoot_context' };
     }
 
-    const idempotencyKey = `${payload.event}:${payload.id || ''}:${deliveryId || 'no-delivery'}`;
+    if (media && !payload.id) return { status: 'ignored', reason: 'missing_message_id' };
+    const idempotencyKey = media
+      ? `${payload.event}:${payload.id}:media`
+      : `${payload.event}:${payload.id || ''}:${deliveryId || 'no-delivery'}`;
     const marker = `MB-AI-ID: ${idempotencyKey}`;
     if (
       await this.chatwoot
@@ -73,17 +109,28 @@ export class WebhookProcessor {
       return { status: 'duplicate' };
     }
 
-    const relatedMemories = await this.memory.related(payload).catch(() => []);
-    const prompt = buildSupportPrompt(payload, triage, relatedMemories);
-    const supportResult = await this.supportBrain.ask(
-      prompt,
-      payload.sender?.email
-    );
+    const relatedMemories = media ? [] : await this.memory.related(payload).catch(() => []);
+    let supportResult;
+    if (media) {
+      supportResult = {
+        answer: `Se recibió material adjunto (${mediaTypes.join(', ')}). Revisar los archivos en esta conversación.`,
+        escalate: true,
+        sources: []
+      };
+    } else if (pilot) {
+      supportResult = await this.groundedChatReply(payload, triage, relatedMemories);
+    } else {
+      supportResult = await this.supportBrain.ask(buildSupportPrompt(payload, triage, relatedMemories), payload.sender?.email);
+    }
+    const ticketId = supportResult.escalate && this.config.tickets?.enabled ? conversationId : undefined;
     const labels = this.labelsFor(triage, supportResult);
-
-    await this.chatwoot
-      .addLabels(accountId, conversationId, labels)
-      .catch(() => null);
+    if (ticketId) {
+      const prefix = this.config.tickets.labelPrefix;
+      labels.push(prefix, `${prefix}_escalated`);
+      await this.chatwoot.addLabels(accountId, conversationId, labels);
+    } else {
+      await this.chatwoot.addLabels(accountId, conversationId, labels).catch(() => null);
+    }
     await this.chatwoot
       .setPriority(accountId, conversationId, triage.priority)
       .catch(() => null);
@@ -92,15 +139,11 @@ export class WebhookProcessor {
         .openConversation(accountId, conversationId)
         .catch(() => null);
     }
-    const routing = await this.routeConversation({
-      accountId,
-      conversationId,
-      payload,
-      triage,
-      supportResult,
-      labels,
-    });
+    const routing = !pilot || supportResult.escalate
+      ? await this.routeConversation({ accountId, conversationId, payload, triage, supportResult, labels })
+      : null;
     const note = buildNote({
+      notePrefix: this.config.chatwoot.notePrefix,
       supportResult,
       triage,
       relatedMemories,
@@ -109,7 +152,7 @@ export class WebhookProcessor {
     });
 
     const shouldPublicReply =
-      this.config.chatwoot.publicReplies && supportResult.escalate !== true;
+      !pilot && this.config.chatwoot.publicReplies && supportResult.escalate !== true;
     if (shouldPublicReply) {
       await this.chatwoot.createMessage(accountId, conversationId, {
         content: cleanText(supportResult.answer),
@@ -124,13 +167,44 @@ export class WebhookProcessor {
       });
     }
 
-    await this.memory.store(payload, triage, supportResult).catch(() => false);
+    const memoryResult = shouldPublicReply ? supportResult : { escalate: supportResult.escalate };
+    if (!media) await this.memory.store(payload, triage, memoryResult).catch(() => false);
     return {
       status: shouldPublicReply
         ? 'public_reply_created'
         : 'private_note_created',
       triage,
       routing,
+      ...(ticketId ? { ticketId } : {}),
+    };
+  }
+
+  async groundedChatReply(payload, triage, history) {
+    const escalation = { answer: 'No hay una respuesta aprobada para este caso; revisar manualmente.', escalate: true, sources: [] };
+    if (triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category)) return escalation;
+
+    const hits = await this.memory.approvedKnowledge(payload).catch(() => []);
+    const candidates = hits.filter(hit =>
+      ['es', 'en'].includes(hit.payload?.kb_language) && hit.payload.kb_answer &&
+      Number.isFinite(hit.rerank_score) && hit.rerank_score >= this.config.knowledge.chatMinRelevance
+    ).filter(hit => triage.category !== 'sales' || hit.payload.kb_tags?.includes('ventas'));
+    if (triage.category === 'sales') candidates.push(...cardKnowledge(payload.content));
+    const shortlist = candidates.slice(0, 5);
+    if (!shortlist.length) return escalation;
+
+    const selected = await this.supportBrain.selectChatKnowledge(payload.content, shortlist, history).catch(() => null);
+    if (!shortlist.includes(selected)) return escalation;
+    const { kb_answer, kb_video_key, kb_title, kb_language } = selected.payload;
+    const answer = redactPromptSensitiveText(kb_answer).slice(0, 3000);
+    if (!answer) return escalation;
+
+    const videoUrl = tutorialUrl(this.config.knowledge.tutorialOrigin, kb_video_key);
+    const videoIntro = kb_language === 'en' ? 'Watch this' : 'Abre este';
+    const response = videoUrl ? `${answer} ${videoIntro} [video tutorial](${videoUrl}).` : answer;
+    return {
+      answer: triage.category === 'sales' ? `${response}\n\n${salesFollowup(kb_language)}` : response,
+      escalate: false,
+      sources: kb_title ? [{ title: kb_title }] : []
     };
   }
 
@@ -296,7 +370,7 @@ export class WebhookProcessor {
     }
 
     await this.chatwoot.createMessage(accountId, conversationId, {
-      content: buildKnowledgeAck({ command, stored, idempotencyKey, error }),
+      content: buildKnowledgeAck({ command, stored, idempotencyKey, error, notePrefix: this.config.chatwoot.notePrefix }),
       privateMessage: true,
       sourceId: `mb-kb-note-${payload.id || deliveryId || Date.now()}`,
     });

@@ -45,15 +45,28 @@ export function parseKnowledgeCommand(value, { maxChars = DEFAULT_MAX_CHARS, min
 
   const meta = {};
   const contentLines = [];
+  let readingAnswer = false;
+  const answer = [];
   for (const line of lines) {
     const parsedMeta = parseMetaLine(line);
-    if (parsedMeta && ['title', 'category', 'tags'].includes(parsedMeta.key)) {
+    if (parsedMeta && ['title', 'category', 'tags', 'video', 'language'].includes(parsedMeta.key)) {
       meta[parsedMeta.key] = parsedMeta.value;
-    } else {
-      contentLines.push(line);
+      continue;
     }
+    if (parsedMeta?.key === 'question') readingAnswer = false;
+    if (parsedMeta?.key === 'answer') readingAnswer = true;
+    if (readingAnswer) answer.push(parsedMeta?.key === 'answer' ? parsedMeta.value : line);
+    contentLines.push(line);
   }
 
+  const approvedAnswer = cleanText(answer.join(' '));
+  const language = meta.language?.toLowerCase();
+  if (language && (!['es', 'en'].includes(language) || !approvedAnswer)) {
+    return { matched: true, valid: false, reason: 'invalid_language_or_missing_answer' };
+  }
+  if (meta.video && (!tutorialKeyValid(meta.video) || !approvedAnswer)) {
+    return { matched: true, valid: false, reason: 'invalid_tutorial_key_or_missing_answer' };
+  }
   const content = cleanText(contentLines.join('\n') || command.remainder);
   if (content.length < minChars) {
     return { matched: true, valid: false, reason: 'knowledge_content_too_short' };
@@ -72,7 +85,10 @@ export function parseKnowledgeCommand(value, { maxChars = DEFAULT_MAX_CHARS, min
     content,
     category,
     tags: parseTags(meta.tags),
-    summary: content.slice(0, 700)
+    summary: content.slice(0, 700),
+    answer: approvedAnswer,
+    language,
+    videoKey: meta.video || ''
   };
 }
 
@@ -86,6 +102,9 @@ export function buildKnowledgePayload(payload, command, idempotencyKey) {
     kb_scope: 'account',
     kb_title: command.title,
     kb_tags: command.tags,
+    kb_answer: command.answer,
+    kb_language: command.language,
+    kb_video_key: command.videoKey,
     private: false,
     message_type: 'incoming',
     content_type: 'text',
@@ -93,15 +112,15 @@ export function buildKnowledgePayload(payload, command, idempotencyKey) {
     sender: {
       id: `kb-account-${accountId}`,
       identifier: `kb:account:${accountId}`,
-      name: 'Mindbliss Knowledge Base'
+      name: 'Dracma Knowledge Base'
     }
   };
 }
 
-export function buildKnowledgeAck({ command, stored, idempotencyKey, error }) {
+export function buildKnowledgeAck({ command, stored, idempotencyKey, error, notePrefix = 'Dracma' }) {
   if (!command.valid) {
     return [
-      '**Mindbliss AI - memoria**',
+      `**${notePrefix} - memoria**`,
       '',
       'No pude guardar esta nota en memoria.',
       `Motivo: ${command.reason}`,
@@ -119,7 +138,7 @@ export function buildKnowledgeAck({ command, stored, idempotencyKey, error }) {
 
   if (!stored) {
     return [
-      '**Mindbliss AI - memoria**',
+      `**${notePrefix} - memoria**`,
       '',
       'No pude guardar el documento en Qdrant/FalkorDB.',
       error ? `Error: ${cleanText(error).slice(0, 180)}` : 'Error: memoria no disponible.',
@@ -130,7 +149,7 @@ export function buildKnowledgeAck({ command, stored, idempotencyKey, error }) {
 
   const tagLine = command.tags.length > 0 ? command.tags.join(', ') : 'sin tags';
   return [
-    '**Mindbliss AI - memoria**',
+    `**${notePrefix} - memoria**`,
     '',
     'Documento guardado en memoria.',
     `Titulo: ${command.title}`,
@@ -157,7 +176,7 @@ function parseCommandLine(line) {
 }
 
 function parseMetaLine(line) {
-  const match = String(line || '').match(/^\s*(titulo|title|categoria|category|tags|etiquetas)\s*:\s*(.+)\s*$/i);
+  const match = String(line || '').match(/^\s*(titulo|title|categoria|category|tags|etiquetas|pregunta|question|respuesta|answer|video|idioma|language)\s*:\s*(.+)\s*$/i);
   if (!match) return null;
   const key = {
     titulo: 'title',
@@ -165,7 +184,14 @@ function parseMetaLine(line) {
     categoria: 'category',
     category: 'category',
     tags: 'tags',
-    etiquetas: 'tags'
+    etiquetas: 'tags',
+    pregunta: 'question',
+    question: 'question',
+    respuesta: 'answer',
+    answer: 'answer',
+    video: 'video',
+    idioma: 'language',
+    language: 'language'
   }[match[1].toLowerCase()];
   return { key, value: cleanText(match[2]) };
 }
@@ -185,4 +211,12 @@ function parseTags(value) {
     .map(tag => cleanText(tag).toLowerCase())
     .filter(Boolean)
     .slice(0, 8);
+}
+
+export function tutorialUrl(origin, key) {
+  return origin && tutorialKeyValid(key) ? new URL(`/${key}`, origin).href : '';
+}
+
+function tutorialKeyValid(key) {
+  return typeof key === 'string' && key.length <= 240 && /^(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.mp4$/i.test(key);
 }

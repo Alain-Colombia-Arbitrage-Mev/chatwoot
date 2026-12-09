@@ -57,6 +57,7 @@ test('stores knowledge metadata in qdrant payload', async () => {
     openRouterApiKey: 'or-key',
     collection: 'chatwoot_memory',
     embeddingDims: 2,
+    storeMaxChars: 4000,
     timeoutMs: 1000
   });
   store.embed = async () => [0.1, 0.2];
@@ -68,6 +69,8 @@ test('stores knowledge metadata in qdrant payload', async () => {
     kb_scope: 'account',
     kb_title: 'OTP SMS',
     kb_tags: ['otp'],
+    kb_answer: 'Consulta el tutorial.',
+    kb_video_key: 'perfil.mp4',
     account: { id: 2 },
     conversation: { id: 15 },
     id: 'kb:88'
@@ -84,34 +87,60 @@ test('stores knowledge metadata in qdrant payload', async () => {
   assert.equal(payload.kb_scope, 'account');
   assert.equal(payload.kb_title, 'OTP SMS');
   assert.deepEqual(payload.kb_tags, ['otp']);
+  assert.equal(payload.kb_answer, 'Consulta el tutorial.');
+  assert.equal(payload.kb_video_key, 'perfil.mp4');
 });
 
-test('vector related includes contact memory and account knowledge', async () => {
-  const store = new MemoryStore({
-    enabled: true,
-    qdrantUrl: 'http://qdrant:6333',
-    qdrantApiKey: '',
-    openRouterApiKey: 'or-key',
-    collection: 'chatwoot_memory',
-    embeddingDims: 2,
-    rerankEnabled: false,
-    timeoutMs: 1000
-  });
-  store.embed = async () => [0.1, 0.2];
-  store.ensureCollection = async () => {};
-  store.search = async () => [{ payload: { source: 'qdrant', message_id: 'm1', summary: 'contact memory' } }];
-  store.searchAccountKnowledge = async () => [{
-    payload: { source: 'chatwoot_kb_note', message_id: 'kb1', summary: 'account kb' }
-  }];
-
-  const related = await store.vectorRelated({
-    account: { id: 2 },
-    conversation: { id: 15 },
-    sender: { email: 'cliente@example.com' }
-  }, 'No recibo el codigo OTP');
-
-  assert.equal(related.length, 2);
-  assert.equal(related.some(item => item.payload.summary === 'account kb'), true);
+test('chat memory is isolated by installation, account, bot, contact and conversation', async () => {
+  const settings = {
+    enabled: true, qdrantUrl: 'http://qdrant:6333', openRouterApiKey: 'test',
+    collection: 'chatwoot_memory', storeMaxChars: 4000, searchLimit: 5,
+    tenantId: 'installation-a', botId: '7', rerankEnabled: false
+  };
+  const payload = { id: 1, content: 'OTP 123456 for user@example.com', account: { id: 2 }, conversation: { id: 15 }, sender: { id: 23 } };
+  const points = new Map();
+  const makeStore = (overrides = {}) => {
+    const store = new MemoryStore({ ...settings, ...overrides });
+    store.embed = async input => {
+      assert.doesNotMatch(input, /123456|user@example\.com/);
+      return [0.1, 0.2];
+    };
+    store.graph.related = async () => { throw new Error('unexpected graph read'); };
+    store.graph.store = async () => { throw new Error('unexpected graph write'); };
+    store.qdrant = async (_path, { method, body } = {}) => {
+      if (method === 'PUT') {
+        for (const point of body.points) points.set(point.id, point);
+      }
+      if (method === 'POST') {
+        assert.equal(body.filter.must.length, 5);
+        return { result: { points: [...points.values()].filter(point => body.filter.must.every(
+          ({ key, match }) => point.payload[key] === match.value
+        )) } };
+      }
+    };
+    return store;
+  };
+  const store = makeStore();
+  const triage = { category: 'auth', priority: 'high' };
+  assert.equal(await store.store(payload, triage, { answer: 'Datos 123456 user@example.com' }), true);
+  assert.equal(await store.store(payload, triage, { answer: 'Datos 123456 user@example.com' }), true);
+  assert.equal(points.size, 1);
+  const [hit] = await store.related(payload);
+  assert.doesNotMatch(hit.payload.summary, /123456|user@example\.com/);
+  for (const other of [
+    { ...payload, account: { id: 3 } }, { ...payload, conversation: { id: 16 } },
+    { ...payload, sender: { id: 24 } }, { ...payload, sender: { email: 'user@example.com' } }
+  ]) {
+    assert.deepEqual(await store.related(other), []);
+  }
+  for (const other of [{ botId: '8' }, { tenantId: 'installation-b' }, { tenantId: '' }]) {
+    assert.deepEqual(await makeStore(other).related(payload), []);
+  }
+  assert.equal(await store.store({ ...payload, sender: {} }, triage, {}), false);
+  assert.equal(await makeStore({ botId: '8' }).store(payload, triage, {}), true);
+  assert.equal(await makeStore({ tenantId: 'installation-b' }).store(payload, triage, {}), true);
+  assert.equal(points.size, 3);
+  assert.equal((await store.related(payload)).length, 1);
 });
 
 test('readiness reports redacted qdrant and reranker targets', async () => {

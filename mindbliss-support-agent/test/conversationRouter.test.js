@@ -165,7 +165,7 @@ test('ignores agent bot assignment when selecting a human route', async () => {
     getConversation: async () => ({
       meta: {
         assignee_type: 'AgentBot',
-        assignee: { id: 3, name: 'Mindbliss AI' },
+        assignee: { id: 3, name: 'Dracma' },
       },
     }),
     listAgents: async () => [],
@@ -222,4 +222,29 @@ test('parses routing rules from JSON env', () => {
   assert.equal(rules[0].name, 'retiros');
   assert.deepEqual(rules[0].categories, ['withdrawals']);
   assert.equal(rules[0].teamId, 5);
+});
+
+test('assigns an online confirmed member of the inbox and routed team without an explicit agent', async () => {
+  const calls = [];
+  const agent = (id, availability_status, confirmed = true) => ({ id, confirmed, availability_status, role: 'agent' });
+  const router = new ConversationRouter({ defaultTeamId: 8 }, { chatwoot: {
+    getConversation: async () => ({ inbox_id: 12 }),
+    listAssignableAgents: async (...args) => {
+      calls.push(args);
+      return [agent(10, 'online'), agent(11, 'offline'), agent(12, 'online'), agent(13, 'online', false)];
+    },
+    listTeamMembers: async () => [agent(11, 'offline'), agent(12, 'online'), agent(13, 'online', false)]
+  } });
+  const route = await router.route({ accountId: 3, conversationId: 5 });
+  assert.deepEqual(calls, [[3, 12]]);
+  assert.equal(route.assigneeId, 12);
+  assert.equal(route.teamId, 8);
+});
+
+test('does not assign using stale webhook data when the live conversation cannot be read', async () => {
+  const router = new ConversationRouter({}, { chatwoot: {
+    getConversation: async () => { throw new Error('conversation unavailable'); },
+    listAssignableAgents: async () => assert.fail('must not look up agents after a failed read')
+  } });
+  await assert.rejects(router.route({ accountId: 3, conversationId: 5, payload: { inbox: { id: 12 } } }), /conversation unavailable/);
 });
