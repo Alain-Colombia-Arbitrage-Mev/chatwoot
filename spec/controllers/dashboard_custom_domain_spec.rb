@@ -33,6 +33,22 @@ describe 'GET / on a help center custom domain', type: :request do
     end
   end
 
+  context 'when the dashboard is opened through the help center domain' do
+    let!(:portal) do
+      create(:portal, account: account, slug: 'help-portal', custom_domain: 'help.example.com',
+                      config: { allowed_locales: ['en'], default_locale: 'en' })
+    end
+
+    it 'renders the dashboard instead of the help center on app routes' do
+      host! portal.custom_domain
+      get '/app/accounts/2/settings/inboxes/2'
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('window.chatwootConfig')
+      expect(response.body).not_to include('window.portalConfig')
+    end
+  end
+
   context 'when the portal uses the classic layout' do
     let!(:portal) do
       create(:portal, account: account, slug: 'classic-portal', custom_domain: 'classic.example.com',

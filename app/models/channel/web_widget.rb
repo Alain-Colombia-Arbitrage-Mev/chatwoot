@@ -62,11 +62,11 @@ class Channel::WebWidget < ApplicationRecord
     'Website'
   end
 
-  def web_widget_script
+  def web_widget_script(base_url: ENV.fetch('FRONTEND_URL', ''))
     "
     <script>
       (function(d,t) {
-        var BASE_URL=\"#{ENV.fetch('FRONTEND_URL', '')}\";
+        var BASE_URL=\"#{base_url}\";
         var g=d.createElement(t),s=d.getElementsByTagName(t)[0];
         g.src=BASE_URL+\"/packs/js/sdk.js\";
         g.async = true;

@@ -61,6 +61,8 @@ class DashboardController < ActionController::Base
   end
 
   def render_hc_if_custom_domain
+    return unless request.path == '/'
+
     domain = request.host
     return if domain == URI.parse(ENV.fetch('FRONTEND_URL', '')).host
 

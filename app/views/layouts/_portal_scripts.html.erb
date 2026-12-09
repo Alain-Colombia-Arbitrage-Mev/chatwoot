@@ -98,5 +98,5 @@ html.light {
   window.chatwootSettings = window.chatwootSettings || {};
   window.chatwootSettings.locale = '<%= @locale %>';
 </script>
-<%= @portal.channel_web_widget.web_widget_script.html_safe %>
+<%= @portal.channel_web_widget.web_widget_script(base_url: ENV.fetch('HELPCENTER_URL', nil).presence || "https://#{@portal.custom_domain}").html_safe %>
 <% end %>

@@ -16,6 +16,13 @@ RSpec.describe Channel::WebWidget do
       expect(field('emailAddress')).to include('enabled' => false, 'required' => false)
     end
 
+    it 'builds its embed script with an explicit base URL' do
+      script = channel_widget.web_widget_script(base_url: 'https://soporte.dracma.club')
+
+      expect(script).to include('var BASE_URL=\"https://soporte.dracma.club\";')
+      expect(script).to include('baseUrl: BASE_URL')
+    end
+
     it 'overrides legacy pre chat options for support intake' do
       options = Mindbliss::SupportPreChat.mandatory_options(
         'pre_chat_message' => 'Share your queries or comments here.',
