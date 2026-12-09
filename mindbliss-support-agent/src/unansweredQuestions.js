@@ -5,7 +5,13 @@ import { ChatwootClient } from './chatwootClient.js';
 export class UnansweredQuestionCollector {
   constructor(config, deps = {}) {
     this.config = config;
-    this.chatwoot = deps.chatwoot || new ChatwootClient(config.chatwoot);
+    this.chatwoot =
+      deps.chatwoot ||
+      new ChatwootClient({
+        ...config.chatwoot,
+        apiAccessToken:
+          config.chatwoot.supportApiAccessToken || config.chatwoot.apiAccessToken,
+      });
   }
 
   async list({ accountId, limit = 100 } = {}) {

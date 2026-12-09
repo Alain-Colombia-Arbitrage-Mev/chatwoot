@@ -63,3 +63,18 @@ test('collects and groups unanswered questions from labeled conversations', asyn
   assert.equal(questions[0].count, 2);
   assert.equal(questions[0].question, 'cuanto cuesta la tarjeta virtual');
 });
+
+
+test('unanswered question inventory uses the administrator API token', () => {
+  const collector = new UnansweredQuestionCollector({
+    chatwoot: {
+      baseUrl: 'http://chatwoot.internal:3000',
+      apiAccessToken: 'bot-token',
+      supportApiAccessToken: 'administrator-token',
+      timeoutMs: 1000,
+      forwardedProto: 'https'
+    }
+  });
+
+  assert.equal(collector.chatwoot.token, 'administrator-token');
+});
