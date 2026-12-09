@@ -1339,9 +1339,8 @@ RSpec.describe 'Conversations API', type: :request do
         agent_bot = create(:agent_bot, account: account)
         create(:agent_bot_inbox, agent_bot: agent_bot, inbox: conversation.inbox)
         create(:channel_email, email: 'soporte@dracma.club', account: account)
-        mailer = double
-        allow(ConversationReplyMailer).to receive(:with).and_return(mailer)
-        allow(mailer).to receive(:conversation_transcript)
+        delivery = instance_double(Support::TicketEmailDeliveryService, perform: { status: 'sent' })
+        allow(Support::TicketEmailDeliveryService).to receive(:new).and_return(delivery)
 
         post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/transcript",
              headers: { api_access_token: agent_bot.access_token.token },
@@ -1349,7 +1348,10 @@ RSpec.describe 'Conversations API', type: :request do
              as: :json
 
         expect(response).to have_http_status(:success)
-        expect(mailer).to have_received(:conversation_transcript).with(conversation, 'soporte@dracma.club')
+        expect(Support::TicketEmailDeliveryService).to have_received(:new).with(
+          conversation: conversation,
+          to_email: 'soporte@dracma.club'
+        )
       end
 
       it 'allows the AgentBot to transcribe a ticket linked to its source conversation' do
@@ -1362,9 +1364,8 @@ RSpec.describe 'Conversations API', type: :request do
           account: account,
           custom_attributes: { support_source_conversation_id: source_conversation.display_id }
         )
-        mailer = double
-        allow(ConversationReplyMailer).to receive(:with).and_return(mailer)
-        allow(mailer).to receive(:conversation_transcript)
+        delivery = instance_double(Support::TicketEmailDeliveryService, perform: { status: 'sent' })
+        allow(Support::TicketEmailDeliveryService).to receive(:new).and_return(delivery)
 
         post "/api/v1/accounts/#{account.id}/conversations/#{ticket.display_id}/transcript",
              headers: { api_access_token: agent_bot.access_token.token },
@@ -1372,7 +1373,10 @@ RSpec.describe 'Conversations API', type: :request do
              as: :json
 
         expect(response).to have_http_status(:success)
-        expect(mailer).to have_received(:conversation_transcript).with(ticket, 'soporte@dracma.club')
+        expect(Support::TicketEmailDeliveryService).to have_received(:new).with(
+          conversation: ticket,
+          to_email: 'soporte@dracma.club'
+        )
       end
 
       it 'rejects a transcript recipient outside the account email channels' do

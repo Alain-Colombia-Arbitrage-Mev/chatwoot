@@ -76,9 +76,18 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     return render_payment_required('Email transcript is not available on your plan') unless @conversation.account.email_transcript_enabled?
     return head :too_many_requests unless @conversation.account.within_email_rate_limit?
 
-    ConversationReplyMailer.with(account: @conversation.account).conversation_transcript(@conversation, params[:email])&.deliver_later
+    if Current.user.is_a?(AgentBot)
+      Support::TicketEmailDeliveryService.new(
+        conversation: @conversation,
+        to_email: params[:email]
+      ).perform
+    else
+      ConversationReplyMailer.with(account: @conversation.account).conversation_transcript(@conversation, params[:email])&.deliver_later
+    end
     @conversation.account.increment_email_sent_count
     head :ok
+  rescue Support::TicketEmailDeliveryService::DeliveryError => e
+    render json: { error: e.message }, status: :bad_gateway
   end
 
   def toggle_status
