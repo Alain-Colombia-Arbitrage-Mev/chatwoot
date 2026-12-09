@@ -88,7 +88,9 @@ export class MaintenanceManager {
     if (portalSlugs.length > 0 && articles.length === 0 && hasPublishedArticles) {
       throw new MaintenanceError('faq_inventory_mismatch', 502);
     }
-    const result = await this.memory.indexHelpCenterKnowledge(accountId, articles, { portalSlugs });
+    const result = await this.memory.indexHelpCenterKnowledge(accountId, articles, {
+      portalSlugs: requestedSlug ? portalSlugs : null
+    });
     return {
       account_id: accountId,
       portals: portalSlugs,

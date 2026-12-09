@@ -130,7 +130,7 @@ test('syncs published articles across active portals and leaves manual knowledge
   assert.equal(result.indexed, 1);
   assert.equal(operations.indexed.accountId, 2);
   assert.equal(operations.indexed.articles[0].content, 'Contenido actualizado');
-  assert.deepEqual(operations.indexed.options, { portalSlugs: ['guia-dracma'] });
+  assert.deepEqual(operations.indexed.options, { portalSlugs: null });
 });
 
 test('fails closed when published FAQ counts do not match an empty article inventory', async () => {
@@ -143,4 +143,22 @@ test('fails closed when published FAQ counts do not match an empty article inven
     error => error.code === 'faq_inventory_mismatch'
   );
   assert.equal(operations.indexed, null);
+});
+
+test('limits stale FAQ cleanup to one portal when a portal is explicitly requested', async () => {
+  const { manager, operations } = buildManager({
+    portals: [
+      { slug: 'guia-dracma', archived: false, meta: { published_count: 1 } },
+      { slug: 'otra-guia', archived: false, meta: { published_count: 1 } }
+    ],
+    articlesBySlug: {
+      'guia-dracma': [{ id: 1, status: 'published', content: 'Uno' }],
+      'otra-guia': [{ id: 2, status: 'published', content: 'Dos' }]
+    }
+  });
+
+  await manager.syncFaqs({ account_id: 2, portal_slug: 'guia-dracma' });
+
+  assert.deepEqual(operations.indexed.options, { portalSlugs: ['guia-dracma'] });
+  assert.equal(operations.indexed.articles.length, 1);
 });
