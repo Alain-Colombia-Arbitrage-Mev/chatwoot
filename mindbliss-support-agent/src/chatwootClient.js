@@ -183,6 +183,13 @@ export class ChatwootClient {
     return messages.some(message => message.private === true && String(message.content || '').includes(marker));
   }
 
+  async sendTranscript(accountId, conversationId, email) {
+    return this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}/transcript`, {
+      method: 'POST',
+      body: { email },
+    });
+  }
+
   async createMessage(accountId, conversationId, { content, privateMessage = true, sourceId, botId, contentAttributes }) {
     return this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}/messages`, {
       method: 'POST',

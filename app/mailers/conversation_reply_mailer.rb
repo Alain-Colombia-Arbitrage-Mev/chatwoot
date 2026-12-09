@@ -44,23 +44,55 @@ class ConversationReplyMailer < ApplicationMailer
   end
 
   def conversation_transcript(conversation, to_email)
-    return unless smtp_config_set_or_development?
-
     init_conversation_attributes(conversation)
+    delivery_options = @inbox.api? ? account_smtp_delivery_options : {}
+    return unless smtp_config_set_or_development? || @inbox.api?
 
     @messages = @conversation.messages.chat.select(&:conversation_transcriptable?)
 
     Rails.logger.info("Email sent from #{from_email_with_name} \
       to #{to_email} with subject #{@conversation.display_id} \
       #{I18n.t('conversations.reply.transcript_subject')} ")
-    mail({
-           to: to_email,
-           from: from_email_with_name,
-           subject: "[##{@conversation.display_id}] #{I18n.t('conversations.reply.transcript_subject')}"
-         })
+    headers = {
+      to: to_email,
+      from: from_email_with_name,
+      subject: "[##{@conversation.display_id}] #{I18n.t('conversations.reply.transcript_subject')}"
+    }
+    reply_to_email = @account.email_channels.find_by(smtp_enabled: true)&.email
+    headers[:reply_to] = reply_to_email if reply_to_email.present?
+    mail(headers.merge(delivery_options))
   end
 
   private
+
+  def account_smtp_delivery_options
+    return {} unless @account.email_transcript_enabled?
+
+    channel = @account.email_channels.find_by(email: @account.support_email, smtp_enabled: true) ||
+              @account.email_channels.find_by(smtp_enabled: true)
+    return {} unless channel
+
+    smtp_options = {
+      address: channel.smtp_address,
+      port: channel.smtp_port,
+      user_name: channel.smtp_login,
+      password: channel.smtp_password,
+      domain: channel.smtp_domain,
+      tls: channel.smtp_enable_ssl_tls,
+      enable_starttls_auto: channel.smtp_enable_starttls_auto,
+      openssl_verify_mode: channel.smtp_openssl_verify_mode,
+      open_timeout: ENV['SMTP_OPEN_TIMEOUT'].presence || 15,
+      read_timeout: ENV['SMTP_READ_TIMEOUT'].presence || 30,
+      authentication: channel.smtp_authentication
+    }
+    { delivery_method: :smtp, delivery_method_options: smtp_options }
+  end
+
+  def account_support_from_email
+    @account.support_email.presence ||
+      @account.email_channels.find_by(smtp_enabled: true)&.email ||
+      @account.email_channels.first&.email
+  end
 
   def init_conversation_attributes(conversation)
     @conversation = conversation
@@ -116,7 +148,14 @@ class ConversationReplyMailer < ApplicationMailer
   end
 
   def from_email
-    should_use_conversation_email_address? ? parse_email(@account.support_email) : parse_email(inbox_from_email_address)
+    source = if @inbox.api?
+               account_support_from_email
+             elsif should_use_conversation_email_address?
+               @account.support_email.presence || inbox_from_email_address
+             else
+               inbox_from_email_address
+             end
+    parse_email(source.presence || account_support_from_email)
   end
 
   def mail_subject

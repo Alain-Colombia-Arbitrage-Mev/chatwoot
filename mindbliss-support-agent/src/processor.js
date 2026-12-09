@@ -384,14 +384,18 @@ export class WebhookProcessor {
     const sourceId = `mb-auto-ticket-${payload.account?.id || ''}-${payload.id || ''}`;
     const ledger = this.readTicketLedger();
     const ledgerKey = this.ticketLedgerKey(payload, idempotencyKey);
-    if (ledger[ledgerKey]?.id) {
+    if (ledger[ledgerKey]?.id && (!ticketConfig.emailRecipient || ledger[ledgerKey].emailSentAt)) {
       return {
         id: Number(ledger[ledgerKey].id),
         displayId: ledger[ledgerKey].displayId || ledger[ledgerKey].id,
+        emailRecipient: ledger[ledgerKey].emailRecipient || ticketConfig.emailRecipient || '',
+        emailSent: Boolean(ledger[ledgerKey].emailSentAt),
         existing: true,
       };
     }
-    const result = await this.tickets.create({
+    const result = ledger[ledgerKey]?.id
+      ? { ticket: { id: ledger[ledgerKey].id, display_id: ledger[ledgerKey].displayId || ledger[ledgerKey].id } }
+      : await this.tickets.create({
       account_id: ticketConfig.accountId,
       inbox_id: ticketConfig.inboxId,
       publicInboxIdentifier: ticketConfig.publicInboxIdentifier,
@@ -433,12 +437,35 @@ export class WebhookProcessor {
     };
     this.writeTicketLedger(ledger);
 
+    let emailSent = false;
+    let emailError = '';
+    if (ticketConfig.emailRecipient) {
+      try {
+        await this.chatwoot.sendTranscript(ticketConfig.accountId, createdId, ticketConfig.emailRecipient);
+        ledger[ledgerKey].emailRecipient = ticketConfig.emailRecipient;
+        ledger[ledgerKey].emailSentAt = new Date().toISOString();
+        this.writeTicketLedger(ledger);
+        emailSent = true;
+      } catch (error) {
+        emailError = error.message;
+        console.warn(JSON.stringify({
+          level: 'warn',
+          msg: 'support_crm_ticket_email_failed',
+          conversationId,
+          ticketConversationId: createdId,
+          email: ticketConfig.emailRecipient,
+          error: error.message,
+        }));
+      }
+    }
+
     await Promise.allSettled([
       this.chatwoot.createMessage(payload.account.id, conversationId, {
         content: [
           `**Ticket CRM creado automáticamente: #${result.ticket.display_id || createdId}**`,
           `Conversación del ticket: ${createdId}`,
           `Motivo: no había respuesta aprobada para la consulta.`,
+          emailSent ? `Notificación enviada a ${ticketConfig.emailRecipient}.` : emailError ? `No se envió el correo: ${emailError}` : '',
           `MB-CRM-TICKET: ${idempotencyKey}`,
         ].join('\n'),
         privateMessage: true,
@@ -449,11 +476,17 @@ export class WebhookProcessor {
         support_crm_ticket_display_id: result.ticket.display_id || createdId,
         support_crm_ticket_created_at: new Date().toISOString(),
         support_crm_ticket_reason: supportResult.answer,
+        support_crm_ticket_email: ticketConfig.emailRecipient || '',
+        support_crm_ticket_email_sent: emailSent,
+        support_crm_ticket_email_error: emailError || null,
       }),
     ]);
     return {
       id: createdId,
       displayId: result.ticket.display_id || createdId,
+      emailRecipient: ticketConfig.emailRecipient || '',
+      emailSent,
+      ...(emailError ? { emailError } : {}),
     };
   }
 
@@ -482,7 +515,7 @@ export class WebhookProcessor {
   }
 
   logTiming(payload, timings, outcome) {
-    if ([this.config.env, process.env.NODE_ENV].some(value => String(value || '').toLowerCase() === 'test')) return;
+    if (String(this.config.env || '').toLowerCase() === 'test') return;
     console.log(JSON.stringify({
       level: 'info',
       msg: 'support_message_timing',

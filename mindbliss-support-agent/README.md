@@ -146,6 +146,7 @@ SUPPORT_TICKET_AUTO_CREATE=true
 SUPPORT_TICKET_ACCOUNT_ID=3
 SUPPORT_TICKET_INBOX_ID=4
 SUPPORT_TICKET_PUBLIC_INBOX_IDENTIFIER=<api-inbox-identifier>
+SUPPORT_TICKET_EMAIL_TO=soporte@dracma.club
 SUPPORT_TICKET_DEFAULT_PRIORITY=high
 SUPPORT_TICKET_DEFAULT_CATEGORY=sin_respuesta
 SUPPORT_TICKET_LABEL_PREFIX=mb_ticket
@@ -155,6 +156,12 @@ The original conversation remains escalated and receives a private note linking
 to the new ticket. Pricing, FAQ, sensitive-payment, account and identity cases
 follow their existing safety rules; this automatic CRM handoff applies only to
 the explicit `unanswered` result.
+
+Each created ticket sends a Chatwoot transcript containing the customer request
+to `SUPPORT_TICKET_EMAIL_TO`. Transcript delivery uses the account's configured
+email channel SMTP, so API tickets can reach the support mailbox even though the
+ticket inbox has no AgentBot. A successful delivery is stored in the persistent
+ticket ledger and is not repeated on webhook retries.
 
 ## Fast public replies and timing
 

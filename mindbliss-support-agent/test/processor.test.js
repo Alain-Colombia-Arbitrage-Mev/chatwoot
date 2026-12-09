@@ -542,6 +542,7 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
       defaultPriority: 'high',
       defaultCategory: 'sin_respuesta',
       labelPrefix: 'mb_ticket',
+      emailRecipient: 'soporte@dracma.club',
       maxContentChars: 8000,
     },
     knowledge: { chatMinRelevance: 0.7 },
@@ -558,6 +559,7 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
       openConversation: async () => {},
       createMessage: async (_account, _conversation, message) => replies.push(message),
       updateConversationCustomAttributes: async (_account, _conversation, values) => attributes.push(values),
+      sendTranscript: async () => ({ ok: true }),
     },
     supportBrain: {
       selectChatKnowledge: async () => assert.fail('unknown question must not select a document'),
@@ -587,7 +589,7 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
     sender: { id: 12, name: 'Cliente', email: 'cliente@example.com' }
   };
   const first = await processor.process(payload);
-  assert.deepEqual(first.crmTicket, { id: 91, displayId: 17 });
+  assert.deepEqual(first.crmTicket, { id: 91, displayId: 17, emailRecipient: 'soporte@dracma.club', emailSent: true });
   assert.equal(ticketCalls.length, 1);
   assert.equal(ticketCalls[0].account_id, 3);
   assert.equal(ticketCalls[0].inbox_id, 4);
@@ -600,8 +602,67 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
 
   existingTicket = true;
   const replay = await processor.process(payload);
-  assert.deepEqual(replay.crmTicket, { id: 91, displayId: 17, existing: true });
+  assert.deepEqual(replay.crmTicket, { id: 91, displayId: 17, emailRecipient: 'soporte@dracma.club', emailSent: true, existing: true });
   assert.equal(ticketCalls.length, 1);
+});
+
+test('retries the ticket email without duplicating a persisted ticket', async () => {
+  const ticketCalls = [];
+  const transcripts = [];
+  const ledgerFile = `/tmp/dracma-crm-email-retry-${process.pid}.json`;
+  let transcriptAttempts = 0;
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [3], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: {
+      enabled: true,
+      autoCreate: true,
+      accountId: 3,
+      inboxId: 4,
+      ledgerFile,
+      emailRecipient: 'soporte@dracma.club',
+      labelPrefix: 'mb_ticket',
+    },
+    knowledge: { chatMinRelevance: 0.7 },
+    routing: { enabled: false },
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async () => {},
+      updateConversationCustomAttributes: async () => {},
+      sendTranscript: async (...args) => {
+        transcriptAttempts += 1;
+        transcripts.push(args);
+        if (transcriptAttempts === 1) throw new Error('SMTP unavailable');
+        return { ok: true };
+      },
+    },
+    supportBrain: { selectChatKnowledge: async () => null, ask: async () => assert.fail('unexpected model call') },
+    memory: { related: async () => [], approvedKnowledge: async () => [], store: async () => true },
+    tickets: {
+      create: async input => {
+        ticketCalls.push(input);
+        return { status: 'ticket_created', ticket: { id: 92, display_id: 18 } };
+      },
+    },
+  });
+  const payload = {
+    event: 'message_created', message_type: 'incoming', id: 403,
+    content: '¿Puedo cambiar el color de la app?', account: { id: 3 },
+    inbox: { id: 3 }, conversation: { id: 82 }, sender: { id: 12, name: 'Cliente', email: 'cliente@example.com' },
+  };
+
+  const first = await processor.process(payload);
+  assert.equal(first.crmTicket.emailSent, false);
+  assert.equal(first.crmTicket.emailError, 'SMTP unavailable');
+  const second = await processor.process(payload);
+  assert.equal(second.crmTicket.emailSent, true);
+  assert.equal(ticketCalls.length, 1);
+  assert.equal(transcripts.length, 2);
+  assert.deepEqual(transcripts[1], [3, 92, 'soporte@dracma.club']);
 });
 
 test('reports a CRM ticket failure while preserving the support handoff', async () => {

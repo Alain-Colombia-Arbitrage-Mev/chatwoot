@@ -6,6 +6,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   include ConversationAssignmentTargetsConcern
 
   before_action :conversation, except: [:index, :meta, :search, :create, :filter]
+  before_action :validate_bot_transcript_access, only: [:transcript]
   before_action :validate_assignment_targets, :inbox, :contact, :contact_inbox, only: [:create]
 
   ATTACHMENT_RESULTS_PER_PAGE = 100
@@ -138,6 +139,38 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   end
 
   private
+
+  def validate_bot_transcript_access
+    return unless Current.user.is_a?(AgentBot)
+    return if params[:email].blank?
+    return unless bot_has_inbox_access?(@conversation.inbox_id) || bot_can_transcribe_linked_ticket?
+    return if bot_transcript_recipient_allowed?
+
+    render_unauthorized('Bot cannot send this transcript')
+  end
+
+  def bot_has_inbox_access?(inbox_id)
+    Current.user.agent_bot_inboxes.active.exists?(inbox_id: inbox_id)
+  end
+
+  def bot_transcript_recipient_allowed?
+    recipient = params[:email].to_s.strip.downcase
+    allowed = [
+      @conversation.account.support_email,
+      *@conversation.account.email_channels.pluck(:email)
+    ].compact.map { |email| email.to_s.strip.downcase }
+    allowed.include?(recipient)
+  end
+
+  def bot_can_transcribe_linked_ticket?
+    source_display_id = @conversation.custom_attributes['support_source_conversation_id']
+    source_id = Integer(source_display_id, exception: false)
+    return false unless source_id&.positive?
+
+    source = Current.account.conversations.find_by(display_id: source_id) ||
+             Current.account.conversations.find_by(id: source_id)
+    source.present? && bot_has_inbox_access?(source.inbox_id)
+  end
 
   def permitted_update_params
     # TODO: Move the other conversation attributes to this method and remove specific endpoints for each attribute

@@ -533,6 +533,36 @@ RSpec.describe ConversationReplyMailer do
 
           expect(transcript.decoded).not_to include('Forwarding this')
         end
+
+        it 'delivers an API inbox transcript through the account email channel SMTP' do
+          email_channel = create(:channel_email, account: account)
+          email_channel.update!(
+            smtp_enabled: true,
+            smtp_address: 'smtp.resend.com',
+            smtp_port: 587,
+            smtp_login: 'resend',
+            smtp_password: 'test-password',
+            smtp_domain: 'dracma.club',
+            smtp_enable_starttls_auto: true,
+            smtp_enable_ssl_tls: false,
+            smtp_authentication: 'login'
+          )
+          api_channel = create(:channel_api, account: account)
+          conversation = create(:conversation, account: account, inbox: api_channel.inbox)
+          create(:message, account: account, conversation: conversation, content: 'Ticket body', message_type: :incoming)
+
+          allow(class_instance).to receive(:smtp_config_set_or_development?).and_return(false)
+
+          transcript = described_class.conversation_transcript(conversation, 'soporte@dracma.club').deliver_now
+
+          expect(transcript.to).to eq(['soporte@dracma.club'])
+          expect(transcript.decoded).to include('Ticket body')
+          expect(transcript.delivery_method.settings[:address]).to eq('smtp.resend.com')
+          expect(transcript.delivery_method.settings[:port]).to eq(587)
+          expect(transcript.delivery_method.settings[:user_name]).to eq('resend')
+          expect(transcript.from).to include(email_channel.email)
+          expect(transcript.reply_to).to include(email_channel.email)
+        end
       end
 
       context 'with custom email content' do

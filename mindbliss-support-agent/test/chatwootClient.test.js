@@ -25,6 +25,29 @@ test('conversationMessages explicitly sends after=0 for full-history imports', a
   }
 });
 
+test('sends a transcript request to the account-scoped conversation endpoint', async () => {
+  const requests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), method: init.method, body: JSON.parse(init.body || '{}') });
+    return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  try {
+    const client = new ChatwootClient({
+      baseUrl: 'http://rails:3000',
+      apiAccessToken: 'token',
+      timeoutMs: 1000
+    });
+    await client.sendTranscript(3, 77, 'soporte@dracma.club');
+    assert.match(requests[0].url, /\/api\/v1\/accounts\/3\/conversations\/77\/transcript$/);
+    assert.equal(requests[0].method, 'POST');
+    assert.deepEqual(requests[0].body, { email: 'soporte@dracma.club' });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('createConversation sends assignment and subject fields', async () => {
   const requests = [];
   const originalFetch = globalThis.fetch;
