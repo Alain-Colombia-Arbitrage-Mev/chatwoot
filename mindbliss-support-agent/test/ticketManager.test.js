@@ -95,6 +95,56 @@ test('reuses an existing contact in the ticket inbox before creating a ticket', 
   assert.equal(calls[0][2].sourceId, 'mb-auto-ticket-2-401');
 });
 
+test('creates a CRM ticket through the public inbox API when configured', async () => {
+  const calls = [];
+  const chatwoot = {
+    createPublicInboxContact: async (...args) => {
+      calls.push(['contact', ...args]);
+      return { id: 44, source_id: 'public-source' };
+    },
+    createPublicConversation: async (...args) => {
+      calls.push(['conversation', ...args]);
+      return { id: 77, display_id: 17, status: 'open' };
+    },
+    createPublicMessage: async (...args) => {
+      calls.push(['message', ...args]);
+      return { id: 88 };
+    },
+    addLabels: async () => {},
+    setPriority: async () => {},
+    createMessage: async () => {},
+  };
+  const manager = new TicketManager({
+    tickets: {
+      accountId: 2,
+      inboxId: 2,
+      publicInboxIdentifier: 'api-inbox-id',
+      labelPrefix: 'mb_ticket',
+    },
+    chatwoot: {},
+  }, { chatwoot });
+
+  const result = await manager.create({
+    account_id: 2,
+    inbox_id: 2,
+    source_id: 'mb-auto-ticket-2-401',
+    source_conversation_id: 20,
+    name: 'Cliente',
+    email: 'cliente@example.com',
+    subject: 'Consulta sin respuesta',
+    content: 'Pregunta original',
+    priority: 'high',
+    category: 'sin_respuesta',
+  });
+
+  assert.equal(result.ticket.id, 77);
+  assert.equal(result.ticket.display_id, 17);
+  assert.equal(calls[0][0], 'contact');
+  assert.equal(calls[0][2].sourceId, 'mb-auto-ticket-2-401');
+  assert.equal(calls[1][3].sourceConversationId, 20);
+  assert.deepEqual(calls[2].slice(2), ['public-source', 17, 'Pregunta original']);
+});
+
 test('closes a ticket with resolved status and private note', async () => {
   const calls = [];
   const chatwoot = {

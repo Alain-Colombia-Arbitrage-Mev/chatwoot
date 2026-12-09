@@ -87,6 +87,47 @@ export class ChatwootClient {
     return unwrapPayload(data);
   }
 
+  async createPublicInboxContact(identifier, { sourceId, name, email, phoneNumber, identifier: contactIdentifier }) {
+    const data = await this.request(`/public/api/v1/inboxes/${encodeURIComponent(identifier)}/contacts`, {
+      method: 'POST',
+      body: {
+        source_id: sourceId,
+        name,
+        email,
+        phone_number: phoneNumber,
+        identifier: contactIdentifier,
+      }
+    });
+    return data;
+  }
+
+  async createPublicConversation(identifier, contactSourceId, { subject, priority, category, sourceConversationId } = {}) {
+    return this.request(
+      `/public/api/v1/inboxes/${encodeURIComponent(identifier)}/contacts/${encodeURIComponent(contactSourceId)}/conversations`,
+      {
+        method: 'POST',
+        body: {
+          custom_attributes: {
+            support_ticket_subject: subject,
+            support_ticket_priority: priority,
+            support_ticket_category: category,
+            support_source_conversation_id: sourceConversationId,
+          }
+        }
+      }
+    );
+  }
+
+  async createPublicMessage(identifier, contactSourceId, conversationDisplayId, content) {
+    return this.request(
+      `/public/api/v1/inboxes/${encodeURIComponent(identifier)}/contacts/${encodeURIComponent(contactSourceId)}/conversations/${encodeURIComponent(conversationDisplayId)}/messages`,
+      {
+        method: 'POST',
+        body: { content },
+      }
+    );
+  }
+
   async createConversation(accountId, {
     sourceId,
     inboxId,

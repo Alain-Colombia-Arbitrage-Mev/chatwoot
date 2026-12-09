@@ -99,6 +99,7 @@ export function readConfig(env = process.env) {
       token: env.SUPPORT_TICKET_TOKEN || '',
       accountId: intFrom(env.SUPPORT_TICKET_ACCOUNT_ID || env.MEMORY_IMPORT_ACCOUNT_ID, 0),
       inboxId: intFrom(env.SUPPORT_TICKET_INBOX_ID, 0),
+      publicInboxIdentifier: String(env.SUPPORT_TICKET_PUBLIC_INBOX_IDENTIFIER || '').trim(),
       defaultPriority: env.SUPPORT_TICKET_DEFAULT_PRIORITY || 'high',
       defaultCategory: env.SUPPORT_TICKET_DEFAULT_CATEGORY || 'sin_respuesta',
       labelPrefix: env.SUPPORT_TICKET_LABEL_PREFIX || 'mb_ticket',

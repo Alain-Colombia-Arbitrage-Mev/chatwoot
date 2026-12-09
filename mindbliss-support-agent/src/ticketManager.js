@@ -36,6 +36,11 @@ export class TicketManager {
   async create(raw = {}) {
     const input = normalizeCreateTicket(raw, this.config.tickets);
     const assigneeId = await this.resolveAssigneeId(input.accountId, input.assigneeId, input.assigneeEmail);
+    const publicInboxIdentifier = raw.publicInboxIdentifier || this.config.tickets?.publicInboxIdentifier;
+    if (publicInboxIdentifier) {
+      return this.createViaPublicApi({ ...input, publicInboxIdentifier });
+    }
+
     const contact = await this.resolveContact(input);
     const sourceId = input.sourceId || input.contact.email ||
       input.contact.phoneNumber || input.contact.identifier || `mindbliss-ticket-${Date.now()}`;
@@ -79,6 +84,62 @@ export class TicketManager {
       status: 'ticket_created',
       ticket: compactConversation({ ...conversation, id: conversationId }),
       assignment: compactAssignment({ assigneeId, teamId: input.teamId, assigneeEmail: input.assigneeEmail })
+    };
+  }
+
+  async createViaPublicApi(input) {
+    const contact = await this.chatwoot.createPublicInboxContact(input.publicInboxIdentifier, {
+      sourceId: input.sourceId,
+      name: input.contact.name,
+      email: input.contact.email,
+      phoneNumber: input.contact.phoneNumber,
+      identifier: input.contact.identifier,
+    });
+    const conversation = await this.chatwoot.createPublicConversation(
+      input.publicInboxIdentifier,
+      contact.source_id,
+      {
+        subject: input.subject,
+        priority: input.priority,
+        category: input.category,
+        sourceConversationId: input.sourceConversationId,
+      }
+    );
+    const conversationId = conversationIdFrom(conversation);
+    const questionMessage = await this.chatwoot.createPublicMessage(
+      input.publicInboxIdentifier,
+      contact.source_id,
+      conversation.display_id || conversation.id,
+      input.content
+    );
+    await this.applyTicketMetadata(input.accountId, conversationId, {
+      action: 'created',
+      priority: input.priority,
+      category: input.category,
+      labels: input.labels
+    });
+    if (input.priority && input.priority !== 'normal') {
+      await this.chatwoot.setPriority(input.accountId, conversationId, input.priority).catch(() => null);
+    }
+    if (input.note) {
+      await this.chatwoot.createMessage(input.accountId, conversationId, {
+        content: buildTicketNote('Ticket creado', input.note),
+        privateMessage: true,
+        sourceId: `mb-ticket-create-${conversationId}`
+      });
+    }
+    return {
+      status: 'ticket_created',
+      ticket: compactConversation({
+        ...conversation,
+        id: conversationId,
+        display_id: conversation.display_id,
+        inbox_id: this.config.tickets.inboxId,
+        contact_id: contact.id,
+        labels: input.labels,
+      }),
+      assignment: compactAssignment({}),
+      question_message_id: questionMessage?.id,
     };
   }
 
@@ -298,6 +359,7 @@ export function normalizeCreateTicket(raw = {}, cfg = {}) {
     contactId,
     contact,
     sourceId: cleanText(raw.source_id ?? raw.sourceId),
+    sourceConversationId: optionalPositiveInt(raw.source_conversation_id ?? raw.sourceConversationId, 'source_conversation_id'),
     subject: cleanText(raw.subject ?? raw.asunto).slice(0, 200),
     content,
     status: statusFrom(raw.status, 'open', false),

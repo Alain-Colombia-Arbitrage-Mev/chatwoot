@@ -394,7 +394,9 @@ export class WebhookProcessor {
     const result = await this.tickets.create({
       account_id: ticketConfig.accountId,
       inbox_id: ticketConfig.inboxId,
+      publicInboxIdentifier: ticketConfig.publicInboxIdentifier,
       source_id: sourceId,
+      source_conversation_id: conversationId,
       contact: {
         name: sender.name || sender.email || sender.phone_number || `Visitante ${sender.id || ''}`,
         email: sender.email,
