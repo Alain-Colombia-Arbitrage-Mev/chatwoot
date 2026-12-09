@@ -7,7 +7,7 @@ import {
   parseKnowledgeCommand,
   tutorialUrl,
 } from './knowledgeCommand.js';
-import { cardKnowledge, isCardShippingQuestion, isProductInquiry, salesFollowup } from './productKnowledge.js';
+import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isProductInquiry, salesFollowup } from './productKnowledge.js';
 import { MemoryStore } from './memoryStore.js';
 import { buildRoutingNote, ConversationRouter } from './conversationRouter.js';
 import {
@@ -220,8 +220,13 @@ export class WebhookProcessor {
     const videoUrl = tutorialUrl(this.config.knowledge.tutorialOrigin, kb_video_key);
     const videoIntro = kb_language === 'en' ? 'Watch this' : 'Abre este';
     const response = videoUrl ? `${answer} ${videoIntro} [video tutorial](${videoUrl}).` : answer;
+    const commercial = triage.category === 'sales' || isProductInquiry(payload.content);
     return {
-      answer: triage.category === 'sales' ? `${response}\n\n${salesFollowup(kb_language)}` : response,
+      answer: commercial
+        ? `${response}\n\n${salesFollowup(kb_language, {
+            activation: isActivationIntent(payload.content),
+          })}`
+        : response,
       escalate: false,
       sources: kb_title ? [{ title: kb_title }] : []
     };

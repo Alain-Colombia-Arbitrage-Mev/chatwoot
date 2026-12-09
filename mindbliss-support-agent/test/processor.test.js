@@ -303,14 +303,27 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
   const card = await processor.process({ ...payload, id: 52, content: '¿Cuánto cuesta la tarjeta virtual?' });
   assert.equal(card.triage.category, 'sales');
   assert.equal(replies[4].privateMessage, false);
-  assert.match(replies[4].content, /10 USD.*ayuda\.dracma\.club.*¿Qué te importa más/);
+  assert.match(replies[4].content, /10 USD.*ayuda\.dracma\.club.*tarjeta virtual o la tarjeta física/);
+
+  processor.supportBrain.selectChatKnowledge = async (_question, candidates) => candidates.find(hit => hit.payload.kb_title?.includes('cuesta'));
+  const activation = await processor.process({
+    ...payload,
+    id: 55,
+    content: '¿Cómo activo mi tarjeta virtual?',
+  });
+  assert.equal(activation.status, 'public_reply_created');
+  assert.equal(activation.triage.category, 'sales');
+  assert.match(
+    replies.at(-1).content,
+    /emitirla y activarla.*¿Deseas continuar ahora desde la plataforma/s,
+  );
 
   const wallet = await processor.process({ ...payload, id: 53, content: '¿Qué es la wallet?' });
   assert.equal(wallet.triage.category, 'sales');
-  assert.match(replies[5].content, /revisar manualmente/);
+  assert.match(replies[6].content, /revisar manualmente/);
   const personal = await processor.process({ ...payload, id: 54, content: '¿Qué beneficios tiene mi tarjeta bloqueada?' });
   assert.notEqual(personal.triage.category, 'sales');
-  assert.match(replies[6].content, /revisar manualmente/);
+  assert.match(replies[7].content, /revisar manualmente/);
 
   const privateBotNote = { ...payload, private: true, message_type: 'outgoing', content: '#kb Test document', sender: { type: 'agent_bot' } };
   assert.deepEqual(await processor.process(privateBotNote), { status: 'ignored', reason: 'pilot_knowledge_requires_agent' });

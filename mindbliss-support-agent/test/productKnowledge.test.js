@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cardKnowledge, isCardShippingQuestion, isProductInquiry } from '../src/productKnowledge.js';
+import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isProductInquiry, salesFollowup } from '../src/productKnowledge.js';
 
 test('recognizes generic card and wallet inquiries without reclassifying personal cases', () => {
   for (const text of ['¿Cuánto cuesta la tarjeta virtual?', '¿Qué es la wallet?', 'What is the card price?']) {
@@ -37,4 +37,19 @@ test('detects physical-card delivery questions for mandatory human review', () =
     assert.equal(isCardShippingQuestion(text), true, text);
     assert.equal(isProductInquiry(text), false, text);
   }
+});
+
+
+test('recognizes card issuance and activation as product intent', () => {
+  for (const text of [
+    'como activo mi tarjeta virtual',
+    'quiero emitir mi tarjeta',
+    'como solicito la tarjeta fisica',
+    'donde obtengo la tarjeta virtual'
+  ]) {
+    assert.equal(isProductInquiry(text), true, text);
+    assert.equal(isActivationIntent(text), true, text);
+  }
+  assert.match(salesFollowup('es', { activation: true }), /emitirla y activarla/i);
+  assert.doesNotMatch(salesFollowup('es', { activation: true }), /estimaci[oó]n|garant[ií]a|mindbliss/i);
 });

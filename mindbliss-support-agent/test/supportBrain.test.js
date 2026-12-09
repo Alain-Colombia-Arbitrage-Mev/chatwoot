@@ -32,6 +32,8 @@ test('chat selector sends Nemotron the scoped history and only returns the selec
       question: '¿Y el sábado?', history: ['Pregunta sobre horario'],
       knowledge: [{ source_id: 'K1', language: 'es', content: 'Horario aprobado' }]
     });
+    assert.match(body.messages[0].content, /compras o activación/);
+    assert.match(body.messages[0].content, /No inventes beneficios/);
     return { choices: [{ message: { content: '{"source_id":"K1","language":"es","answer":"Dato inventado"}' } }] };
   } });
   assert.equal(await brain.selectChatKnowledge('¿Y el sábado?', [faq], [{ payload: { summary: 'Pregunta sobre horario' } }]), faq);

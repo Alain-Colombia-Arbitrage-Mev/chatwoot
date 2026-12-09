@@ -1,4 +1,4 @@
-import { cardKnowledge, isCardShippingQuestion, salesFollowup } from './productKnowledge.js';
+import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isProductInquiry, salesFollowup } from './productKnowledge.js';
 import { classifySupportText, normalizeCustomerCopy, redactPromptSensitiveText } from './triage.js';
 
 const ESCALATION = 'No hay una respuesta aprobada para este caso; revisar manualmente.';
@@ -70,7 +70,12 @@ export async function runStressCorpus({
             ? await supportBrain.selectChatKnowledge(question, shortlist, []).catch(() => null)
             : null;
           if (selected && shortlist.includes(selected) && selected.payload.kb_answer) {
-            const source = `${selected.payload.kb_answer}${selected.payload.kb_language ? `\n\n${salesFollowup(selected.payload.kb_language)}` : ''}`;
+            const commercial = triage.category === 'sales' || isProductInquiry(question);
+            const source = `${selected.payload.kb_answer}${selected.payload.kb_language && commercial
+              ? `\n\n${salesFollowup(selected.payload.kb_language, {
+                  activation: isActivationIntent(question),
+                })}`
+              : ''}`;
             answer = normalizeCustomerCopy(source).slice(0, 3000);
             escalate = false;
             sources = selected.payload.kb_title
