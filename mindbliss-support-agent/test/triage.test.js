@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildSupportPrompt,
   classifySupportText,
+  redactPromptSensitiveText,
   shouldProcessWebhook,
 } from '../src/triage.js';
 
@@ -69,4 +70,14 @@ test('support prompt requests missing intake data and redacts long numbers', () 
   assert.match(prompt, /Datos faltantes: nombre completo, telefono o WhatsApp/);
   assert.match(prompt, /telefono \[numero-redactado\]/);
   assert.doesNotMatch(prompt, /3001234567/);
+});
+
+
+test('redacts private numbers without damaging help center article URLs', () => {
+  const text = 'Tarjeta 4111111111111111 en https://ayuda.dracma.club/hc/user-guide/articles/1796759347-cuanto-cuesta-la-tarjeta-virtual';
+
+  const redacted = redactPromptSensitiveText(text);
+
+  assert.match(redacted, /Tarjeta \[numero-redactado\]/);
+  assert.match(redacted, /articles\/1796759347-cuanto-cuesta-la-tarjeta-virtual/);
 });

@@ -239,7 +239,7 @@ export function cleanText(value) {
 export function redactPromptSensitiveText(value) {
   return cleanText(value)
     .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[correo-redactado]')
-    .replace(/\b\d{6,}\b/g, '[numero-redactado]')
+    .replace(/(?<![\w/.-])\d{6,}(?![\w/.-])/g, '[numero-redactado]')
     .replace(/\b(?:sk|pk|rk|or)-[A-Za-z0-9_-]{12,}\b/g, '[token-redactado]')
     .replace(/(password|contraseña|clave)\s*[:=]\s*\S+/gi, '$1=[redactado]');
 }
