@@ -52,8 +52,11 @@ export class EmailSupportProcessor {
     const incoming = messages.find(message => Number(message.id) === payload.id);
     if (!incoming || !isIncoming(incoming) || incoming.private) return ignored('incoming_email_not_found');
     const email = incoming.content_attributes?.email;
+    const senderAddress = String(email?.from?.[0] || payload.sender?.email || '').trim().toLowerCase();
+    const supportAddress = String(inbox.email || '').trim().toLowerCase();
     if (email?.auto_reply !== false ||
-        /^(?:mailer-daemon|postmaster|no-?reply)(?:[+@._-]|$)/i.test(email.from?.[0] || payload.sender?.email || '')) {
+        /^(?:mailer-daemon|postmaster|no-?reply)(?:[+@._-]|$)/i.test(senderAddress) ||
+        (supportAddress && senderAddress === supportAddress)) {
       return ignored('automated_or_unverified_email');
     }
     if (conversation.status === 'resolved' || conversation.status === 'snoozed') return ignored('case_not_open');

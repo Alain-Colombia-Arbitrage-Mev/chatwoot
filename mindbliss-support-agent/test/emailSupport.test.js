@@ -11,9 +11,10 @@ function fixture() {
   };
   const conversation = { id: 12, inbox_id: 3, status: 'pending', custom_attributes: {}, first_reply_created_at: null, meta: { assignee_type: 'AgentBot', assignee: { id: 1 } } };
   const messages = [incoming];
+  const inbox = { id: 3, channel_type: 'Channel::Email', email: 'support@example.com' };
   const knowledge = [{ rerank_score: 0.98, payload: { account_id: 2, kb_scope: 'account', content: 'Responde al mismo correo e incluye el numero de caso.' } }];
   const chatwoot = {
-    getInbox: async () => ({ id: 3, channel_type: 'Channel::Email' }),
+    getInbox: async () => inbox,
     getConversation: async () => conversation,
     recentMessages: async () => [...messages],
     listTeamMembers: async () => [
@@ -49,7 +50,7 @@ function fixture() {
   const processor = new EmailSupportProcessor({ routes: [route] }, { chatwoot, memory, supportBrain, tickets: { enabled: true, labelPrefix: 'mb_ticket' } });
   const payload = { event: 'message_created', id: 77, message_type: 'incoming', private: false,
     content_type: 'incoming_email', account: { id: 2 }, inbox: { id: 3 }, conversation: { id: 12, channel: 'Channel::Email' } };
-  return { processor, payload, calls, messages, incoming, conversation, knowledge, chatwoot, memory, supportBrain };
+  return { processor, payload, calls, messages, incoming, conversation, inbox, knowledge, chatwoot, memory, supportBrain };
 }
 
 test('email uses approved content and assigns only a confirmed support agent', async () => {
@@ -138,7 +139,7 @@ test('handoff recovers after a persisted email without sending it twice', async 
   assert.equal(f.conversation.custom_attributes.email_support_last_replied_message_id, 77);
 });
 
-for (const sender of ['mailer-daemon@example.com', 'postmaster@example.com', 'noreply@example.com']) {
+for (const sender of ['mailer-daemon@example.com', 'postmaster@example.com', 'noreply@example.com', 'support@example.com']) {
   test(`does not reply to ${sender}`, async () => {
     const f = fixture();
     f.incoming.content_attributes.email.from = [sender];
