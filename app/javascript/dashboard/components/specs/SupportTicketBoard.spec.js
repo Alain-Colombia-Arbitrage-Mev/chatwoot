@@ -8,6 +8,7 @@ const testState = vi.hoisted(() => ({
   useAlert: vi.fn(),
   purgeConversations: vi.fn(),
   syncFaqs: vi.fn(),
+  unansweredQuestions: vi.fn(),
 }));
 
 vi.mock('dashboard/api/supportMaintenance', () => ({
@@ -15,6 +16,7 @@ vi.mock('dashboard/api/supportMaintenance', () => ({
     syncFaqs: (...args) => testState.syncFaqs(...args),
     purgeMemory: vi.fn(),
     purgeConversations: (...args) => testState.purgeConversations(...args),
+    unansweredQuestions: (...args) => testState.unansweredQuestions(...args),
   },
 }));
 
@@ -129,6 +131,30 @@ describe('SupportTicketBoard maintenance actions', () => {
     expect(testState.syncFaqs).toHaveBeenCalled();
     expect(testState.useAlert).toHaveBeenCalledWith(
       'CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_QUEUED'
+    );
+  });
+
+  it('lists unanswered questions for FAQ review', async () => {
+    testState.unansweredQuestions.mockResolvedValue({
+      data: {
+        questions: [
+          { key: 'abc', question: 'como recargo mi billetera', count: 3 },
+        ],
+      },
+    });
+    const wrapper = mountBoard();
+
+    await wrapper
+      .findAll('button')
+      .find(button =>
+        button.text().includes('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED')
+      )
+      .trigger('click');
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain('como recargo mi billetera');
+    expect(wrapper.text()).toContain(
+      'CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED_COUNT'
     );
   });
 

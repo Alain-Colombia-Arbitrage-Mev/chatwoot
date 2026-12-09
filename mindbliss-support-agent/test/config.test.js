@@ -50,6 +50,7 @@ test('allows local qdrant without api key when network is private', () => {
   });
 
   assert.equal(cfg.memory.qdrantApiKey, '');
+  assert.equal(cfg.chatwoot.webhookInboxFile, '/app/data/webhook-inbox');
   assert.equal(cfg.memory.qdrantUrl, 'http://mindbliss-qdrant:6333');
   assert.equal(cfg.resolutionMemory.enabled, true);
   assert.equal(cfg.resolutionMemory.includePrivate, false);

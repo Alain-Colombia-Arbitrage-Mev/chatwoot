@@ -272,38 +272,32 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
   assert.equal(handoffs.length, 0);
   assert.deepEqual(lookups, []);
   assert.deepEqual(assignments, []);
-  assert.equal(selections[0].question, payload.content);
-  assert.equal(selections[0].candidates.length, 1);
-  assert.match(selections[0].history[0].payload.summary, /Historial privado/);
+  assert.equal(selections.length, 0);
   assert.match(replies[0].content, /Atendemos de lunes a viernes/);
-  assert.match(replies[0].content, /https:\/\/tutoriales\.example\.com\/horario\.mp4/);
   assert.doesNotMatch(replies[0].content, /Pregunta: ¿Cuál es el horario/);
 
-  const approvedKnowledge = processor.memory.approvedKnowledge;
   processor.memory.approvedKnowledge = async () => { throw new Error('Qdrant unavailable'); };
-  assert.equal((await processor.process({ ...payload, id: 49 })).status, 'private_note_created');
-  assert.equal(selections.length, 1);
+  assert.equal((await processor.process({ ...payload, id: 49, content: 'puedo cambiar el color de la app' })).status, 'private_note_created');
   assert.match(replies[1].content, /revisar manualmente/);
   assert.deepEqual(handoffs, [[3, 55]]);
   assert.deepEqual(lookups, [[3, 10]]);
   assert.deepEqual(assignments, [[3, 55, { assigneeId: 7 }]]);
 
-  processor.memory.approvedKnowledge = approvedKnowledge;
   processor.supportBrain.selectChatKnowledge = async () => ({ payload: { content: 'Respuesta inventada' } });
-  await processor.process({ ...payload, id: 50 });
+  await processor.process({ ...payload, id: 50, content: 'puedo cambiar el color de la app' });
   assert.doesNotMatch(replies[2].content, /Respuesta inventada/);
   assert.deepEqual(handoffs, [[3, 55], [3, 55]]);
 
   processor.supportBrain.selectChatKnowledge = async () => { throw new Error('OpenRouter unavailable'); };
-  await processor.process({ ...payload, id: 51 });
+  await processor.process({ ...payload, id: 51, content: 'puedo cambiar el color de la app' });
   assert.match(replies[3].content, /revisar manualmente/);
   assert.equal(handoffs.length, 3);
 
-  processor.supportBrain.selectChatKnowledge = async (_question, candidates) => candidates.find(hit => hit.payload.kb_title?.includes('cuesta'));
   const card = await processor.process({ ...payload, id: 52, content: '¿Cuánto cuesta la tarjeta virtual?' });
   assert.equal(card.triage.category, 'sales');
-  assert.equal(replies[4].privateMessage, false);
-  assert.match(replies[4].content, /10 USD.*ayuda\.dracma\.club.*tarjeta virtual o la tarjeta física/);
+  assert.equal(replies.at(-1).privateMessage, false);
+  assert.match(replies.at(-1).content, /10 USD.*ayuda\.dracma\.club.*tarjeta virtual o la tarjeta física/);
+  const cardReplyIndex = replies.length - 1;
 
   processor.supportBrain.selectChatKnowledge = async (_question, candidates) => candidates.find(hit => hit.payload.kb_title?.includes('cuesta'));
   const activation = await processor.process({
@@ -313,20 +307,64 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
   });
   assert.equal(activation.status, 'public_reply_created');
   assert.equal(activation.triage.category, 'sales');
-  assert.match(
-    replies.at(-1).content,
-    /emitirla y activarla.*¿Deseas continuar ahora desde la plataforma/s,
-  );
+  assert.match(replies.at(-1).content, /Puedes emitir y activar la tarjeta/);
 
   const wallet = await processor.process({ ...payload, id: 53, content: '¿Qué es la wallet?' });
   assert.equal(wallet.triage.category, 'sales');
-  assert.match(replies[6].content, /revisar manualmente/);
+  assert.match(replies[cardReplyIndex + 1].content, /plataforma Dracma/);
   const personal = await processor.process({ ...payload, id: 54, content: '¿Qué beneficios tiene mi tarjeta bloqueada?' });
   assert.notEqual(personal.triage.category, 'sales');
-  assert.match(replies[7].content, /revisar manualmente/);
+  assert.match(replies.at(-1).content, /revisar manualmente/);
 
   const privateBotNote = { ...payload, private: true, message_type: 'outgoing', content: '#kb Test document', sender: { type: 'agent_bot' } };
   assert.deepEqual(await processor.process(privateBotNote), { status: 'ignored', reason: 'pilot_knowledge_requires_agent' });
+});
+
+test('answers price questions without FAQ reranking or model selection', async () => {
+  const replies = [];
+  const processor = new WebhookProcessor({
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false },
+    knowledge: { chatMinRelevance: 0.7 }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => replies.push(message)
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => assert.fail('price question must not depend on model selection'),
+      ask: async () => assert.fail('price question must not use model-authored text')
+    },
+    memory: {
+      related: async () => [],
+      approvedKnowledge: async () => assert.fail('price question must not depend on FAQ reranking'),
+      store: async () => true
+    }
+  });
+
+  const cases = [
+    ['¿Cuánto cuestan las tarjetas?', /10 USD/, /55 USD/],
+    ['cuanto vale la tarjeta virtual', /10 USD/, /tarjeta virtual/],
+    ['cuanto sale la tarjeta fisica', /55 USD/, /45 días laborables/],
+    ['q precio tienen las tarjets', /10 USD/, /55 USD/],
+    ['cuánto cobran por las cards', /10 USD/, /55 USD/]
+  ];
+  for (let index = 0; index < cases.length; index += 1) {
+    const [content, expectedOne, expectedTwo] = cases[index];
+    const result = await processor.process({
+      event: 'message_created', message_type: 'incoming', id: 200 + index, content,
+      account: { id: 3 }, conversation: { id: 55, inbox_id: 10 }, inbox: { id: 10 }
+    });
+    assert.equal(result.status, 'public_reply_created', content);
+    const reply = replies.at(-1).content;
+    assert.match(reply, expectedOne, content);
+    assert.match(reply, expectedTwo, content);
+    assert.doesNotMatch(reply, /mindbliss|estimaci[oó]n|sin garant/i, content);
+  }
 });
 
 test('card delivery time is escalated to a human without a public answer', async () => {
@@ -474,7 +512,7 @@ test('help center widget inbox is served by the pilot and escalates to a ticket 
   const kyc = await processor.process({ ...base, id: 3, content: 'Mi KYC sigue pendiente de validación' });
   assert.equal(kyc.ticketId, 6);
   assert.deepEqual(handoffs, [[3, 6], [3, 6]]);
-  assert.deepEqual(searches, [3, 3]);
+  assert.deepEqual(searches, [3]);
   assert.ok(notes.every(note => note.privateMessage));
 
   assert.deepEqual(await processor.process({ ...base, id: 4, inbox: { id: 2 }, content: 'Hola' }), { status: 'ignored', reason: 'outside_pilot_inbox' });

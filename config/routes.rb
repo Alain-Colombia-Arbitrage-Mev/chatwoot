@@ -199,6 +199,7 @@ Rails.application.routes.draw do
           post 'support_maintenance/faq_sync', to: 'support_maintenance#faq_sync'
           post 'support_maintenance/memory_purge', to: 'support_maintenance#memory_purge'
           post 'support_maintenance/conversations_purge', to: 'support_maintenance#conversations_purge'
+          get 'support_maintenance/unanswered_questions', to: 'support_maintenance#unanswered_questions'
           resources :conversations, only: [:index, :create, :show, :update, :destroy] do
             collection do
               get :meta

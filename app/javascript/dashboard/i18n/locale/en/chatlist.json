@@ -101,7 +101,12 @@
         "CONVERSATIONS_PARTIAL": "{count} conversations were queued for deletion, but their memory could not be cleared: {error}",
         "SYNC_QUEUED": "FAQ update queued. The assistant will use the new knowledge when processing finishes.",
         "MEMORY_QUEUED": "Conversation memory cleanup queued. FAQ knowledge and conversations stay intact.",
-        "CONVERSATIONS_QUEUED": "Conversation deletion and memory cleanup queued. Monitor the worker logs for completion."
+        "CONVERSATIONS_QUEUED": "Conversation deletion and memory cleanup queued. Monitor the worker logs for completion.",
+        "UNANSWERED": "Review unanswered",
+        "UNANSWERED_TITLE": "Questions that need an approved answer",
+        "UNANSWERED_EMPTY": "No unanswered questions have been recorded.",
+        "UNANSWERED_FAILED": "Could not load unanswered questions.",
+        "UNANSWERED_COUNT": "{count} times"
       }
     },
     "FILTER_ALL": "All",

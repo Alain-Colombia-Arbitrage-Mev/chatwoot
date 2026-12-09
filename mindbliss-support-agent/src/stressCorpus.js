@@ -1,4 +1,5 @@
-import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isProductInquiry, salesFollowup } from './productKnowledge.js';
+import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isPriceQuestion, isProductInquiry, priceAnswer, salesFollowup } from './productKnowledge.js';
+import { matchPublicFaq } from './publicFaqs.js';
 import { classifySupportText, normalizeCustomerCopy, redactPromptSensitiveText } from './triage.js';
 
 const ESCALATION = 'No hay una respuesta aprobada para este caso; revisar manualmente.';
@@ -54,6 +55,15 @@ export async function runStressCorpus({
         const sensitiveCategory = ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category);
         if (isCardShippingQuestion(question)) {
           answer = 'La consulta sobre el tiempo de envío o entrega de la tarjeta requiere atención de una persona del equipo de soporte.';
+        } else if (isPriceQuestion(question)) {
+          answer = priceAnswer(question, 'es');
+          escalate = false;
+          sources = [{ title: 'Precios oficiales de tarjetas Dracma' }];
+        } else if (matchPublicFaq(question)) {
+          const faq = matchPublicFaq(question);
+          answer = normalizeCustomerCopy(faq.answer);
+          escalate = false;
+          sources = [{ title: faq.title }];
         } else if (triage.priority !== 'urgent' && !sensitiveCategory) {
           const hits = await memory.approvedKnowledge(payload).catch(() => []);
           const candidates = hits.filter(hit =>

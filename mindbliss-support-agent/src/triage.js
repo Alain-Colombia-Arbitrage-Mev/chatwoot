@@ -79,6 +79,16 @@ const INFORMATIONAL_GROUPS = {
     'cuesta',
     'costo',
     'precio',
+    'vale',
+    'valor',
+    'sale',
+    'salen',
+    'tarjtea',
+    'kard',
+    'card',
+    'fee',
+    'tarifa',
+    'monto',
     'tarda',
     'demora',
     'envio',
@@ -349,5 +359,10 @@ function normalize(value) {
   return cleanText(value)
     .toLowerCase()
     .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '');
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[¿¡?!.,;:()[\]{}"']/g, ' ')
+    .replace(/\b(?:q|qnto|cnto)\s+(?:cuanto|precio|cuesta|vale)\b/g, 'cuanto')
+    .replace(/\b(?:tarjtea|tarjta|tarjera|tajeta|tarjet|tarjetaa)\b/g, 'tarjeta')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

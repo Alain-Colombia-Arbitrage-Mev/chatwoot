@@ -7,6 +7,7 @@ ENV NODE_ENV=production
 # agent directory. Keep the Dockerfile valid for the repository-root build.
 COPY mindbliss-support-agent/package.json ./package.json
 COPY mindbliss-support-agent/src ./src
+RUN mkdir -p /app/data && chown -R node:node /app/data
 
 USER node
 EXPOSE 9108

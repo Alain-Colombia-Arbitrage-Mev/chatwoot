@@ -18,7 +18,7 @@ test('runs a punctuation-free corpus and records every processed question', asyn
   };
 
   const summary = await runStressCorpus({
-    questions: ['horario de atencion', 'cuanto demora el envio de la tarjeta'],
+    questions: ['horario de atencion', 'cuanto demora el envio de la tarjeta', 'cuanto cuestan las tarjetas'],
     accountId: 3,
     inboxId: 3,
     conversationId: 990000000,
@@ -30,12 +30,14 @@ test('runs a punctuation-free corpus and records every processed question', asyn
     concurrency: 1
   });
 
-  assert.equal(summary.processed, 2);
-  assert.equal(summary.answeredFromApprovedKnowledge, 1);
+  assert.equal(summary.processed, 3);
+  assert.equal(summary.answeredFromApprovedKnowledge, 2);
   assert.equal(summary.results[1].escalate, true);
   assert.match(summary.results[0].answerPreview, /Atendemos de lunes a viernes/);
   assert.doesNotMatch(summary.results[1].answerPreview, /45 días/);
+  assert.match(summary.results[2].answerPreview, /10 USD/);
+  assert.match(summary.results[2].answerPreview, /55 USD/);
   assert.equal(summary.escalated, 1);
-  assert.equal(summary.memoryStored, 2);
-  assert.deepEqual(stored.sort(), ['cuanto demora el envio de la tarjeta', 'horario de atencion']);
+  assert.equal(summary.memoryStored, 3);
+  assert.deepEqual(stored.sort(), ['cuanto cuestan las tarjetas', 'cuanto demora el envio de la tarjeta', 'horario de atencion']);
 });

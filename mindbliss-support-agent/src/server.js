@@ -6,12 +6,16 @@ import { ConversationImporter } from './conversationImporter.js';
 import { TicketManager, ValidationError } from './ticketManager.js';
 import { runStressCorpus } from './stressCorpus.js';
 import { MaintenanceError, MaintenanceManager } from './maintenance.js';
+import { UnansweredQuestionCollector } from './unansweredQuestions.js';
+import { WebhookInbox } from './webhookInbox.js';
 
 const config = readConfig();
 const processor = new WebhookProcessor(config);
 const importer = new ConversationImporter(config);
 const tickets = new TicketManager(config);
 const maintenance = new MaintenanceManager(config);
+const unansweredQuestions = new UnansweredQuestionCollector(config);
+const webhookInbox = new WebhookInbox({ file: config.chatwoot.webhookInboxFile });
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -50,6 +54,10 @@ const server = http.createServer(async (req, res) => {
       return handleTickets(req, res);
     }
 
+    if (req.method === 'GET' && req.url.startsWith('/maintenance/unanswered')) {
+      return handleUnansweredQuestions(req, res);
+    }
+
     if (req.url.startsWith('/maintenance/')) {
       return handleMaintenance(req, res);
     }
@@ -69,8 +77,10 @@ const server = http.createServer(async (req, res) => {
 
     const payload = JSON.parse(rawBody);
     const deliveryId = getHeader(req.headers, 'x-chatwoot-delivery');
-    const result = await processor.process(payload, deliveryId);
-    return json(res, 200, result);
+    const existing = webhookInbox.pending().some(entry => entry.deliveryId && entry.deliveryId === deliveryId);
+    if (existing) return json(res, 202, { status: 'accepted', duplicate: true });
+    await webhookInbox.append(payload, deliveryId);
+    return json(res, 202, { status: 'accepted' });
   } catch (error) {
     console.error(JSON.stringify({ level: 'error', msg: 'request_failed', error: error.message }));
     return json(res, 500, { error: 'internal_error' });
@@ -79,6 +89,11 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(config.port, '0.0.0.0', () => {
   console.log(JSON.stringify({ level: 'info', msg: 'mindbliss_support_agent_ready', port: config.port }));
+  setInterval(() => {
+    webhookInbox.drain((payload, deliveryId) => processor.process(payload, deliveryId))
+      .catch(error => console.error(JSON.stringify({ level: 'error', msg: 'webhook_queue_drain_failed', error: error.message })));
+  }, 500).unref();
+  webhookInbox.drain((payload, deliveryId) => processor.process(payload, deliveryId)).catch(() => {});
 });
 
 function json(res, status, payload) {
@@ -231,4 +246,25 @@ function maintenanceAuthError(req) {
     return { status: 401, error: 'invalid_maintenance_token' };
   }
   return null;
+}
+
+
+async function handleUnansweredQuestions(req, res) {
+  const authError = maintenanceAuthError(req);
+  if (authError) return json(res, authError.status, { error: authError.error });
+  try {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const accountId = Number(url.searchParams.get('account_id'));
+    const limit = Number(url.searchParams.get('limit') || 100);
+    return json(res, 200, {
+      account_id: accountId,
+      questions: await unansweredQuestions.list({ accountId, limit })
+    });
+  } catch (error) {
+    if (String(error.message).includes('account_id')) {
+      return json(res, 400, { error: 'account_id_required' });
+    }
+    console.error(JSON.stringify({ level: 'error', msg: 'unanswered_questions_failed', error: error.message }));
+    return json(res, 502, { error: 'unanswered_questions_failed' });
+  }
 }

@@ -232,6 +232,31 @@ export class ChatwootClient {
     return this.request(`/api/v1/accounts/${accountId}/inboxes/${inboxId}`);
   }
 
+  async listConversationsByLabel(accountId, label, { maxPages = 50 } = {}) {
+    const conversations = [];
+    const seen = new Set();
+    for (let page = 1; page <= maxPages; page += 1) {
+      const { payload, meta } = await this.listConversations(accountId, {
+        page,
+        status: 'all',
+        assigneeType: 'all',
+        labels: [label]
+      });
+      let added = 0;
+      for (const conversation of payload) {
+        const id = Number(conversation?.id);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        conversations.push(conversation);
+        added += 1;
+      }
+      const total = Number(meta?.all_count);
+      if (Number.isSafeInteger(total) && conversations.length >= total) break;
+      if (!payload.length || added === 0) break;
+    }
+    return conversations;
+  }
+
   async listInboxes(accountId) {
     const data = await this.request(`/api/v1/accounts/${accountId}/inboxes`);
     const payload = data?.payload || data?.data?.payload || data || [];

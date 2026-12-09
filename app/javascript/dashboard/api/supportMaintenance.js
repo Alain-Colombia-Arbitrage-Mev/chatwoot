@@ -18,6 +18,10 @@ class SupportMaintenanceAPI extends ApiClient {
   purgeConversations(confirm) {
     return axios.post(`${this.url}/conversations_purge`, { confirm });
   }
+
+  unansweredQuestions(limit = 100) {
+    return axios.get(`${this.url}/unanswered_questions`, { params: { limit } });
+  }
 }
 
 export default new SupportMaintenanceAPI();

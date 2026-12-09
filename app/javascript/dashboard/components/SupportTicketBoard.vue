@@ -47,6 +47,9 @@ const maintenanceDialogOpen = ref(false);
 const maintenanceConfirmation = ref('');
 const maintenanceLoading = ref(false);
 const maintenanceDialogRef = ref(null);
+const unansweredQuestions = ref([]);
+const unansweredLoading = ref(false);
+const showUnansweredQuestions = ref(false);
 
 const ACTIVE_STATUSES = new Set(['open', 'pending', 'snoozed']);
 const STATUS_OPTIONS = ['open', 'pending', 'snoozed', 'resolved'];
@@ -503,6 +506,22 @@ async function syncFaqs() {
   }
 }
 
+async function loadUnansweredQuestions() {
+  unansweredLoading.value = true;
+  showUnansweredQuestions.value = true;
+  try {
+    const { data } = await SupportMaintenanceAPI.unansweredQuestions(50);
+    unansweredQuestions.value = data.questions || [];
+  } catch (error) {
+    useAlert(
+      error?.response?.data?.error ||
+        t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED_FAILED')
+    );
+  } finally {
+    unansweredLoading.value = false;
+  }
+}
+
 function openMaintenanceDialog(action) {
   maintenanceAction.value = action;
   maintenanceConfirmation.value = '';
@@ -640,6 +659,15 @@ async function confirmMaintenance() {
         />
         <Button
           size="xs"
+          color="slate"
+          variant="faded"
+          icon="i-lucide-message-circle-question-mark"
+          :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED')"
+          :is-loading="unansweredLoading"
+          @click="loadUnansweredQuestions"
+        />
+        <Button
+          size="xs"
           color="amber"
           variant="faded"
           icon="i-lucide-eraser"
@@ -656,6 +684,47 @@ async function confirmMaintenance() {
           :disabled="maintenanceLoading"
           @click="openMaintenanceDialog('purgeConversations')"
         />
+      </div>
+
+      <div
+        v-if="showUnansweredQuestions"
+        class="p-3 mt-3 border rounded-lg border-n-weak bg-n-alpha-1"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <p class="m-0 text-xs font-semibold uppercase text-n-slate-11">
+            {{ t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED_TITLE') }}
+          </p>
+          <button
+            type="button"
+            class="p-1 border-0 rounded bg-transparent text-n-slate-11"
+            :aria-label="t('DIALOG.BUTTONS.CLOSE')"
+            @click="showUnansweredQuestions = false"
+          >
+            <Icon icon="i-lucide-x" class="size-3.5" />
+          </button>
+        </div>
+        <p
+          v-if="!unansweredLoading && !unansweredQuestions.length"
+          class="m-0 mt-2 text-xs text-n-slate-11"
+        >
+          {{ t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED_EMPTY') }}
+        </p>
+        <ul v-else class="p-0 mt-2 mb-0 space-y-1 list-none">
+          <li
+            v-for="item in unansweredQuestions"
+            :key="item.key"
+            class="flex items-start justify-between gap-3 text-xs text-n-slate-12"
+          >
+            <span class="min-w-0 break-words">{{ item.question }}</span>
+            <span class="flex-shrink-0 text-n-slate-11">
+              {{
+                t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED_COUNT', {
+                  count: item.count,
+                })
+              }}
+            </span>
+          </li>
+        </ul>
       </div>
 
       <NextInput

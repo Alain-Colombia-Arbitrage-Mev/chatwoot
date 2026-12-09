@@ -17,6 +17,23 @@ class Api::V1::Accounts::SupportMaintenanceController < Api::V1::Accounts::BaseC
     enqueue_maintenance('conversations_purge', confirmation: params[:confirm])
   end
 
+  def unanswered_questions
+    service_url = ENV.fetch('SUPPORT_AGENT_INTERNAL_URL', '').presence
+    service_token = ENV.fetch('SUPPORT_MAINTENANCE_TOKEN', '').presence
+    return render json: { error: 'Support maintenance is not configured' }, status: :service_unavailable unless service_url && service_token
+
+    response = HTTParty.get(
+      "#{service_url.delete_suffix('/')}/maintenance/unanswered",
+      query: { account_id: Current.account.id, limit: params[:limit] || 100 },
+      headers: { 'Authorization' => "Bearer #{service_token}" },
+      timeout: 60
+    )
+    render json: response.parsed_response.presence || { error: 'Support maintenance returned an empty response' },
+           status: response.code
+  rescue HTTParty::Error, SocketError, Timeout::Error
+    render json: { error: 'Support maintenance service unavailable' }, status: :bad_gateway
+  end
+
   private
 
   def ensure_administrator

@@ -7,8 +7,10 @@ import {
   parseKnowledgeCommand,
   tutorialUrl,
 } from './knowledgeCommand.js';
-import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isProductInquiry, salesFollowup } from './productKnowledge.js';
+import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isPriceQuestion, isProductInquiry, priceAnswer, salesFollowup } from './productKnowledge.js';
+import { matchPublicFaq, publicFaqKnowledge } from './publicFaqs.js';
 import { MemoryStore } from './memoryStore.js';
+import { buildUnansweredNote, shouldRecordUnanswered, unansweredLabel } from './answerLearning.js';
 import { buildRoutingNote, ConversationRouter } from './conversationRouter.js';
 import {
   buildResolutionMemoryChunks,
@@ -30,6 +32,11 @@ import {
 } from './triage.js';
 
 const MEDIA_TYPES = new Map([['image', 'imagen'], ['audio', 'audio'], ['video', 'video']]);
+
+function detectLanguage(content) {
+  const text = cleanText(content).toLowerCase();
+  return /\b(?:how much|price|card|cost|virtual card|physical card|do you|can i|where|what|when)\b/.test(text) ? 'en' : 'es';
+}
 
 function incomingMediaTypes(payload) {
   if (payload?.event !== 'message_created' || payload.private === true || payload.message_type !== 'incoming') return [];
@@ -85,11 +92,16 @@ export class WebhookProcessor {
       return { status: 'ignored', reason: classified.reason };
     }
     const triage = classified.support ? classified : { ...classified, support: true, category: 'general', priority: 'normal' };
+    const priceQuestion = pilot && !media && !cardShippingHumanReview && triage.priority !== 'urgent' && isPriceQuestion(payload.content);
     const sales = pilot && !media && !cardShippingHumanReview && triage.priority !== 'urgent' && isProductInquiry(payload.content);
     if (cardShippingHumanReview) {
       triage.category = 'delivery';
       triage.priority = 'normal';
       triage.reason = 'card_shipping_requires_human';
+    } else if (priceQuestion) {
+      triage.category = 'sales';
+      triage.priority = 'normal';
+      triage.reason = 'card_price_inquiry';
     } else if (sales) {
       triage.category = 'sales';
       triage.priority = 'normal';
@@ -121,12 +133,14 @@ export class WebhookProcessor {
       supportResult = {
         answer: `Se recibió material adjunto (${mediaTypes.join(', ')}). Revisar los archivos en esta conversación.`,
         escalate: true,
+        kind: 'media_review',
         sources: []
       };
     } else if (cardShippingHumanReview) {
       supportResult = {
         answer: 'La consulta sobre el tiempo de envío o entrega de la tarjeta requiere atención de una persona del equipo de soporte.',
         escalate: true,
+        kind: 'delivery_review',
         sources: []
       };
     } else if (pilot) {
@@ -183,6 +197,24 @@ export class WebhookProcessor {
       });
     }
 
+    if (!media && supportResult.kind === 'unanswered' && shouldRecordUnanswered({ payload, supportResult, publicReply: shouldPublicReply })) {
+      await this.chatwoot
+        .addLabels(accountId, conversationId, [unansweredLabel(this.config.chatwoot.labelPrefix)])
+        .catch(() => null);
+      await this.chatwoot
+        .createMessage(accountId, conversationId, {
+          content: buildUnansweredNote({
+            payload,
+            supportResult,
+            conversationId,
+            notePrefix: this.config.chatwoot.notePrefix,
+          }),
+          privateMessage: true,
+          sourceId: `mb-ai-unanswered-${payload.id}`,
+        })
+        .catch(() => null);
+    }
+
     const memoryResult = shouldPublicReply ? supportResult : { escalate: supportResult.escalate };
     const memoryStored = !media
       ? await this.memory.store(payload, triage, memoryResult).catch(() => false)
@@ -199,15 +231,31 @@ export class WebhookProcessor {
   }
 
   async groundedChatReply(payload, triage, history) {
-    const escalation = { answer: 'No hay una respuesta aprobada para este caso; revisar manualmente.', escalate: true, sources: [] };
+    const escalation = { answer: 'No hay una respuesta aprobada para este caso; revisar manualmente.', escalate: true, sources: [], kind: 'unanswered' };
     if (triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category)) return escalation;
+
+    if (isPriceQuestion(payload.content)) {
+      const answer = priceAnswer(payload.content, detectLanguage(payload.content));
+      return answer
+        ? { answer, escalate: false, sources: [{ title: 'Precios oficiales de tarjetas Dracma' }] }
+        : escalation;
+    }
+
+    const publicFaq = matchPublicFaq(payload.content);
+    if (publicFaq) {
+      return {
+        answer: publicFaq.answer,
+        escalate: false,
+        sources: [{ title: publicFaq.title }]
+      };
+    }
 
     const hits = await this.memory.approvedKnowledge(payload).catch(() => []);
     const candidates = hits.filter(hit =>
       ['es', 'en'].includes(hit.payload?.kb_language) && hit.payload.kb_answer &&
       Number.isFinite(hit.rerank_score) && hit.rerank_score >= this.config.knowledge.chatMinRelevance
     ).filter(hit => triage.category !== 'sales' || hit.payload.kb_tags?.includes('ventas'));
-    if (triage.category === 'sales') candidates.push(...cardKnowledge(payload.content));
+    if (triage.category === 'sales') candidates.push(...cardKnowledge(payload.content), ...publicFaqKnowledge(payload.content));
     const shortlist = candidates.slice(0, 5);
     if (!shortlist.length) return escalation;
 
