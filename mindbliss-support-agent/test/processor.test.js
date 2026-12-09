@@ -372,6 +372,50 @@ test('answers price questions without FAQ reranking or model selection', async (
   }
 });
 
+test('answers general pending KYC timing without memory but escalates personal KYC cases', async () => {
+  const replies = [];
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, autoCreate: false, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false },
+    knowledge: { chatMinRelevance: 0.7 }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => replies.push(message),
+      updateConversationCustomAttributes: async () => {},
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => assert.fail('KYC general guidance must not use model selection'),
+      ask: async () => assert.fail('KYC general guidance must not use model-authored text')
+    },
+    memory: {
+      related: async () => assert.fail('KYC general guidance must not use chat memory'),
+      approvedKnowledge: async () => assert.fail('KYC general guidance must be deterministic'),
+      store: async () => true
+    }
+  });
+  const base = {
+    event: 'message_created', message_type: 'incoming', account: { id: 3 },
+    inbox: { id: 10 }, conversation: { id: 77 }, sender: { id: 9, email: 'cliente@example.com' }
+  };
+
+  const general = await processor.process({ ...base, id: 901, content: '¿Qué pasa si mi KYC dice pendiente?' });
+  assert.equal(general.status, 'public_reply_created');
+  assert.equal(general.triage.category, 'general');
+  assert.match(replies.at(-1).content, /48 horas/);
+  assert.match(replies.at(-1).content, /soporte@dracma\.club/);
+
+  const personal = await processor.process({ ...base, id: 902, content: 'Mi KYC sigue pendiente después de 48 horas' });
+  assert.equal(personal.status, 'private_note_created');
+  assert.equal(personal.triage.category, 'account');
+  assert.match(replies.at(-1).content, /revisar manualmente/);
+});
+
 test('direct public FAQ replies are sent before background enrichment completes', async () => {
   const replies = [];
   const labels = [];

@@ -177,7 +177,8 @@ export function classifySupportText(text) {
   );
   if (positives === 0 && informational) positives = 1;
 
-  if (negative && positives === 0) {
+  const generalKycGuidance = isGeneralKycGuidance(normalized);
+  if (negative && positives === 0 && !generalKycGuidance) {
     return {
       support: false,
       category: 'non_support',
@@ -200,8 +201,8 @@ export function classifySupportText(text) {
   // Informational card questions (price, availability, activation, limits) are
   // product knowledge, not payment incidents. Keep the latter sensitive so the
   // grounded FAQ path can answer safely without exposing account operations.
-  const informationalCategory = category === 'payments' && !SENSITIVE_CARD_CASE.test(text);
-  const priority = urgent
+  const informationalCategory = (category === 'payments' && !SENSITIVE_CARD_CASE.test(text)) || generalKycGuidance;
+  const priority = generalKycGuidance ? 'normal' : urgent
     ? 'urgent'
     : !informationalCategory && (category === 'payments' || category === 'auth')
       ? 'high'
@@ -212,6 +213,10 @@ export function classifySupportText(text) {
     priority,
     reason: informationalCategory ? 'support:product_information' : `support:${category}`,
   };
+}
+
+function isGeneralKycGuidance(text) {
+  return /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda)\b.*\bkyc\b.*\bpendiente\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b/.test(text);
 }
 
 export function buildSupportPrompt(payload, triage, relatedMemories = []) {

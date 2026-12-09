@@ -2,6 +2,8 @@ import { normalizeIntentText } from './productKnowledge.js';
 
 const HELP_CENTER = 'https://ayuda.dracma.club/hc/user-guide';
 
+const KYC_PENDING_MATCH = /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda)\b.*\bkyc\b.*\bpendiente\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b/;
+
 const FAQS = [
   {
     id: 'card-overview',
@@ -60,6 +62,12 @@ const FAQS = [
     followup: `Consulta la [disponibilidad de Visa](${HELP_CENTER}/articles/disponibilidad-de-tarjetas-por-pais) y [Mastercard](${HELP_CENTER}/articles/disponibilidad-mastercard-y-billetera).`
   },
   {
+    id: 'kyc-pending',
+    title: 'KYC pendiente: tiempo de validación',
+    match: KYC_PENDING_MATCH,
+    answer: 'Normalmente, el KYC puede demorar hasta **48 horas** una vez se complete el pago y la validación de la identidad. Si ya pasó ese tiempo, genera un ticket de soporte o escríbenos a **soporte@dracma.club**.',
+  },
+  {
     id: 'support-contact',
     title: 'Contacto y soporte',
     match: /\b(?:soporte|contacto|contactar|hablar con una persona|abrir un ticket|crear ticket|ayuda)\b/,
@@ -81,12 +89,13 @@ const FAQS = [
   }
 ];
 
-const PERSONAL = /kyc|identidad|rechaz|declin|bloque|fraude|cargo|reembolso|devoluc|chargeback|saldo|balance|pendiente|error codigo|no me llega|no puedo|no aparece/i;
+const PERSONAL = /\b(?:kyc|identidad|rechaz\w*|declin\w*|bloque\w*|fraude|fraud|stolen|robad\w*|perdid\w*|refund|reembols\w*|devoluc\w*|chargeback|saldo|balance|pendiente|error codigo|no me llega|no puedo|no aparece)\b/i;
 
 export function matchPublicFaq(content) {
   const text = normalizeIntentText(content);
-  const asksForGuidance = /\b(?:como|donde|puedo|que necesito|que es|cuanto|precio|sirve)\b/.test(text);
-  if (!text || (PERSONAL.test(text) && !asksForGuidance)) return null;
+  const safeKycStatusQuestion = KYC_PENDING_MATCH.test(text);
+  if (!text) return null;
+  if (PERSONAL.test(text) && !safeKycStatusQuestion) return null;
   const genericHours = /\b(?:horario|atienden|atencion|en que horario)\b/.test(text) &&
     !/\b(?:mi|mis|cuenta|caso|error|revision)\b/.test(text);
   const normalizedPattern = (pattern) => new RegExp(pattern.source, pattern.flags.replace('g', ''));

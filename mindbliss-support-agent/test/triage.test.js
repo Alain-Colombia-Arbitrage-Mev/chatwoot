@@ -107,6 +107,28 @@ test('normalizes customer copy without legal or delivery disclaimers', () => {
 });
 
 
+test('treats general pending KYC timing as informational but keeps personal KYC cases sensitive', () => {
+  for (const text of [
+    '¿Qué pasa si mi KYC dice pendiente?',
+    'cuánto demora el kyc pendiente',
+    'mi kyc aparece pendiente'
+  ]) {
+    const triage = classifySupportText(text);
+    assert.equal(triage.support, true, text);
+    assert.equal(triage.category, 'general', text);
+    assert.equal(triage.priority, 'normal', text);
+  }
+
+  for (const text of [
+    'mi kyc sigue pendiente de validación',
+    'mi KYC sigue pendiente y ya envié los documentos',
+    'quiero consultar el estado de mi KYC'
+  ]) {
+    const triage = classifySupportText(text);
+    assert.equal(triage.category, 'account', text);
+  }
+});
+
 test('keeps informational card questions out of sensitive payment triage', () => {
   for (const text of [
     'cuanto cuesta la tarjeta virtual',

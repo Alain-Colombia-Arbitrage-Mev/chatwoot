@@ -12,7 +12,10 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
     ['que es una transferencia sin gas', /BNB, USDT y USDC/],
     ['cuanto demora el envio de la tarjeta', /45 días laborables/i],
     ['como contacto soporte', /soporte@dracma\.club/i],
-    ['horario de atencion', /lunes a viernes/i]
+    ['horario de atencion', /lunes a viernes/i],
+    ['¿Qué pasa si mi KYC dice pendiente?', /48 horas/],
+    ['cuánto demora el kyc pendiente', /soporte@dracma\.club/i],
+    ['mi kyc aparece pendiente', /48 horas/]
   ]) {
     const faq = matchPublicFaq(text);
     assert.ok(faq, text);
@@ -20,7 +23,7 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
   }
   for (const text of [
     'mi tarjeta fue rechazada',
-    'mi KYC está pendiente',
+    'mi KYC sigue pendiente y ya envié los documentos',
     'no puedo ver el CVV',
     'necesito ver mi saldo',
     'quiero un reembolso',
