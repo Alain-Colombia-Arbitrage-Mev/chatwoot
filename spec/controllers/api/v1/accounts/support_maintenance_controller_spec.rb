@@ -25,12 +25,18 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
   end
 
   it 'routes maintenance actions to the singular support maintenance controller' do
-    expect(post: "/api/v1/accounts/#{account.id}/support_maintenance/faq_sync").to route_to(
-      controller: 'api/v1/accounts/support_maintenance',
-      action: 'faq_sync',
-      account_id: account.id.to_s,
-      format: 'json'
-    )
+    {
+      faq_sync: 'faq_sync',
+      memory_purge: 'memory_purge',
+      conversations_purge: 'conversations_purge'
+    }.each do |path, action|
+      expect(post: "/api/v1/accounts/#{account.id}/support_maintenance/#{path}").to route_to(
+        controller: 'api/v1/accounts/support_maintenance',
+        action: action,
+        account_id: account.id.to_s,
+        format: 'json'
+      )
+    end
   end
 
   describe 'POST /api/v1/accounts/{account.id}/support_maintenance/faq_sync' do
