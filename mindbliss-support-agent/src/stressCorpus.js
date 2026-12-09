@@ -93,7 +93,8 @@ export async function runStressCorpus({
           escalate,
           answered: !escalate,
           sourceCount: sources.length,
-          memoryStored: stored === true
+          memoryStored: stored === true,
+          answerPreview: redactPromptSensitiveText(answer).slice(0, 600)
         };
       } catch (error) {
         results[index] = {

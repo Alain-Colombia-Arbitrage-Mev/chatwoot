@@ -33,6 +33,8 @@ test('runs a punctuation-free corpus and records every processed question', asyn
   assert.equal(summary.processed, 2);
   assert.equal(summary.answeredFromApprovedKnowledge, 1);
   assert.equal(summary.results[1].escalate, true);
+  assert.match(summary.results[0].answerPreview, /Atendemos de lunes a viernes/);
+  assert.doesNotMatch(summary.results[1].answerPreview, /45 días/);
   assert.equal(summary.escalated, 1);
   assert.equal(summary.memoryStored, 2);
   assert.deepEqual(stored.sort(), ['cuanto demora el envio de la tarjeta', 'horario de atencion']);
