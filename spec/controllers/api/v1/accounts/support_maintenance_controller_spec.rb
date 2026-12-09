@@ -24,6 +24,15 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
     ) { example.run }
   end
 
+  it 'routes maintenance actions to the singular support maintenance controller' do
+    expect(post: "/api/v1/accounts/#{account.id}/support_maintenance/faq_sync").to route_to(
+      controller: 'api/v1/accounts/support_maintenance',
+      action: 'faq_sync',
+      account_id: account.id.to_s,
+      format: 'json'
+    )
+  end
+
   describe 'POST /api/v1/accounts/{account.id}/support_maintenance/faq_sync' do
     it 'rejects an agent from forwarding maintenance operations' do
       post "/api/v1/accounts/#{account.id}/support_maintenance/faq_sync",

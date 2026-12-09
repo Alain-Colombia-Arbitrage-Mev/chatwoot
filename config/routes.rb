@@ -196,7 +196,7 @@ Rails.application.routes.draw do
           namespace :channels do
             resource :twilio_channel, only: [:create]
           end
-          resource :support_maintenance, only: [] do
+          scope :support_maintenance, controller: :support_maintenance do
             post :faq_sync
             post :memory_purge
             post :conversations_purge

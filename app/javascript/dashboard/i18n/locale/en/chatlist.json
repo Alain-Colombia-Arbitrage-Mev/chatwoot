@@ -97,7 +97,8 @@
         "CONFIRM": "Continue",
         "MEMORY_SUCCESS": "Conversation memory cleared.",
         "CONVERSATIONS_SUCCESS": "{count} conversations queued for deletion. Their memory was cleared.",
-        "PURGE_FAILED": "The maintenance action could not be completed."
+        "PURGE_FAILED": "The maintenance action could not be completed.",
+        "CONVERSATIONS_PARTIAL": "{count} conversations were queued for deletion, but their memory could not be cleared: {error}"
       }
     },
     "FILTER_ALL": "All",

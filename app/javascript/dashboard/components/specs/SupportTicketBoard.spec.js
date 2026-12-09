@@ -1,0 +1,143 @@
+import { ref } from 'vue';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import SupportTicketBoard from '../SupportTicketBoard.vue';
+
+const testState = vi.hoisted(() => ({
+  currentRole: 'administrator',
+  useAlert: vi.fn(),
+  purgeConversations: vi.fn(),
+}));
+
+vi.mock('dashboard/api/supportMaintenance', () => ({
+  default: {
+    syncFaqs: vi.fn(),
+    purgeMemory: vi.fn(),
+    purgeConversations: (...args) => testState.purgeConversations(...args),
+  },
+}));
+
+vi.mock('dashboard/composables', () => ({
+  useAlert: (...args) => testState.useAlert(...args),
+}));
+
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({
+    isAdmin: ref(testState.currentRole === 'administrator'),
+  }),
+}));
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ params: { accountId: '2' } }),
+}));
+
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({
+    t: (key, values = {}) => {
+      const copy = String(key);
+      return Object.entries(values).reduce((text, [name, value]) => {
+        const replacement = value === undefined ? '' : String(value);
+        return text.replaceAll(`{${name}}`, replacement);
+      }, copy);
+    },
+  }),
+}));
+
+vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
+  default: {
+    name: 'DialogStub',
+    methods: {
+      open() {},
+      close() {},
+    },
+    template: '<div data-testid="dialog"><slot /></div>',
+  },
+}));
+
+vi.mock('dashboard/components-next/input/Input.vue', () => ({
+  default: {
+    emits: ['update:modelValue'],
+    template:
+      '<input @input="$emit(\'update:modelValue\', $event.target.value)" />',
+  },
+}));
+
+const mountBoard = () =>
+  mount(SupportTicketBoard, {
+    global: {
+      stubs: {
+        Button: {
+          props: ['label', 'disabled', 'isLoading'],
+          emits: ['click'],
+          template:
+            '<button :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>',
+        },
+        Icon: true,
+        NextInput: {
+          emits: ['update:modelValue'],
+          template:
+            '<input @input="$emit(\'update:modelValue\', $event.target.value)" />',
+        },
+        Spinner: true,
+        TimeAgo: true,
+      },
+    },
+  });
+
+describe('SupportTicketBoard maintenance actions', () => {
+  beforeEach(() => {
+    testState.currentRole = 'administrator';
+    vi.clearAllMocks();
+  });
+
+  it('hides maintenance actions from non-admin users', () => {
+    testState.currentRole = 'agent';
+    const wrapper = mountBoard();
+
+    expect(wrapper.text()).not.toContain(
+      'CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_FAQS'
+    );
+  });
+
+  it('keeps destructive confirmation disabled until the phrase is exact', async () => {
+    const wrapper = mountBoard();
+    await wrapper
+      .findAll('button')
+      .find(button =>
+        button
+          .text()
+          .includes('CHAT_LIST.TICKET_BOARD.MAINTENANCE.PURGE_MEMORY')
+      )
+      .trigger('click');
+
+    expect(wrapper.vm.maintenanceConfirmDisabled).toBe(true);
+  });
+
+  it('reports queued conversations when memory cleanup is incomplete', async () => {
+    testState.purgeConversations.mockResolvedValue({
+      data: {
+        conversations_queued: 3,
+        memories_purged: false,
+        memory_error: 'qdrant unavailable',
+      },
+    });
+    const wrapper = mountBoard();
+    wrapper.vm.maintenanceAction = 'purgeConversations';
+    wrapper.vm.maintenanceDialogOpen = true;
+    wrapper.vm.maintenanceConfirmation = 'BORRAR CONVERSACIONES 2';
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.vm.maintenanceConfirmDisabled).toBe(false);
+    const dialog = wrapper.findComponent({ name: 'DialogStub' });
+    await dialog.vm.$emit('confirm');
+    await wrapper.vm.$nextTick();
+
+    expect(testState.purgeConversations).toHaveBeenCalledWith(
+      'BORRAR CONVERSACIONES 2'
+    );
+    expect(testState.useAlert).toHaveBeenCalledWith(
+      'CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_PARTIAL'
+    );
+    expect(wrapper.emitted('refresh')).toHaveLength(1);
+  });
+});

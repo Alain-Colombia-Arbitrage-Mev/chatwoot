@@ -531,11 +531,20 @@ async function confirmMaintenance() {
       const { data } = await SupportMaintenanceAPI.purgeConversations(
         maintenanceConfirmation.value
       );
-      useAlert(
-        t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_SUCCESS', {
-          count: data.conversations_queued,
-        })
-      );
+      if (data.memories_purged) {
+        useAlert(
+          t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_SUCCESS', {
+            count: data.conversations_queued,
+          })
+        );
+      } else {
+        useAlert(
+          t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_PARTIAL', {
+            count: data.conversations_queued,
+            error: data.memory_error,
+          })
+        );
+      }
       emit('refresh');
     }
     maintenanceDialogRef.value?.close();
