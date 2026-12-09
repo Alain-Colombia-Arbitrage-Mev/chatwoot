@@ -60,10 +60,12 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
       expect(HTTParty).to have_received(:post) do |url, options|
         expect(url).to eq('http://mindbliss-support-agent:9108/maintenance/faq/sync')
         expect(options[:headers]['Authorization']).to eq('Bearer maintenance-token')
-        expect(JSON.parse(options[:body])).to eq(
-          'account_id' => account.id,
-          'portal_slug' => 'guia-dracma'
-        )
+        payload = JSON.parse(options[:body])
+        expect(payload['account_id']).to eq(account.id)
+        expect(payload['portal_slug']).to eq('guia-dracma')
+        expect(payload.dig('chatwoot_auth', 'access-token')).to be_present
+        expect(payload.dig('chatwoot_auth', 'client')).to be_present
+        expect(payload.dig('chatwoot_auth', 'uid')).to be_present
       end
     end
   end

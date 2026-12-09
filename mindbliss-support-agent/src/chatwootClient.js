@@ -6,6 +6,7 @@ export class ChatwootClient {
     this.token = config.apiAccessToken;
     this.timeoutMs = config.timeoutMs;
     this.forwardedProto = config.forwardedProto || '';
+    this.authHeaders = config.authHeaders || {};
   }
 
   async recentMessages(accountId, conversationId) {
@@ -252,7 +253,8 @@ export class ChatwootClient {
   request(path, { method = 'GET', body } = {}) {
     const headers = {
       'Content-Type': 'application/json',
-      api_access_token: this.token
+      api_access_token: this.token,
+      ...this.authHeaders
     };
     if (this.forwardedProto) headers['X-Forwarded-Proto'] = this.forwardedProto;
 

@@ -26,13 +26,18 @@ class Api::V1::Accounts::SupportMaintenanceController < Api::V1::Accounts::BaseC
       return render json: { error: 'Support maintenance is not configured' }, status: :service_unavailable
     end
 
+    auth = current_user.create_new_auth_token
     response = HTTParty.post(
       "#{service_url.delete_suffix('/')}#{path}",
       headers: {
         'Authorization' => "Bearer #{service_token}",
         'Content-Type' => 'application/json'
       },
-      body: { account_id: Current.account.id, **payload }.to_json,
+      body: {
+        account_id: Current.account.id,
+        chatwoot_auth: auth,
+        **payload
+      }.to_json,
       timeout: 120
     )
     body = response.parsed_response.presence || { error: 'Support maintenance returned an empty response' }

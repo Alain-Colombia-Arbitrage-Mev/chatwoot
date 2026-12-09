@@ -97,10 +97,13 @@ test('reports conversations already queued when memory cleanup fails', async () 
 
 test('does not purge memory when any conversation deletion request fails', async () => {
   const { manager, operations } = buildManager({ conversationsByPage: [[{ id: 11 }, { id: 12 }]] });
-  manager.chatwoot.deleteConversation = async (_accountId, id) => {
-    if (id === 12) throw new Error('chatwoot unavailable');
-    operations.deleted.push(id);
-  };
+  manager.chatwootClient = () => ({
+    listConversations: async () => ({ payload: [{ id: 11 }, { id: 12 }] }),
+    deleteConversation: async (_accountId, id) => {
+      if (id === 12) throw new Error('chatwoot unavailable');
+      operations.deleted.push(id);
+    }
+  });
 
   await assert.rejects(
     manager.purgeConversations({ account_id: 2, confirm: purgeConfirmation(2) }),
@@ -131,6 +134,56 @@ test('syncs published articles across active portals and leaves manual knowledge
   assert.equal(operations.indexed.accountId, 2);
   assert.equal(operations.indexed.articles[0].content, 'Contenido actualizado');
   assert.deepEqual(operations.indexed.options, { portalSlugs: null });
+});
+
+test('uses the administrator session passed by Chatwoot for FAQ reads', async () => {
+  const requests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), headers: init.headers });
+    if (String(url).endsWith('/portals')) {
+      return new Response(JSON.stringify({ payload: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const manager = new MaintenanceManager(
+      {
+        chatwoot: {
+          baseUrl: 'http://web.railway.internal:3000',
+          apiAccessToken: 'agent-bot-token',
+          timeoutMs: 1000
+        },
+        memory: {},
+        maintenance: { maxPages: 10, maxConversations: 100, maxArticles: 100 }
+      },
+      {
+        memory: {
+          vectorEnabled: () => true,
+          indexHelpCenterKnowledge: async () => ({ indexed: 0, removed: 0 })
+        }
+      }
+    );
+
+    await manager.syncFaqs({
+      account_id: 3,
+      chatwoot_auth: {
+        'access-token': 'admin-session-token',
+        client: 'admin-client',
+        uid: 'admin@example.com',
+        'token-type': 'Bearer'
+      }
+    });
+
+    assert.equal(requests[0].headers['access-token'], 'admin-session-token');
+    assert.equal(requests[0].headers.client, 'admin-client');
+    assert.equal(requests[0].headers.uid, 'admin@example.com');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('fails closed when published FAQ counts do not match an empty article inventory', async () => {

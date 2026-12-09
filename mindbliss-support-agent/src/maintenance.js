@@ -4,7 +4,7 @@ import { MemoryStore } from './memoryStore.js';
 export class MaintenanceManager {
   constructor(config, deps = {}) {
     this.config = config;
-    this.chatwoot = deps.chatwoot || new ChatwootClient(config.chatwoot);
+    this.baseChatwoot = deps.chatwoot || new ChatwootClient(config.chatwoot);
     this.memory = deps.memory || new MemoryStore(config.memory);
   }
 
@@ -15,13 +15,14 @@ export class MaintenanceManager {
       throw new MaintenanceError('memory_not_configured', 503);
     }
 
-    const conversations = await this.listAllConversations(accountId);
+    const chatwoot = this.chatwootClient(raw);
+    const conversations = await this.listAllConversations(accountId, chatwoot);
     const failures = [];
     let queued = 0;
 
     for (const conversation of conversations) {
       try {
-        await this.chatwoot.deleteConversation(accountId, conversation.id);
+        await chatwoot.deleteConversation(accountId, conversation.id);
         queued += 1;
       } catch (error) {
         failures.push({ conversation_id: conversation.id, error: safeError(error) });
@@ -56,6 +57,7 @@ export class MaintenanceManager {
     if (!this.memory.vectorEnabled()) {
       throw new MaintenanceError('memory_not_configured', 503);
     }
+
     const result = await this.memory.purgeChatMemory(accountId);
     return { account_id: accountId, ...result };
   }
@@ -66,7 +68,8 @@ export class MaintenanceManager {
       throw new MaintenanceError('memory_not_configured', 503);
     }
 
-    const portals = await this.chatwoot.listPortals(accountId);
+    const chatwoot = this.chatwootClient(raw);
+    const portals = await chatwoot.listPortals(accountId);
     const requestedSlug = String(raw.portal_slug ?? raw.portalSlug ?? '').trim();
     const selectedPortals = requestedSlug
       ? portals.filter(portal => portal.slug === requestedSlug)
@@ -78,7 +81,7 @@ export class MaintenanceManager {
     const articles = [];
     const portalSlugs = selectedPortals.map(portal => portal.slug);
     for (const portalSlug of portalSlugs) {
-      const portalArticles = await this.chatwoot.listPublishedArticles(accountId, portalSlug);
+      const portalArticles = await chatwoot.listPublishedArticles(accountId, portalSlug);
       articles.push(...portalArticles.map(article => ({ ...article, portal_slug: portalSlug })));
       if (articles.length > this.config.maintenance.maxArticles) {
         throw new MaintenanceError('article_limit_exceeded', 422);
@@ -99,11 +102,11 @@ export class MaintenanceManager {
     };
   }
 
-  async listAllConversations(accountId) {
+  async listAllConversations(accountId, chatwoot) {
     const conversations = [];
     const seen = new Set();
     for (let page = 1; page <= this.config.maintenance.maxPages; page += 1) {
-      const { payload, meta } = await this.chatwoot.listConversations(accountId, {
+      const { payload, meta } = await chatwoot.listConversations(accountId, {
         page,
         status: 'all',
         assigneeType: 'all'
@@ -124,6 +127,23 @@ export class MaintenanceManager {
       if (payload.length === 0 || added === 0) break;
     }
     return conversations;
+  }
+
+  chatwootClient(raw) {
+    const auth = raw.chatwoot_auth || {};
+    const token = auth['access-token'];
+    if (!token) return this.baseChatwoot;
+
+    return new ChatwootClient({
+      ...this.config.chatwoot,
+      apiAccessToken: this.config.chatwoot.apiAccessToken,
+      authHeaders: {
+        'access-token': token,
+        client: auth.client,
+        uid: auth.uid,
+        'token-type': auth['token-type'] || 'Bearer'
+      }
+    });
   }
 }
 
