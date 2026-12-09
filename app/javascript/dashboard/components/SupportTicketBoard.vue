@@ -491,13 +491,8 @@ function onEscalationChange(ticket, escalated) {
 async function syncFaqs() {
   maintenanceLoading.value = true;
   try {
-    const { data } = await SupportMaintenanceAPI.syncFaqs();
-    useAlert(
-      t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_SUCCESS', {
-        articles: data.articles,
-        removed: data.removed,
-      })
-    );
+    await SupportMaintenanceAPI.syncFaqs();
+    useAlert(t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_QUEUED'));
   } catch (error) {
     useAlert(
       error?.response?.data?.error ||

@@ -49,24 +49,20 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
       expect(HTTParty).not_to have_received(:post)
     end
 
-    it 'forwards an administrator FAQ sync with the authenticated account id' do
-      post "/api/v1/accounts/#{account.id}/support_maintenance/faq_sync",
-           params: { portal_slug: 'guia-dracma' },
-           headers: admin.create_new_auth_token,
-           as: :json
+    it 'queues an administrator FAQ sync instead of blocking the request' do
+      expect do
+        post "/api/v1/accounts/#{account.id}/support_maintenance/faq_sync",
+             params: { portal_slug: 'guia-dracma' },
+             headers: admin.create_new_auth_token,
+             as: :json
+      end.to have_enqueued_job(SupportFaqSyncJob)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to eq('articles' => 4, 'indexed' => 4, 'removed' => 1)
-      expect(HTTParty).to have_received(:post) do |url, options|
-        expect(url).to eq('http://mindbliss-support-agent:9108/maintenance/faq/sync')
-        expect(options[:headers]['Authorization']).to eq('Bearer maintenance-token')
-        payload = JSON.parse(options[:body])
-        expect(payload['account_id']).to eq(account.id)
-        expect(payload['portal_slug']).to eq('guia-dracma')
-        expect(payload.dig('chatwoot_auth', 'access-token')).to be_present
-        expect(payload.dig('chatwoot_auth', 'client')).to be_present
-        expect(payload.dig('chatwoot_auth', 'uid')).to be_present
-      end
+      expect(response).to have_http_status(:accepted)
+      expect(response.parsed_body).to include(
+        'status' => 'queued',
+        'account_id' => account.id
+      )
+      expect(HTTParty).not_to have_received(:post)
     end
   end
 

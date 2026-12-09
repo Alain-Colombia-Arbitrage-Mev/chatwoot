@@ -7,11 +7,12 @@ const testState = vi.hoisted(() => ({
   currentRole: 'administrator',
   useAlert: vi.fn(),
   purgeConversations: vi.fn(),
+  syncFaqs: vi.fn(),
 }));
 
 vi.mock('dashboard/api/supportMaintenance', () => ({
   default: {
-    syncFaqs: vi.fn(),
+    syncFaqs: (...args) => testState.syncFaqs(...args),
     purgeMemory: vi.fn(),
     purgeConversations: (...args) => testState.purgeConversations(...args),
   },
@@ -111,6 +112,24 @@ describe('SupportTicketBoard maintenance actions', () => {
       .trigger('click');
 
     expect(wrapper.vm.maintenanceConfirmDisabled).toBe(true);
+  });
+
+  it('reports FAQ synchronization as queued', async () => {
+    testState.syncFaqs.mockResolvedValue({ status: 202 });
+    const wrapper = mountBoard();
+
+    await wrapper
+      .findAll('button')
+      .find(button =>
+        button.text().includes('CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_FAQS')
+      )
+      .trigger('click');
+    await wrapper.vm.$nextTick();
+
+    expect(testState.syncFaqs).toHaveBeenCalled();
+    expect(testState.useAlert).toHaveBeenCalledWith(
+      'CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_QUEUED'
+    );
   });
 
   it('reports queued conversations when memory cleanup is incomplete', async () => {
