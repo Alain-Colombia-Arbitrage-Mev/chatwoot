@@ -37,8 +37,14 @@ export class SupportBrain {
     return this.askMindbliss(message, userEmail);
   }
 
-  async selectEmailKnowledge(message, memories, companyName) {
-    return this.selectKnowledge({ email: redactPromptSensitiveText(message).slice(0, 6000), company: companyName }, memories);
+  async selectEmailKnowledge(message, memories, companyName, history = []) {
+    return this.selectKnowledge({
+      email: redactPromptSensitiveText(message).slice(0, 6000),
+      company: companyName,
+      history: history.slice(0, 5).map(hit =>
+        redactPromptSensitiveText(hit.payload?.summary || hit.payload?.content).slice(0, 700)
+      )
+    }, memories);
   }
 
   async selectChatKnowledge(message, memories, history) {

@@ -75,6 +75,12 @@ const mountBoard = () =>
           template:
             '<button :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>',
         },
+        Checkbox: {
+          props: ['modelValue', 'indeterminate', 'disabled'],
+          emits: ['change'],
+          template:
+            '<input type="checkbox" :checked="modelValue" @change="$emit(\'change\', $event)" />',
+        },
         Icon: true,
         NextInput: {
           emits: ['update:modelValue'],
@@ -178,5 +184,90 @@ describe('SupportTicketBoard maintenance actions', () => {
       'CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_QUEUED'
     );
     expect(wrapper.emitted('refresh')).toHaveLength(1);
+  });
+});
+
+const tickets = [
+  {
+    id: 101,
+    display_id: 41,
+    status: 'open',
+    priority: 'normal',
+    inbox_id: 3,
+    custom_attributes: {},
+    messages: [],
+    meta: { sender: { name: 'Ana' }, assignee: null, team: null },
+  },
+  {
+    id: 102,
+    display_id: 42,
+    status: 'pending',
+    priority: 'high',
+    inbox_id: 3,
+    custom_attributes: {},
+    messages: [],
+    meta: { sender: { name: 'Luis' }, assignee: null, team: null },
+  },
+];
+
+describe('SupportTicketBoard ticket selection', () => {
+  beforeEach(() => {
+    testState.currentRole = 'administrator';
+    vi.clearAllMocks();
+  });
+
+  it('shows bulk actions for selected visible tickets', async () => {
+    const wrapper = mountBoard();
+    await wrapper.setProps({ tickets, selectedTicketIds: [102] });
+
+    expect(
+      wrapper
+        .findAll('button')
+        .some(button =>
+          button.text().includes('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLOSE')
+        )
+    ).toBe(true);
+    expect(
+      wrapper.findAll('tbody input[type="checkbox"]')[0].element.checked
+    ).toBe(true);
+  });
+
+  it('selects all visible tickets and clears the selection from the toolbar', async () => {
+    const wrapper = mountBoard();
+    await wrapper.setProps({ tickets, selectedTicketIds: [102, 101] });
+
+    const clearButton = wrapper
+      .findAll('button')
+      .find(button =>
+        button.text().includes('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLEAR')
+      );
+    await clearButton.trigger('click');
+
+    expect(wrapper.emitted('update:selectedTicketIds').at(-1)[0]).toEqual([]);
+  });
+
+  it('emits the selected tickets for bulk close and escalation', async () => {
+    const wrapper = mountBoard();
+    await wrapper.setProps({ tickets, selectedTicketIds: [101, 102] });
+
+    await wrapper
+      .findAll('button')
+      .find(button =>
+        button.text().includes('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLOSE')
+      )
+      .trigger('click');
+    await wrapper
+      .findAll('button')
+      .find(button =>
+        button.text().includes('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.ESCALATE')
+      )
+      .trigger('click');
+
+    expect(
+      wrapper.emitted('bulkCloseTickets')[0][0].map(ticket => ticket.id)
+    ).toEqual([102, 101]);
+    expect(
+      wrapper.emitted('bulkEscalateTickets')[0][0].map(ticket => ticket.id)
+    ).toEqual([102, 101]);
   });
 });

@@ -18,7 +18,7 @@ messages, delivered through the company's Email channel, not a separate mail API
 3. In `/opt/chatwoot/source/.env.mindbliss-support-agent`, add an explicit route:
 
 ```dotenv
-EMAIL_SUPPORT_ROUTES='[{"accountId":2,"inboxId":3,"teamId":1,"botId":1,"companyName":"Mindbliss Power"}]'
+EMAIL_SUPPORT_ROUTES='[{"accountId":3,"inboxId":3,"teamId":1,"botId":2,"companyName":"Dracma"}]'
 EMAIL_SUPPORT_MIN_RELEVANCE=0.7
 ```
 
@@ -34,22 +34,28 @@ not explicitly listed receives no automatic email response from this bridge.
 
 ## Response policy
 
-- One automated public reply per conversation. Later messages remain for humans.
-- If a human has already replied, the bot does not interrupt. The state is checked
-  again after retrieval/model execution, including newer incoming messages.
+- Every new incoming email may receive one automated reply. Replayed webhooks are
+  deduplicated by the incoming message ID, while a later customer follow-up can
+  receive a new grounded reply from memory.
+- If a human has already replied anywhere in the conversation, the bot does not
+  interrupt. The state is checked again after retrieval and model execution,
+  including newer incoming messages.
 - Auto replies, missing native email metadata, no-reply senders and marketing
   messages do not receive bot replies. Private notes never become public replies.
 - Identity, account changes, blocked access, financial and other sensitive cases
   receive a fixed acknowledgement, never a claimed operational resolution.
 - Qdrant and FalkorDB retrieve only account-scoped approved knowledge for email.
-  The reranker is mandatory, even with one candidate. A relevance failure or an
-  unavailable service falls back to the acknowledgement.
+  Conversation memory is used only as scoped context for choosing an approved
+  document. The reranker is mandatory, even with one candidate. A relevance
+  failure or an unavailable service falls back to the acknowledgement.
 - Solar Pro 4 selects a document ID. Its generated prose is never sent. The reply
   contains the approved source text with a fixed receipt and handoff footer.
 - Messages are attributed to the configured AgentBot. The human owner is selected
   from confirmed team members with role `agent`, preferring online members.
-- Cases remain open, labeled `correo-recibido` and `pendiente-soporte`, with a
-  private audit note and `email_support_human_review_required=true`.
+- Cases are opened for human follow-up, labeled `correo-recibido` and
+  `pendiente-soporte`, and receive a private audit note. Agents can continue the
+  thread normally; a later customer email receives another grounded reply unless
+  a human has already answered.
 - Email acknowledgements and closed email threads are not automatically promoted
   to approved knowledge. Agents can publish reviewed reusable solutions using the
   existing private `#kb` command. Never teach from an AI receipt or an unreviewed
@@ -67,8 +73,9 @@ memory entry before the agent can use the new content.
 
 The bridge runs as one worker. It serializes each conversation and stores durable
 message markers/custom attributes in Chatwoot. If a reply succeeds but the handoff
-write fails, a retry completes the handoff without resending the email. Do not
-scale this service to multiple independent replicas without a distributed claim.
+write fails, a retry completes the handoff for that incoming message without
+resending the email. Do not scale this service to multiple independent replicas
+without a distributed claim.
 Public replies must not set `source_id`: Chatwoot treats it as an already-delivered
 channel message and skips SMTP. The native mailer sets it after delivery;
 `content_attributes.email_support` remains the durable automation marker.

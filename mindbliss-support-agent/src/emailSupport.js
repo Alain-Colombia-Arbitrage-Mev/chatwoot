@@ -58,10 +58,14 @@ export class EmailSupportProcessor {
     }
     if (conversation.status === 'resolved' || conversation.status === 'snoozed') return ignored('case_not_open');
     if (conversation.first_reply_created_at) return ignored('human_already_responded');
+
     const publicMessages = messages.filter(isPublicOutgoing);
-    if (publicMessages.some(message => !message.content_attributes?.[AUTOMATION_KEY])) return ignored('human_already_responded');
-    const sent = publicMessages.find(message => message.content_attributes?.[AUTOMATION_KEY]);
-    if (conversation.custom_attributes?.email_support_processed_id) return ignored('awaiting_human');
+    if (publicMessages.some(message => !message.content_attributes?.[AUTOMATION_KEY])) {
+      return ignored('human_already_responded');
+    }
+    const sent = publicMessages.find(message =>
+      Number(message.content_attributes?.[AUTOMATION_KEY]?.incoming_message_id) === Number(payload.id)
+    );
     if (sent) {
       await this.finishHandoff(route, conversationId, sent.content_attributes[AUTOMATION_KEY]);
       return { status: 'email_handoff_recovered' };
@@ -76,10 +80,18 @@ export class EmailSupportProcessor {
       reason = 'sensitive_case';
     } else if (content) {
       try {
-        const knowledge = (await this.memory.approvedKnowledge({ ...payload, content }))
+        const [knowledgeResult, historyResult] = await Promise.allSettled([
+          this.memory.approvedKnowledge({ ...payload, content }),
+          this.memory.related({ ...payload, content })
+        ]);
+        if (knowledgeResult.status === 'rejected') throw knowledgeResult.reason;
+        const knowledge = knowledgeResult.value
           .filter(hit => Number(hit.payload?.account_id) === route.accountId &&
             Number.isFinite(hit.rerank_score) && hit.rerank_score >= this.config.minRelevance);
-        selected = await this.supportBrain.selectEmailKnowledge(content, knowledge, route.companyName);
+        const history = historyResult.status === 'fulfilled' && Array.isArray(historyResult.value)
+          ? historyResult.value.filter(hit => Number(hit.payload?.account_id) === route.accountId)
+          : [];
+        selected = await this.supportBrain.selectEmailKnowledge(content, knowledge, route.companyName, history);
         if (selected && !knowledge.includes(selected)) selected = null;
         if (selected) reason = 'approved_knowledge';
       } catch {
@@ -91,13 +103,21 @@ export class EmailSupportProcessor {
     const latest = await this.chatwoot.recentMessages(route.accountId, conversationId);
     const live = await this.chatwoot.getConversation(route.accountId, conversationId);
     if (live.first_reply_created_at || ['resolved', 'snoozed'].includes(live.status) || latest.some(message =>
-      isPublicOutgoing(message) || (isIncoming(message) && Number(message.id) > payload.id))) {
+      (isPublicOutgoing(message) && !message.content_attributes?.[AUTOMATION_KEY]) ||
+      (isIncoming(message) && Number(message.id) > payload.id))) {
       return ignored('conversation_changed');
     }
 
-    const metadata = { incoming_message_id: payload.id, kind: selected ? 'knowledge' : 'acknowledgement', reason };
+    const metadata = {
+      incoming_message_id: payload.id,
+      kind: selected ? 'knowledge' : 'acknowledgement',
+      reason,
+      memory_scope: selected ? 'approved_account_knowledge_and_conversation_history' : 'conversation_history_only'
+    };
     await this.chatwoot.setPriority(route.accountId, conversationId, triage.priority);
-    await this.chatwoot.openConversation(route.accountId, conversationId);
+    if (conversation.status !== 'open') {
+      await this.chatwoot.openConversation(route.accountId, conversationId);
+    }
     await this.assignSupport(route, conversationId, live);
     await this.chatwoot.createMessage(route.accountId, conversationId, {
       content: buildEmailReply(route.companyName, conversationId, selected),
@@ -140,8 +160,9 @@ export class EmailSupportProcessor {
     await this.chatwoot.addLabels(route.accountId, conversationId, labels);
     await this.chatwoot.updateConversationCustomAttributes(route.accountId, conversationId, {
       email_support_processed_id: metadata.incoming_message_id,
+      email_support_last_replied_message_id: metadata.incoming_message_id,
       email_support_reply_kind: metadata.kind,
-      email_support_human_review_required: true,
+      email_support_memory_scope: metadata.memory_scope,
       support_resolution_complete: false,
       support_case_ended: false
     });

@@ -9,7 +9,7 @@ function fixture() {
     id: 77, message_type: 0, private: false, content: 'Como doy seguimiento a mi solicitud?',
     content_attributes: { email: { auto_reply: false, from: ['customer@example.com'] } }
   };
-  const conversation = { id: 12, inbox_id: 3, status: 'pending', custom_attributes: {}, meta: { assignee_type: 'AgentBot', assignee: { id: 1 } } };
+  const conversation = { id: 12, inbox_id: 3, status: 'pending', custom_attributes: {}, first_reply_created_at: null, meta: { assignee_type: 'AgentBot', assignee: { id: 1 } } };
   const messages = [incoming];
   const knowledge = [{ rerank_score: 0.98, payload: { account_id: 2, kb_scope: 'account', content: 'Responde al mismo correo e incluye el numero de caso.' } }];
   const chatwoot = {
@@ -34,8 +34,18 @@ function fixture() {
     addLabels: async (...args) => calls.push(['labels', ...args]),
     updateConversationCustomAttributes: async (_accountId, _conversationId, attrs) => Object.assign(conversation.custom_attributes, attrs)
   };
-  const memory = { approvedKnowledge: async () => knowledge };
-  const supportBrain = { selectEmailKnowledge: async (_query, hits) => hits[0] || null };
+  const memory = {
+    approvedKnowledge: async () => knowledge,
+    related: async () => [
+      { payload: { account_id: 2, summary: 'The customer asked about case follow-up.' } }
+    ]
+  };
+  const supportBrain = {
+    selectEmailKnowledge: async (_query, hits, _company, history) => {
+      calls.push(['knowledge-selection', history]);
+      return hits[0] || null;
+    }
+  };
   const processor = new EmailSupportProcessor({ routes: [route] }, { chatwoot, memory, supportBrain, tickets: { enabled: true, labelPrefix: 'mb_ticket' } });
   const payload = { event: 'message_created', id: 77, message_type: 'incoming', private: false,
     content_type: 'incoming_email', account: { id: 2 }, inbox: { id: 3 }, conversation: { id: 12, channel: 'Channel::Email' } };
@@ -55,7 +65,10 @@ test('email uses approved content and assigns only a confirmed support agent', a
   assert.deepEqual(f.calls.find(c => c[0] === 'assign').slice(1), [2, 12, { assigneeId: 5 }]);
   assert.equal(f.conversation.status, 'open');
   assert.ok(f.calls.find(c => c[0] === 'labels')[3].includes('mb_ticket_escalated'));
-  assert.equal(f.conversation.custom_attributes.email_support_human_review_required, true);
+  assert.equal(f.conversation.custom_attributes.email_support_human_review_required, undefined);
+  assert.equal(f.conversation.custom_attributes.email_support_last_replied_message_id, 77);
+  const selection = f.calls.find(c => c[0] === 'knowledge-selection');
+  assert.equal(selection[1][0].payload.summary, 'The customer asked about case follow-up.');
   assert.equal(f.conversation.custom_attributes.support_resolution_complete, false);
 });
 
@@ -122,7 +135,7 @@ test('handoff recovers after a persisted email without sending it twice', async 
   } } });
   assert.equal((await f.processor.process(f.payload)).status, 'email_handoff_recovered');
   assert.equal(f.calls.filter(c => c[0] === 'message' && !c[1].privateMessage).length, 0);
-  assert.equal(f.conversation.custom_attributes.email_support_processed_id, 77);
+  assert.equal(f.conversation.custom_attributes.email_support_last_replied_message_id, 77);
 });
 
 for (const sender of ['mailer-daemon@example.com', 'postmaster@example.com', 'noreply@example.com']) {
@@ -157,6 +170,32 @@ test('a human answering while the model runs cancels the automatic reply', async
   };
   assert.equal((await f.processor.process(f.payload)).reason, 'conversation_changed');
   assert.equal(f.calls.length, 0);
+});
+
+test('answers a follow-up after an earlier automated receipt from the same conversation', async () => {
+  const f = fixture();
+  f.messages.push({
+    id: 78,
+    message_type: 1,
+    private: false,
+    content: 'Receipt for the previous customer email',
+    content_attributes: { email_support: { incoming_message_id: 70, kind: 'acknowledgement' } }
+  });
+  const followUp = {
+    ...f.incoming,
+    id: 79,
+    content: 'Gracias, ya envie los datos. Cual es el siguiente paso?'
+  };
+  f.messages.push(followUp);
+  f.payload.id = 79;
+
+  const result = await f.processor.process(f.payload);
+
+  assert.equal(result.status, 'email_knowledge_replied');
+  assert.equal(
+    f.calls.filter(call => call[0] === 'message' && !call[1].privateMessage).length,
+    1
+  );
 });
 
 test('email status events stay out of automatic resolution training', () => {

@@ -107,6 +107,21 @@
         "UNANSWERED_EMPTY": "No unanswered questions have been recorded.",
         "UNANSWERED_FAILED": "Could not load unanswered questions.",
         "UNANSWERED_COUNT": "{count} times"
+      },
+      "BULK_SELECTION": {
+        "TOOLBAR_ARIA": "Selected ticket actions",
+        "SELECTED": "{count} selected",
+        "SELECT_ALL": "Select all visible tickets",
+        "SELECT_TICKET": "Select ticket #{ticketId}",
+        "CLEAR": "Clear selection",
+        "CLOSE": "Close selected",
+        "ESCALATE": "Escalate selected",
+        "CLOSE_SUCCESS": "{count} tickets closed.",
+        "ESCALATE_SUCCESS": "{count} tickets escalated.",
+        "CLOSE_SKIPPED": "{count} tickets were not closed because required information is missing.",
+        "CLOSE_FAILED": "The selected tickets could not be closed.",
+        "ESCALATE_FAILED": "The selected tickets could not be escalated.",
+        "PARTIAL": "{succeeded} tickets updated, {failed} failed and {skipped} skipped because required information is missing."
       }
     },
     "FILTER_ALL": "All",

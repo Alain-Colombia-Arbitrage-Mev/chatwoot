@@ -81,6 +81,21 @@
         "NOT_RESOLUTIVE": "No resolutiva",
         "ENDED": "Terminó",
         "NOT_ENDED": "No terminó"
+      },
+      "BULK_SELECTION": {
+        "TOOLBAR_ARIA": "Acciones para los tickets seleccionados",
+        "SELECTED": "{count} seleccionados",
+        "SELECT_ALL": "Seleccionar todos los tickets visibles",
+        "SELECT_TICKET": "Seleccionar ticket #{ticketId}",
+        "CLEAR": "Limpiar selección",
+        "CLOSE": "Cerrar seleccionados",
+        "ESCALATE": "Escalar seleccionados",
+        "CLOSE_SUCCESS": "{count} tickets cerrados.",
+        "ESCALATE_SUCCESS": "{count} tickets escalados.",
+        "CLOSE_SKIPPED": "No se cerraron {count} tickets porque falta información obligatoria.",
+        "CLOSE_FAILED": "No se pudieron cerrar los tickets seleccionados.",
+        "ESCALATE_FAILED": "No se pudieron escalar los tickets seleccionados.",
+        "PARTIAL": "Se actualizaron {succeeded} tickets, fallaron {failed} y se omitieron {skipped} por falta de información obligatoria."
       }
     },
     "FILTER_ALL": "Todos",

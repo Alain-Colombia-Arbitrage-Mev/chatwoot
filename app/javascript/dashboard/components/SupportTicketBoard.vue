@@ -1,10 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { formatNumber } from '@chatwoot/utils';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextInput from 'dashboard/components-next/input/Input.vue';
@@ -23,6 +24,7 @@ const props = defineProps({
   isLoading: { type: Boolean, default: false },
   isAllMode: { type: Boolean, default: false },
   showEndOfListMessage: { type: Boolean, default: false },
+  selectedTicketIds: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits([
@@ -35,6 +37,9 @@ const emit = defineEmits([
   'changeEscalation',
   'loadMore',
   'refresh',
+  'bulkCloseTickets',
+  'bulkEscalateTickets',
+  'update:selectedTicketIds',
 ]);
 
 const { t } = useI18n();
@@ -463,6 +468,37 @@ const visibleTickets = computed(() => {
   });
 });
 
+const selectedTicketIdSet = computed(() => new Set(props.selectedTicketIds));
+const selectedVisibleTickets = computed(() =>
+  visibleTickets.value.filter(ticket =>
+    selectedTicketIdSet.value.has(ticket.id)
+  )
+);
+const selectedVisibleCount = computed(
+  () => selectedVisibleTickets.value.length
+);
+const allVisibleTicketsSelected = computed(
+  () =>
+    visibleTickets.value.length > 0 &&
+    visibleTickets.value.every(ticket =>
+      selectedTicketIdSet.value.has(ticket.id)
+    )
+);
+const someVisibleTicketsSelected = computed(
+  () => selectedVisibleCount.value > 0 && !allVisibleTicketsSelected.value
+);
+
+watch(visibleTickets, tickets => {
+  const visibleIds = new Set(tickets.map(ticket => ticket.id));
+  const retainedIds = props.selectedTicketIds.filter(id => visibleIds.has(id));
+  if (
+    retainedIds.length !== props.selectedTicketIds.length ||
+    retainedIds.some((id, index) => id !== props.selectedTicketIds[index])
+  ) {
+    emit('update:selectedTicketIds', retainedIds);
+  }
+});
+
 function onAgentChange(ticket, event) {
   const agentId = Number(event.target.value) || null;
   emit('assignAgent', { ticket, agentId });
@@ -489,6 +525,34 @@ function onStatusChange(ticket, event) {
 
 function onEscalationChange(ticket, escalated) {
   emit('changeEscalation', { ticket, escalated });
+}
+
+function updateSelection(ticketIds) {
+  emit('update:selectedTicketIds', [...new Set(ticketIds)]);
+}
+
+function toggleTicketSelection(ticketId, checked) {
+  const nextSelection = new Set(props.selectedTicketIds);
+  if (checked) {
+    nextSelection.add(ticketId);
+  } else {
+    nextSelection.delete(ticketId);
+  }
+  updateSelection([...nextSelection]);
+}
+
+function toggleAllVisibleTickets(checked) {
+  updateSelection(checked ? visibleTickets.value.map(ticket => ticket.id) : []);
+}
+
+function requestBulkClose() {
+  if (!selectedVisibleTickets.value.length) return;
+  emit('bulkCloseTickets', selectedVisibleTickets.value);
+}
+
+function requestBulkEscalation() {
+  if (!selectedVisibleTickets.value.length) return;
+  emit('bulkEscalateTickets', selectedVisibleTickets.value);
 }
 
 async function syncFaqs() {
@@ -742,12 +806,67 @@ async function confirmMaintenance() {
           />
         </template>
       </NextInput>
+
+      <div
+        v-if="selectedVisibleCount"
+        class="flex flex-wrap items-center justify-between gap-2 p-2 mt-3 border rounded-lg border-n-weak bg-n-alpha-1"
+        role="toolbar"
+        :aria-label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.TOOLBAR_ARIA')"
+      >
+        <p class="m-0 text-xs font-medium text-n-slate-12">
+          {{
+            t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.SELECTED', {
+              count: selectedVisibleCount,
+            })
+          }}
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button
+            size="xs"
+            color="teal"
+            variant="faded"
+            icon="i-lucide-circle-check"
+            :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLOSE')"
+            @click="requestBulkClose"
+          />
+          <Button
+            size="xs"
+            color="amber"
+            variant="faded"
+            icon="i-lucide-triangle-alert"
+            :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.ESCALATE')"
+            @click="requestBulkEscalation"
+          />
+          <Button
+            size="xs"
+            color="slate"
+            variant="ghost"
+            icon="i-lucide-x"
+            :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLEAR')"
+            @click="updateSelection([])"
+          />
+        </div>
+      </div>
     </div>
 
     <div class="flex-1 min-h-0 overflow-auto">
-      <table class="min-w-[1060px] w-full border-separate border-spacing-0">
+      <table class="min-w-[1110px] w-full border-separate border-spacing-0">
         <thead class="sticky top-0 z-10 bg-n-surface-1">
           <tr class="text-left border-b border-n-weak">
+            <th class="w-10 px-3 py-2" @click.stop>
+              <label
+                class="inline-flex items-center justify-center cursor-pointer"
+                :aria-label="
+                  t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.SELECT_ALL')
+                "
+              >
+                <Checkbox
+                  :model-value="allVisibleTicketsSelected"
+                  :indeterminate="someVisibleTicketsSelected"
+                  @change="toggleAllVisibleTickets($event.target.checked)"
+                />
+              </label>
+            </th>
             <th
               class="px-3 py-2 text-xxs font-semibold uppercase text-n-slate-11"
             >
@@ -798,13 +917,13 @@ async function confirmMaintenance() {
         </thead>
         <tbody>
           <tr v-if="isLoading && !tickets.length">
-            <td colspan="10" class="px-3 py-6 text-center text-n-slate-11">
+            <td colspan="11" class="px-3 py-6 text-center text-n-slate-11">
               <Spinner class="inline-block text-n-brand" />
             </td>
           </tr>
           <tr v-else-if="!visibleTickets.length">
             <td
-              colspan="10"
+              colspan="11"
               class="px-3 py-6 text-center text-sm text-n-slate-11"
             >
               {{ t('CHAT_LIST.TICKET_BOARD.EMPTY') }}
@@ -817,6 +936,26 @@ async function confirmMaintenance() {
             :class="{ 'bg-n-amber-2': ticketNeedsRouting(ticket) }"
             @click="emit('openTicket', ticket)"
           >
+            <td
+              class="w-10 px-3 py-3 align-top border-b border-n-weak"
+              @click.stop
+            >
+              <label
+                class="inline-flex items-center justify-center mt-1 cursor-pointer"
+                :aria-label="
+                  t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.SELECT_TICKET', {
+                    ticketId: ticket.display_id || ticket.id,
+                  })
+                "
+              >
+                <Checkbox
+                  :model-value="selectedTicketIdSet.has(ticket.id)"
+                  @change="
+                    toggleTicketSelection(ticket.id, $event.target.checked)
+                  "
+                />
+              </label>
+            </td>
             <td class="px-3 py-3 align-top border-b border-n-weak">
               <div class="flex items-start min-w-0 gap-2">
                 <span

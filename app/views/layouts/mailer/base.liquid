@@ -117,18 +117,6 @@
                 </table>
               </td>
             </tr>
-            {% if brand_name != '' %}
-              <tr style="margin: 0;">
-                <td class="footer" style="padding: 20px 8px 0; text-align: center; color: #64748B; font-size: 13px; line-height: 21px;">
-                  This email was sent by
-                  {% if brand_url != nil and brand_url != '' %}
-                    <a href="{{ brand_url }}" style="color: #84B80F; font-weight: 600; text-decoration: none;">{{ brand_name }}</a>.
-                  {% else %}
-                    <span style="color: #0F172A; font-weight: 600;">{{ brand_name }}</span>.
-                  {% endif %}
-                </td>
-              </tr>
-            {% endif %}
             {% if notification_settings_url != nil and notification_settings_url != '' %}
               <tr style="margin: 0;">
                 <td class="footer" style="padding: 8px 8px 0; text-align: center; color: #64748B; font-size: 13px; line-height: 21px;">

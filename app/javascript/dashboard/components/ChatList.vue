@@ -78,6 +78,7 @@ const { buildConversationPath, buildConversationListPath } =
   useConversationRoutePath();
 
 const resolveAttributesModalRef = ref(null);
+const selectedTicketIds = ref([]);
 
 const activeAssigneeTab = ref(wootConstants.ASSIGNEE_TYPE.ME);
 const activeStatus = ref(wootConstants.STATUS_TYPE.OPEN);
@@ -1045,6 +1046,117 @@ function onTicketChangeStatus({ ticket, status }) {
   handleResolveConversation(ticket.id, status, null);
 }
 
+function ticketHasMissingResolutionAttributes(ticket) {
+  return checkMissingAttributes(ticket.custom_attributes || {}).hasMissing;
+}
+
+async function closeTicketForBulkAction(ticket) {
+  if (ticketHasMissingResolutionAttributes(ticket)) {
+    return { status: 'skipped' };
+  }
+  await ConversationApi.toggleStatus({
+    conversationId: ticket.id,
+    status: wootConstants.STATUS_TYPE.RESOLVED,
+    snoozedUntil: null,
+  });
+  return { status: 'fulfilled' };
+}
+
+async function escalateTicketForBulkAction(ticket) {
+  await ConversationApi.updateCustomAttributes({
+    conversationId: ticket.id,
+    customAttributes: escalationAttributes(true),
+    merge: true,
+  });
+
+  if (ticket.status !== wootConstants.STATUS_TYPE.OPEN) {
+    await ConversationApi.toggleStatus({
+      conversationId: ticket.id,
+      status: wootConstants.STATUS_TYPE.OPEN,
+      snoozedUntil: null,
+    });
+  }
+
+  if (ticket.priority !== 'urgent') {
+    await ConversationApi.togglePriority({
+      conversationId: ticket.id,
+      priority: 'urgent',
+    });
+  }
+  return { status: 'fulfilled' };
+}
+
+async function onTicketBulkClose(tickets) {
+  const results = await Promise.all(
+    tickets.map(ticket =>
+      closeTicketForBulkAction(ticket).catch(() => ({ status: 'rejected' }))
+    )
+  );
+  const succeeded = results.filter(
+    result => result.status === 'fulfilled'
+  ).length;
+  const skipped = results.filter(result => result.status === 'skipped').length;
+  const failed = results.filter(result => result.status === 'rejected').length;
+  selectedTicketIds.value = [];
+
+  if (succeeded > 0) await resetAndFetchData();
+
+  if (succeeded === tickets.length) {
+    useAlert(
+      t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLOSE_SUCCESS', {
+        count: succeeded,
+      })
+    );
+  } else if (succeeded > 0) {
+    useAlert(
+      t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.PARTIAL', {
+        succeeded,
+        failed,
+        skipped,
+      })
+    );
+  } else if (skipped > 0) {
+    useAlert(
+      t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLOSE_SKIPPED', {
+        count: skipped,
+      })
+    );
+  } else {
+    useAlert(t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLOSE_FAILED'));
+  }
+}
+
+async function onTicketBulkEscalation(tickets) {
+  const results = await Promise.allSettled(
+    tickets.map(ticket => escalateTicketForBulkAction(ticket))
+  );
+  const succeeded = results.filter(
+    result => result.status === 'fulfilled'
+  ).length;
+  const failed = results.length - succeeded;
+  selectedTicketIds.value = [];
+
+  if (succeeded > 0) await resetAndFetchData();
+
+  if (failed === 0) {
+    useAlert(
+      t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.ESCALATE_SUCCESS', {
+        count: succeeded,
+      })
+    );
+  } else if (succeeded > 0) {
+    useAlert(
+      t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.PARTIAL', {
+        succeeded,
+        failed,
+        skipped: 0,
+      })
+    );
+  } else {
+    useAlert(t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.ESCALATE_FAILED'));
+  }
+}
+
 function allSelectedConversationsStatus(status) {
   if (!selectedConversations.value.length) return false;
   return selectedConversations.value.every(item => {
@@ -1156,6 +1268,9 @@ watch(chatLists, () => {
 
 // Filters can be applied from outside the list, so clear the selection here.
 watch(appliedFilters, () => resetBulkActions());
+watch(showTicketBoard, isVisible => {
+  if (!isVisible) selectedTicketIds.value = [];
+});
 </script>
 
 <template>
@@ -1234,6 +1349,7 @@ watch(appliedFilters, () => resetBulkActions());
     />
     <SupportTicketBoard
       v-if="showTicketBoard"
+      v-model:selected-ticket-ids="selectedTicketIds"
       :tickets="conversationList"
       :agents="agentList"
       :teams="teamsList"
@@ -1248,6 +1364,8 @@ watch(appliedFilters, () => resetBulkActions());
       @change-priority="onTicketChangePriority"
       @change-status="onTicketChangeStatus"
       @change-escalation="onTicketChangeEscalation"
+      @bulk-close-tickets="onTicketBulkClose"
+      @bulk-escalate-tickets="onTicketBulkEscalation"
       @load-more="loadMoreConversations"
       @refresh="resetAndFetchData"
     />
