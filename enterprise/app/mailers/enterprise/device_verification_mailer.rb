@@ -26,7 +26,7 @@ class Enterprise::DeviceVerificationMailer < ApplicationMailer
   private
 
   def brand_name
-    GlobalConfig.get_value('BRAND_NAME').presence || 'Chatwoot'
+    GlobalConfig.get_value('BRAND_NAME').presence || 'Dracma'
   end
 
   # ApplicationMailer swallows SMTP failures with a log line, which records a

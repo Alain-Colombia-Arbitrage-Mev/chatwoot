@@ -96,7 +96,7 @@ class RequestDeviceInfo
 
     @mobile = true
     attrs.merge(
-      browser_name: 'Chatwoot Mobile',
+      browser_name: 'Dracma Mobile',
       browser_version: nil,
       platform_name: hit[:platform],
       platform_version: nil,

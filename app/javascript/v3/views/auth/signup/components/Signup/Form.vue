@@ -60,14 +60,14 @@ const v$ = useVuelidate(rules, { credentials });
 
 const globalConfig = computed(() => store.getters['globalConfig/get']);
 
-const termsLink = computed(() =>
-  t('REGISTER.TERMS_ACCEPT')
-    .replace('https://www.chatwoot.com/terms', globalConfig.value.termsURL)
-    .replace(
-      'https://www.chatwoot.com/privacy-policy',
-      globalConfig.value.privacyURL
-    )
-);
+const termsLink = computed(() => {
+  const configuredTerms = globalConfig.value.termsURL;
+  const configuredPrivacy = globalConfig.value.privacyURL;
+
+  return t('REGISTER.TERMS_ACCEPT')
+    .replace(/https:\/\/\S+?\/terms[^"']*/g, configuredTerms)
+    .replace(/https:\/\/\S+?\/privacy(?:-policy)?[^"']*/g, configuredPrivacy);
+});
 
 const sanitizedTermsLink = computed(() => DOMPurify.sanitize(termsLink.value));
 

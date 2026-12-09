@@ -85,7 +85,8 @@ const handleDismiss = slug => {
 const handleReadMore = () => {
   const currentPost = unDismissedPosts.value[currentIndex.value];
   if (currentPost?.slug) {
-    window.open(`https://www.chatwoot.com/blog/${currentPost.slug}`, '_blank');
+    // Release posts remain internal backend data; do not send operators to the upstream blog.
+    window.open('https://dracma.club', '_blank');
   }
 };
 

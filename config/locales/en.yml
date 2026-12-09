@@ -497,16 +497,16 @@ en:
       description: 'Dashboard Apps allow you to create and embed applications that display user information, orders, or payment history, providing more context to your customer support agents.'
     dyte:
       name: 'Cloudflare RealtimeKit'
-      short_description: 'Start video/voice calls with customers directly from Chatwoot.'
-      description: 'Cloudflare RealtimeKit lets your agents start video/voice calls with your customers directly from Chatwoot.'
+      short_description: 'Start video/voice calls with customers directly from Dracma.'
+      description: 'Cloudflare RealtimeKit lets your agents start video/voice calls with your customers directly from Dracma.'
       meeting_name: '%{agent_name} has started a meeting'
     slack:
       name: 'Slack'
       short_description: 'Receive notifications and respond to conversations directly in Slack.'
-      description: "Integrate Chatwoot with Slack to keep your team in sync. This integration allows you to receive notifications for new conversations and respond to them directly within Slack's interface."
+      description: "Integrate Dracma with Slack to keep your team in sync. This integration allows you to receive notifications for new conversations and respond to them directly within Slack's interface."
     webhooks:
       name: 'Webhooks'
-      description: 'Webhook events provide real-time updates about activities in your Chatwoot account. You can subscribe to your preferred events, and Chatwoot will send you HTTP callbacks with the updates.'
+      description: 'Webhook events provide real-time updates about activities in your Dracma account. You can subscribe to your preferred events, and Dracma will send you HTTP callbacks with the updates.'
     dialogflow:
       name: 'Dialogflow'
       short_description: 'Build chatbots to handle initial queries before transferring to agents.'
@@ -626,7 +626,7 @@ en:
         too_many: 'cannot contain more than %{limit} entries'
         duplicate: 'cannot repeat the same header name'
         invalid_name: '%{name} is not a valid header name'
-        reserved: '%{name} is managed by Chatwoot and cannot be set'
+        reserved: '%{name} is managed by Dracma and cannot be set'
         invalid_value: 'value for %{name} must be fixed text up to 1 KiB, without placeholders or control characters'
       param_schema:
         invalid: 'must list parameters with known fields and plain values'
@@ -802,7 +802,7 @@ en:
       default_locale: 'The default locale cannot be removed'
   installation:
     onboarding:
-      heading: 'Howdy, Welcome to Chatwoot 👋'
+      heading: 'Howdy, Welcome to Dracma 👋'
       name: 'Name'
       name_placeholder: 'Enter your full name. eg: Bruce Wayne'
       company: 'Company Name'
@@ -1139,7 +1139,7 @@ en:
       pages:
         general: 'General'
         internal: 'Internal'
-        internal_description: 'Keys and switches used by Chatwoot Cloud'
+        internal_description: 'Keys and switches used by the hosted Dracma service'
       configure: 'Configure'
       enterprise_badge: 'EE'
       included: 'Included'
@@ -1149,13 +1149,13 @@ en:
       description: 'Update your instance settings, access billing portal'
       configure_title: 'Configure Settings - %{config}'
       alert: 'Alert!'
-      unauthorized_changes: 'Unauthorized premium changes detected in Chatwoot. To keep using them, please upgrade your plan.'
+      unauthorized_changes: 'Unauthorized premium changes detected in Dracma. To keep using them, please upgrade your plan.'
       contact_for_help: 'Contact for help:'
       agents_over_limit: 'You have %{count} agents. Please add more licenses to add more users.'
       current_plan: 'Current plan'
       refresh: 'Refresh'
       refresh_succeeded: 'Instance status refreshed'
-      refresh_failed: 'Could not reach Chatwoot Hub. Try again later.'
+      refresh_failed: 'Could not reach the Dracma update service. Try again later.'
       manage: 'Manage'
       installation_identifier: 'Installation Identifier'
       need_help: 'Need help?'

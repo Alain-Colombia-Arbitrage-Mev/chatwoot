@@ -129,18 +129,18 @@ export const twilioTemplates = [
     template_type: 'quick_reply',
   },
   {
-    body: 'What type of Chatwoot installation are you using? Select "Chatwoot Cloud" if you are using app.chatwoot.com, otherwise select "Self-hosted Chatwoot".',
+    body: 'What type of Dracma installation are you using? Select "Dracma Cloud" if you are using the hosted Dracma service, otherwise select "Self-hosted Dracma".',
     types: {
       'twilio/quick-reply': {
-        body: 'What type of Chatwoot installation are you using? Select "Chatwoot Cloud" if you are using app.chatwoot.com, otherwise select "Self-hosted Chatwoot".',
+        body: 'What type of Dracma installation are you using? Select "Dracma Cloud" if you are using the hosted Dracma service, otherwise select "Self-hosted Dracma".',
         actions: [
           {
-            id: 'Chatwoot Cloud_payload',
-            title: 'Chatwoot Cloud',
+            id: 'Dracma Cloud_payload',
+            title: 'Dracma Cloud',
           },
           {
-            id: 'Self-hosted Chatwoot_payload',
-            title: 'Self-hosted Chatwoot',
+            id: 'Self-hosted Dracma_payload',
+            title: 'Self-hosted Dracma',
           },
         ],
       },

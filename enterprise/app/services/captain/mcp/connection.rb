@@ -68,7 +68,7 @@ class Captain::Mcp::Connection
     RubyLLM.context do |config|
       config.faraday_adapter = Captain::Mcp::SafeFaradayAdapter
       config.mcp_credential_store = Captain::Mcp::CredentialStore.new(@server)
-      config.mcp_client_name = GlobalConfigService.load('INSTALLATION_NAME', 'Chatwoot')
+      config.mcp_client_name = GlobalConfigService.load('INSTALLATION_NAME', 'Dracma')
     end
   end
 

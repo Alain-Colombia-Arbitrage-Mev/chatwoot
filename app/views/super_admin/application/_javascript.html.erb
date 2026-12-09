@@ -26,25 +26,29 @@ window.chatwootSettings = {
   hideMessageBubble: true,
 };
 
+<% support_website_token = ChatwootHub.support_config[:support_website_token] %>
+<% support_script_url = ChatwootHub.support_config[:support_script_url] %>
+<% support_identifier_hash = ChatwootHub.support_config[:support_identifier_hash] %>
+<% if support_website_token.present? && support_script_url.present? && support_identifier_hash.present? %>
 (function(d,t) {
-  var BASE_URL = '';
   var g=d.createElement(t),s=d.getElementsByTagName(t)[0];
-  g.src= BASE_URL + "/packs/js/sdk.js";
+  g.src= '<%= support_script_url %>/packs/js/sdk.js';
   g.async = true;
   s.parentNode.insertBefore(g,s);
   g.onload=function(){
     window.chatwootSDK.run({
-      websiteToken: '<%= ChatwootHub.support_config[:support_website_token] %>',
-      baseUrl: '<%= ChatwootHub.support_config[:support_script_url] %>'
+      websiteToken: '<%= support_website_token %>',
+      baseUrl: '<%= support_script_url %>'
     })
   }
 })(document,"script");
 
 window.addEventListener('chatwoot:ready', function() {
   window.$chatwoot.setUser('<%= ChatwootHub.installation_identifier %>', {
-    identifier_hash: '<%= ChatwootHub.support_config[:support_identifier_hash] %>',
+    identifier_hash: '<%= support_identifier_hash %>',
     email: '<%= support_user.email %>',
     name: '<%= support_user.name %>'
   });
 })
+<% end %>
 </script>

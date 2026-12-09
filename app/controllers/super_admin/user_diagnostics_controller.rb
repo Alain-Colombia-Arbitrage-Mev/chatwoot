@@ -1,7 +1,7 @@
 class SuperAdmin::UserDiagnosticsController < SuperAdmin::ApplicationController
   TABS = %w[push mobile web].freeze
   # X-Chatwoot-Client-Name value sent by the mobile app.
-  MOBILE_CLIENT_NAME = 'Chatwoot Mobile'.freeze
+  MOBILE_CLIENT_NAME = 'Dracma Mobile'.freeze
 
   def show
     @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first

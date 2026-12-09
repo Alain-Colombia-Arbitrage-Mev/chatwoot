@@ -8,6 +8,21 @@ describe '/app/login', type: :request do
     end
   end
 
+  context 'with Dracma installation branding' do
+    it 'renders Dracma name, logo and theme metadata' do
+      get '/app/login'
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('<title>')
+      expect(response.body).to include('Dracma')
+      expect(response.body).to include('"INSTALLATION_NAME":"Dracma"')
+      expect(response.body).to include('"BRAND_NAME":"Dracma"')
+      expect(response.body).to include('/brand-assets/dracma-logo-dark.webp')
+      expect(response.body).to include('content="#0B1418"')
+      expect(response.body).not_to include('<meta name="description" content="Chatwoot')
+    end
+  end
+
   context 'with DEFAULT_LOCALE' do
     it 'renders the dashboard' do
       with_modified_env DEFAULT_LOCALE: 'pt_BR' do

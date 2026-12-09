@@ -16,6 +16,18 @@ describe ConfigLoader do
         expect(InstallationConfig.find_by(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS')).to be_truthy
       end
 
+      it 'creates Dracma branding defaults for a new installation' do
+        trigger
+
+        expect(InstallationConfig.find_by!(name: 'INSTALLATION_NAME').value).to eq('Dracma')
+        expect(InstallationConfig.find_by!(name: 'BRAND_NAME').value).to eq('Dracma')
+        expect(InstallationConfig.find_by!(name: 'LOGO').value).to eq('/brand-assets/dracma-logo-dark.webp')
+        expect(InstallationConfig.find_by!(name: 'LOGO_DARK').value).to eq('/brand-assets/dracma-logo-light.webp')
+        expect(InstallationConfig.find_by!(name: 'BRAND_URL').value).to eq('https://dracma.club')
+        expect(InstallationConfig.find_by!(name: 'TERMS_URL').value).to eq('https://dracma.club/terms')
+        expect(InstallationConfig.find_by!(name: 'PRIVACY_URL').value).to eq('https://dracma.club/privacy')
+      end
+
       it 'creates a locked Shopify plan catalog' do
         trigger
 

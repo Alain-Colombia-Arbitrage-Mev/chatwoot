@@ -7,7 +7,7 @@ vi.mock('vuex', () => ({
   useStore: () => ({
     getters: {
       'globalConfig/get': {
-        installationName: 'Chatwoot',
+        installationName: 'Dracma',
         logo: '/logo.svg',
         logoDark: '/logo-dark.svg',
       },
@@ -27,9 +27,9 @@ const mountComponent = props =>
       mocks: {
         $t: key => {
           const translations = {
-            'REGISTER.SHOPIFY.TITLE': 'Set up Chatwoot for your Shopify store',
+            'REGISTER.SHOPIFY.TITLE': 'Set up Dracma for your Shopify store',
             'REGISTER.SHOPIFY.DESCRIPTION':
-              'Create your Chatwoot account to continue.',
+              'Create your Dracma account to continue.',
           };
           return translations[key] || key;
         },
