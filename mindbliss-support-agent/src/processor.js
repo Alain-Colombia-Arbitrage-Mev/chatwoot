@@ -152,7 +152,7 @@ export class WebhookProcessor {
     });
 
     const shouldPublicReply =
-      !pilot && this.config.chatwoot.publicReplies && supportResult.escalate !== true;
+      this.config.chatwoot.publicReplies && supportResult.escalate !== true;
     if (shouldPublicReply) {
       await this.chatwoot.createMessage(accountId, conversationId, {
         content: cleanText(supportResult.answer),

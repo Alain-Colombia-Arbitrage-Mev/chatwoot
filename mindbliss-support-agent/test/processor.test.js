@@ -262,16 +262,15 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
   };
   assert.deepEqual(await processor.process({ ...payload, account: { id: 4 } }), { status: 'ignored', reason: 'outside_pilot_inbox' });
   assert.deepEqual(await processor.process({ ...payload, inbox: { id: 11 } }), { status: 'ignored', reason: 'outside_pilot_inbox' });
-  assert.equal((await processor.process(payload)).status, 'private_note_created');
+  assert.equal((await processor.process(payload)).status, 'public_reply_created');
   assert.equal(replies.length, 1);
-  assert.equal(replies[0].privateMessage, true);
+  assert.equal(replies[0].privateMessage, false);
   assert.equal(handoffs.length, 0);
   assert.deepEqual(lookups, []);
   assert.deepEqual(assignments, []);
   assert.equal(selections[0].question, payload.content);
   assert.equal(selections[0].candidates.length, 1);
   assert.match(selections[0].history[0].payload.summary, /Historial privado/);
-  assert.match(replies[0].content, /^\*\*Dracma\*\*/);
   assert.match(replies[0].content, /Atendemos de lunes a viernes/);
   assert.match(replies[0].content, /https:\/\/tutoriales\.example\.com\/horario\.mp4/);
   assert.doesNotMatch(replies[0].content, /Pregunta: ¿Cuál es el horario/);
@@ -299,7 +298,7 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
   processor.supportBrain.selectChatKnowledge = async (_question, candidates) => candidates.find(hit => hit.payload.kb_title?.includes('cuesta'));
   const card = await processor.process({ ...payload, id: 52, content: '¿Cuánto cuesta la tarjeta virtual?' });
   assert.equal(card.triage.category, 'sales');
-  assert.equal(replies[4].privateMessage, true);
+  assert.equal(replies[4].privateMessage, false);
   assert.match(replies[4].content, /10 USD.*ayuda\.dracma\.club.*¿Qué te importa más/);
 
   const wallet = await processor.process({ ...payload, id: 53, content: '¿Qué es la wallet?' });
