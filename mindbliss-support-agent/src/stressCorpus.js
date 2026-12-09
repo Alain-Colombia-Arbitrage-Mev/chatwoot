@@ -1,5 +1,5 @@
-import { cardKnowledge, salesFollowup } from './productKnowledge.js';
-import { classifySupportText, redactPromptSensitiveText } from './triage.js';
+import { cardKnowledge, isCardShippingQuestion, salesFollowup } from './productKnowledge.js';
+import { classifySupportText, normalizeCustomerCopy, redactPromptSensitiveText } from './triage.js';
 
 const ESCALATION = 'No hay una respuesta aprobada para este caso; revisar manualmente.';
 
@@ -52,7 +52,9 @@ export async function runStressCorpus({
         let escalate = true;
         let sources = [];
         const sensitiveCategory = ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category);
-        if (triage.priority !== 'urgent' && !sensitiveCategory) {
+        if (isCardShippingQuestion(question)) {
+          answer = 'La consulta sobre el tiempo de envío o entrega de la tarjeta requiere atención de una persona del equipo de soporte.';
+        } else if (triage.priority !== 'urgent' && !sensitiveCategory) {
           const hits = await memory.approvedKnowledge(payload).catch(() => []);
           const candidates = hits.filter(hit =>
             ['es', 'en'].includes(hit.payload?.kb_language) &&
@@ -69,7 +71,7 @@ export async function runStressCorpus({
             : null;
           if (selected && shortlist.includes(selected) && selected.payload.kb_answer) {
             const source = `${selected.payload.kb_answer}${selected.payload.kb_language ? `\n\n${salesFollowup(selected.payload.kb_language)}` : ''}`;
-            answer = source.slice(0, 3000);
+            answer = normalizeCustomerCopy(source).slice(0, 3000);
             escalate = false;
             sources = selected.payload.kb_title
               ? [{ title: selected.payload.kb_title }]

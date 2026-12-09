@@ -18,7 +18,7 @@ test('runs a punctuation-free corpus and records every processed question', asyn
   };
 
   const summary = await runStressCorpus({
-    questions: ['horario de atencion', 'necesito ayuda con mi tarjeta'],
+    questions: ['horario de atencion', 'cuanto demora el envio de la tarjeta'],
     accountId: 3,
     inboxId: 3,
     conversationId: 990000000,
@@ -32,7 +32,8 @@ test('runs a punctuation-free corpus and records every processed question', asyn
 
   assert.equal(summary.processed, 2);
   assert.equal(summary.answeredFromApprovedKnowledge, 1);
+  assert.equal(summary.results[1].escalate, true);
   assert.equal(summary.escalated, 1);
   assert.equal(summary.memoryStored, 2);
-  assert.deepEqual(stored.sort(), ['horario de atencion', 'necesito ayuda con mi tarjeta']);
+  assert.deepEqual(stored.sort(), ['cuanto demora el envio de la tarjeta', 'horario de atencion']);
 });
