@@ -41,10 +41,13 @@ test('chat selector sends Nemotron the scoped history and only returns the selec
   const respond = content => async () => ({ choices: [{ message: { content } }] });
   brain.fetchJson = respond('{"source_id":"K2","language":"en"}');
   assert.equal(await brain.selectChatKnowledge('Are you open on Saturday?', [faq, englishFaq], []), englishFaq);
+  assert.equal(brain.lastSelectionFailure, '');
   brain.fetchJson = respond('{"source_id":"K1","language":"en"}');
   assert.equal(await brain.selectChatKnowledge('Are you open on Saturday?', [faq], []), null);
+  assert.equal(brain.lastSelectionFailure, 'knowledge_language_mismatch');
   brain.fetchJson = respond('{"source_id":"K1"}');
   assert.equal(await brain.selectChatKnowledge('Saturday?', [faq], []), null);
+  assert.equal(brain.lastSelectionFailure, 'knowledge_language_mismatch');
 });
 
 test('calls legacy Mindbliss support brain with service token', async () => {

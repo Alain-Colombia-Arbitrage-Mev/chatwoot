@@ -51,7 +51,6 @@ const SUPPORT_GROUPS = {
     'bloqueado',
     'blacklist',
     'usuario',
-    'email',
   ],
   withdrawals: [
     'retiro',
@@ -141,6 +140,8 @@ const INFORMATIONAL_GROUPS = {
     'activate',
     'activation',
     'issue',
+    'email address',
+    'email',
     'benefit',
     'benefits',
     'wallet',

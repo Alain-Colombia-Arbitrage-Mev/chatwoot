@@ -228,6 +228,106 @@ test('stores resolved conversations in memory without asking support brain', asy
 });
 
 
+test('reports why approved Qdrant knowledge could not be used', async () => {
+  const notes = [];
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: false },
+    tickets: { enabled: true, autoCreate: false, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false },
+    knowledge: { chatMinRelevance: 0.7 }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => notes.push(message),
+      updateConversationCustomAttributes: async () => {}
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => {
+        throw new Error('selector timeout');
+      },
+      ask: async () => assert.fail('must not write a free-form reply')
+    },
+    memory: {
+      related: async () => [],
+      approvedKnowledge: async payload => {
+        if (payload.id === 905) throw new Error('qdrant_read_failed');
+        return [];
+      },
+      store: async () => true
+    }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    account: { id: 3 },
+    inbox: { id: 10 },
+    conversation: { id: 80 },
+    sender: { id: 9 },
+    id: 905,
+    content: 'Necesito ayuda con un problema interno que no aparece en la documentación'
+  });
+
+  assert.equal(result.status, 'private_note_created');
+  assert.equal(result.triage.category, 'general');
+  assert.equal(result.diagnostics.reason, 'qdrant_read_failed');
+  assert.equal(result.diagnostics.memory_read.reason, 'qdrant_read_failed');
+  assert.match(notes.at(-1).content, /No hay una respuesta aprobada para este caso/);
+  assert.equal(notes.at(-1).content.includes('selector timeout'), false);
+});
+
+test('reports a Qdrant read failure without exposing infrastructure details to the customer note', async () => {
+  const notes = [];
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: false },
+    tickets: { enabled: true, autoCreate: false, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false },
+    knowledge: { chatMinRelevance: 0.7 }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => notes.push(message),
+      updateConversationCustomAttributes: async () => {}
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => null,
+      ask: async () => assert.fail('must not write a free-form reply')
+    },
+    memory: {
+      related: async () => [],
+      approvedKnowledge: async payload => {
+        if (payload.id === 906) throw new Error('qdrant_read_failed');
+        return [];
+      },
+      store: async () => true
+    }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    account: { id: 3 },
+    inbox: { id: 10 },
+    conversation: { id: 81 },
+    sender: { id: 9 },
+    id: 906,
+    content: '¿Cómo contacto al equipo por un tema interno que no aparece en la ayuda?'
+  });
+
+  assert.equal(result.status, 'private_note_created');
+  assert.equal(result.diagnostics.reason, 'qdrant_read_failed');
+  assert.deepEqual(result.diagnostics.memory_read, { reason: 'qdrant_read_failed', error: 'qdrant_read_failed' });
+  assert.equal(notes.at(-1).content.includes('qdrant_read_failed'), false);
+});
+
 test('pilot rejects other inboxes and includes only relevant approved knowledge in the draft', async () => {
   const selections = [];
   const replies = [];
@@ -458,6 +558,59 @@ test('answers English pending KYC guidance publicly without memory or model sele
   assert.equal(result.triage.category, 'general');
   assert.match(replies.at(-1).content, /48 hours/);
   assert.match(replies.at(-1).content, /soporte@dracma\.club/);
+});
+
+test('sends support contacts from approved memory without redacting customer-facing answers', async () => {
+  const replies = [];
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, autoCreate: false, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false },
+    knowledge: { chatMinRelevance: 0.7 }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => replies.push(message),
+      updateConversationCustomAttributes: async () => {}
+    },
+    supportBrain: {
+      selectChatKnowledge: async (_question, candidates) => candidates[0],
+      ask: async () => assert.fail('must not write a free-form reply')
+    },
+    memory: {
+      related: async () => [],
+      approvedKnowledge: async () => [{
+        payload: {
+          source: 'dracma_public_faq',
+          kb_language: 'es',
+          kb_title: 'Contacto y soporte',
+          kb_answer: 'Puedes escribir a **soporte@dracma.club** o abrir un ticket.',
+          content: 'Puedes escribir a [correo-redactado] o abrir un ticket.'
+        },
+        rerank_score: 0.97
+      }],
+      store: async () => true
+    }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    account: { id: 3 },
+    inbox: { id: 10 },
+    conversation: { id: 79 },
+    sender: { id: 9, email: 'customer@example.com' },
+    id: 904,
+    content: 'No encuentro el correo ni la ayuda para contactar soporte'
+  });
+
+  assert.equal(result.status, 'public_reply_created');
+  assert.match(replies.at(-1).content, /soporte@dracma\.club/);
+  assert.doesNotMatch(replies.at(-1).content, /correo-redactado/);
 });
 
 test('direct public FAQ replies are sent before background enrichment completes', async () => {

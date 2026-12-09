@@ -26,6 +26,8 @@ export class SupportBrain {
     this.config = config || {};
     this.provider = this.config.provider || 'mindbliss';
     this.fetchJson = deps.fetchJson || defaultFetchJson;
+    this.lastSelectionFailure = '';
+    this.lastSelection = null;
   }
 
   async ask(message, userEmail) {
@@ -49,6 +51,8 @@ export class SupportBrain {
   }
 
   async selectKnowledge(context, memories, { chat = false } = {}) {
+    this.lastSelectionFailure = '';
+    this.lastSelection = null;
     if (this.provider !== 'openrouter' || memories.length === 0) return null;
     const cfg = this.config.openRouter;
     const response = await this.fetchJson(cfg.chatUrl, {
@@ -88,10 +92,20 @@ export class SupportBrain {
     const result = parseJsonEnvelope(contentFromOpenRouter(response));
     const index = /^K([1-9]\d*)$/.exec(result?.source_id || '');
     const selected = index ? memories[Number(index[1]) - 1] : null;
+    this.lastSelection = {
+      index: index ? Number(index[1]) : null,
+      sourceId: index ? `K${index[1]}` : null,
+      language: selected ? result?.language || null : null,
+      reason: selected ? 'selected' : 'source_not_found'
+    };
+    if (!selected) this.lastSelectionFailure = 'knowledge_source_not_selected';
     if (!chat) return selected || null;
-    return selected && ['es', 'en'].includes(result.language) && selected.payload.kb_language === result.language
-      ? selected
-      : null;
+    const languageMatches = selected && ['es', 'en'].includes(result.language) && selected.payload.kb_language === result.language;
+    if (selected && !languageMatches) {
+      this.lastSelectionFailure = 'knowledge_language_mismatch';
+      this.lastSelection.reason = 'language_mismatch';
+    }
+    return languageMatches ? selected : null;
   }
 
   async askMindbliss(message, userEmail) {

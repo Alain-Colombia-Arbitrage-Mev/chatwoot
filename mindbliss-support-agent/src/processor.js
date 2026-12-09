@@ -104,6 +104,11 @@ export class WebhookProcessor {
   async process(payload, deliveryId = '') {
     const started = startedAt();
     const timings = {};
+    if (this.supportBrain) {
+      this.supportBrain.lastSelection = null;
+      this.supportBrain.lastSelectionFailure = '';
+    }
+    if (this.memory) this.memory.lastReadFailure = null;
     const { pilotAccountId, pilotInboxIds = [] } = this.config.chatwoot;
     const pilot = pilotInboxIds.length > 0;
     if (isEmailWebhook(payload)) return this.emailSupport.process(payload);
@@ -188,11 +193,34 @@ export class WebhookProcessor {
         supportResult = await this.groundedChatReply(payload, triage, []);
       } else if (!supportResult) {
         const memoryStart = startedAt();
-        const [memories, approved] = await Promise.all([
-          this.memory.related(payload).catch(() => []),
-          this.memory.approvedKnowledge(payload).catch(() => []),
+        const [memoriesResult, approvedResult] = await Promise.allSettled([
+          this.memory.related(payload),
+          this.memory.approvedKnowledge(payload),
         ]);
-        relatedMemories = memories;
+        relatedMemories = memoriesResult.status === 'fulfilled' ? memoriesResult.value : [];
+        const approved = approvedResult.status === 'fulfilled' ? approvedResult.value : [];
+        if (memoriesResult.status === 'rejected') {
+          console.warn(JSON.stringify({
+            level: 'warn',
+            msg: 'support_chat_memory_read_failed',
+            conversationId,
+            messageId: payload.id,
+            error: memoriesResult.reason?.message || 'unknown_error',
+          }));
+        }
+        if (approvedResult.status === 'rejected') {
+          this.memory.lastReadFailure = {
+            reason: 'qdrant_read_failed',
+            error: approvedResult.reason?.message || 'unknown_error',
+          };
+          console.warn(JSON.stringify({
+            level: 'warn',
+            msg: 'support_memory_read_failed',
+            conversationId,
+            messageId: payload.id,
+            ...this.memory.lastReadFailure,
+          }));
+        }
         timings.memory_lookup_ms = elapsedSince(memoryStart);
         supportResult = this.directShortlistReply(payload, triage, approved, relatedMemories)
           || await this.groundedChatReply(payload, triage, relatedMemories, approved);
@@ -336,6 +364,7 @@ export class WebhookProcessor {
       routing,
       memoryStored,
       timing: timings,
+      ...(supportResult.diagnostics ? { diagnostics: supportResult.diagnostics } : {}),
       ...(ticketId ? { ticketId } : {}),
       ...(crmTicket ? { crmTicket } : {}),
       ...(crmTicketError ? { crmTicketError } : {}),
@@ -538,7 +567,7 @@ export class WebhookProcessor {
 
   replyFromKnowledge(selected, payload, triage) {
     const { kb_answer, kb_video_key, kb_title, kb_language } = selected.payload;
-    const answer = normalizeCustomerCopy(redactPromptSensitiveText(kb_answer)).slice(0, 3000);
+    const answer = normalizeCustomerCopy(kb_answer).slice(0, 3000);
     if (!answer) return null;
 
     const videoUrl = tutorialUrl(this.config.knowledge.tutorialOrigin, kb_video_key);
@@ -558,21 +587,52 @@ export class WebhookProcessor {
   }
 
   async groundedChatReply(payload, triage, history, approvedHits = null) {
-    const escalation = { answer: 'No hay una respuesta aprobada para este caso; revisar manualmente.', escalate: true, sources: [], kind: 'unanswered' };
-    if (triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category)) return escalation;
+    if (triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category)) return this.escalation('sensitive_category');
 
-    const hits = approvedHits || await this.memory.approvedKnowledge(payload).catch(() => []);
+    let hits = approvedHits;
+    if (!hits) {
+      try {
+        hits = await this.memory.approvedKnowledge(payload);
+      } catch (error) {
+        const memoryReadFailure = { reason: 'qdrant_read_failed', error: error.message };
+        this.memory.lastReadFailure = memoryReadFailure;
+        console.warn(JSON.stringify({ level: 'warn', msg: 'support_memory_read_failed', conversationId: payload?.conversation?.id, messageId: payload?.id, ...memoryReadFailure }));
+        hits = [];
+      }
+    }
     const candidates = hits.filter(hit =>
       ['es', 'en'].includes(hit.payload?.kb_language) && hit.payload.kb_answer &&
       Number.isFinite(hit.rerank_score) && hit.rerank_score >= this.config.knowledge.chatMinRelevance
     ).filter(hit => triage.category !== 'sales' || hit.payload.kb_tags?.includes('ventas'));
     if (triage.category === 'sales') candidates.push(...cardKnowledge(payload.content), ...publicFaqKnowledge(payload.content));
     const shortlist = candidates.slice(0, 5);
-    if (!shortlist.length) return escalation;
+    if (!shortlist.length) return this.escalation('approved_knowledge_not_found');
 
-    const selected = await this.supportBrain.selectChatKnowledge(payload.content, shortlist, history).catch(() => null);
-    if (!shortlist.includes(selected)) return escalation;
-    return this.replyFromKnowledge(selected, payload, triage) || escalation;
+    const selected = await this.supportBrain.selectChatKnowledge(payload.content, shortlist, history).catch(error => {
+      console.warn(JSON.stringify({ level: 'warn', msg: 'support_memory_selection_failed', conversationId: payload?.conversation?.id, messageId: payload?.id, error: error.message }));
+      return null;
+    });
+    if (!shortlist.includes(selected)) return this.escalation(this.supportBrain.lastSelectionFailure || 'approved_knowledge_not_selected');
+    return this.replyFromKnowledge(selected, payload, triage) || this.escalation('approved_knowledge_empty');
+  }
+
+  escalation(reason) {
+    const memoryRead = this.memory.lastReadFailure || null;
+    const effectiveReason = reason !== 'sensitive_category' && memoryRead?.reason
+      ? memoryRead.reason
+      : reason;
+    return {
+      answer: 'No hay una respuesta aprobada para este caso; revisar manualmente.',
+      escalate: true,
+      sources: [],
+      kind: 'unanswered',
+      reason: effectiveReason,
+      diagnostics: {
+        reason: effectiveReason,
+        ...(memoryRead ? { memory_read: memoryRead } : {}),
+        ...(this.supportBrain.lastSelection ? { selection: this.supportBrain.lastSelection } : {})
+      }
+    };
   }
 
   async routeConversation({
