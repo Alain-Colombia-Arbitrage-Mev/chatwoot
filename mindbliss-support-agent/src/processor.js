@@ -10,7 +10,7 @@ import {
   parseKnowledgeCommand,
   tutorialUrl,
 } from './knowledgeCommand.js';
-import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isPriceQuestion, isProductInquiry, priceAnswer, salesFollowup } from './productKnowledge.js';
+import { cardKnowledge, detectLanguage, isActivationIntent, isCardShippingQuestion, isPriceQuestion, isProductInquiry, priceAnswer, salesFollowup } from './productKnowledge.js';
 import { matchPublicFaq, publicFaqKnowledge } from './publicFaqs.js';
 import { MemoryStore } from './memoryStore.js';
 import { buildUnansweredNote, shouldRecordUnanswered, unansweredLabel } from './answerLearning.js';
@@ -45,10 +45,6 @@ function elapsedSince(start) {
   return Math.max(0, Math.round(performance.now() - start));
 }
 
-function detectLanguage(content) {
-  const text = cleanText(content).toLowerCase();
-  return /\b(?:how much|price|card|cost|virtual card|physical card|do you|can i|where|what|when)\b/.test(text) ? 'en' : 'es';
-}
 
 function incomingMediaTypes(payload) {
   if (payload?.event !== 'message_created' || payload.private === true || payload.message_type !== 'incoming') return [];
@@ -67,7 +63,7 @@ function deterministicReply(payload, triage) {
   if (isPriceQuestion(payload.content)) {
     const answer = priceAnswer(payload.content, detectLanguage(payload.content));
     reply = answer
-      ? { answer, escalate: false, sources: [{ title: 'Precios oficiales de tarjetas Dracma' }] }
+      ? { answer, escalate: false, sources: [{ title: detectLanguage(payload.content) === 'en' ? 'Official Dracma card pricing' : 'Precios oficiales de tarjetas Dracma' }] }
       : null;
   } else {
     const publicFaq = matchPublicFaq(payload.content);

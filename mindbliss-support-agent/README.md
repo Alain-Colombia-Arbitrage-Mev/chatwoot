@@ -329,9 +329,12 @@ Set `SUPPORT_MAINTENANCE_ENABLED=true` and a long random
 `SUPPORT_AGENT_INTERNAL_URL=http://mindbliss-support-agent:9108` on the Chatwoot
 web container. The **Support CRM** page then shows these admin-only actions:
 
-- **Update FAQs** reads published Help Center articles, upserts them into Qdrant,
-  and removes only stale `chatwoot_help_center` entries for the same account and
-  tenant. Manual `chatwoot_kb_note` knowledge is preserved.
+- **Update FAQs** reads published Help Center articles and upserts them into Qdrant.
+  It also publishes the versioned bilingual Dracma FAQ catalog as
+  `dracma_public_faq` documents. Each Spanish or English answer includes its
+  canonical question variants, so exact FAQ phrases and semantic paraphrases
+  share one source of truth. Stale managed FAQ entries are removed per source;
+  manual `chatwoot_kb_note` knowledge is preserved.
 - **Clear memory** removes learned conversation memories while preserving FAQ
   knowledge and Chatwoot conversations.
 - **Delete conversations** first queues every account conversation for Chatwoot

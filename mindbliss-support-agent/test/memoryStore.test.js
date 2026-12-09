@@ -8,17 +8,18 @@ test('email knowledge excludes foreign and unapproved memories before reranking'
   store.searchAccountKnowledge = async () => [
     { payload: { account_id: 2, kb_scope: 'account', source: 'chatwoot_kb_note', content: 'approved' } },
     { payload: { account_id: 3, kb_scope: 'account', source: 'chatwoot_kb_note', content: 'foreign' } },
-    { payload: { account_id: 2, source: 'chatwoot_resolution', content: 'unreviewed generated answer' } }
+    { payload: { account_id: 2, source: 'chatwoot_resolution', content: 'unreviewed generated answer' } },
+    { payload: { account_id: 2, kb_scope: 'account', kb_language: 'en', source: 'dracma_public_faq', content: 'How long does KYC take? KYC takes up to 48 hours.' } }
   ];
   store.graph.related = async () => [];
   let rerankCalls = 0;
   store.rerank = async (_query, hits) => {
     rerankCalls += 1;
-    assert.equal(hits.length, 1);
-    assert.equal(hits[0].payload.content, 'approved');
+    assert.equal(hits.length, 2);
+    assert.match(hits.find(hit => hit.payload.source === 'dracma_public_faq').payload.content, /48 hours/);
     return hits;
   };
-  assert.equal((await store.approvedKnowledge({ account: { id: 2 }, content: 'support question' })).length, 1);
+  assert.equal((await store.approvedKnowledge({ account: { id: 2 }, content: 'support question' })).length, 2);
   assert.equal(rerankCalls, 1);
   store.rerank = async () => { throw new Error('reranker offline'); };
   await assert.rejects(store.approvedKnowledge({ account: { id: 2 }, content: 'support question' }), /reranker offline/);
@@ -163,4 +164,76 @@ test('readiness reports redacted qdrant and reranker targets', async () => {
 
   assert.equal(result.checks.qdrant.target, 'http://mindbrain-qdrant:6333');
   assert.equal(result.checks.reranker.target, 'https://openrouter.ai/api/v1/rerank');
+});
+
+test('indexes bilingual canonical FAQs into isolated Qdrant knowledge', async () => {
+  const calls = [];
+  const store = new MemoryStore({
+    enabled: true,
+    qdrantUrl: 'http://qdrant:6333',
+    qdrantApiKey: '',
+    openRouterApiKey: 'or-key',
+    collection: 'chatwoot_memory',
+    tenantId: 'dracma-test',
+    embeddingDims: 2,
+    storeMaxChars: 4000,
+    timeoutMs: 1000,
+    falkorEnabled: false
+  });
+  store.ensureCollection = async () => {};
+  store.listPublicFaqPointIds = async () => [];
+  store.embed = async input => {
+    assert.match(input, /passage:/);
+    return [0.1, 0.2];
+  };
+  store.qdrant = async (path, options) => {
+    calls.push({ path, options });
+    return { result: {} };
+  };
+
+  const result = await store.indexPublicFaqKnowledge(2);
+
+  assert.deepEqual(result, { indexed: 24, removed: 0 });
+  const { options } = calls.find(call => call.path.includes('/points?wait=true') && call.options.method === 'PUT');
+  assert.equal(options.body.points.length, 24);
+  assert.deepEqual(new Set(options.body.points.map(point => point.payload.kb_language)), new Set(['es', 'en']));
+  const englishKyc = options.body.points.find(point =>
+    point.payload.kb_faq_id === 'public-faq:kyc-pending:en'
+  );
+  assert.ok(englishKyc);
+  assert.equal(englishKyc.payload.source, 'dracma_public_faq');
+  assert.equal(englishKyc.payload.tenant_id, 'dracma-test');
+  assert.match(englishKyc.payload.content, /What happens if my KYC says pending/);
+  assert.match(englishKyc.payload.content, /48 hours/);
+  assert.equal(englishKyc.payload.kb_answer.includes('soporte@dracma.club'), true);
+  assert.match(englishKyc.payload.content, /correo-redactado/);
+});
+
+
+test('canonical FAQ sync removes only stale public FAQ points', async () => {
+  const bodies = [];
+  const store = new MemoryStore({
+    enabled: true,
+    qdrantUrl: 'http://qdrant:6333',
+    qdrantApiKey: '',
+    openRouterApiKey: 'or-key',
+    collection: 'chatwoot_memory',
+    tenantId: 'dracma-test',
+    embeddingDims: 2,
+    storeMaxChars: 4000,
+    timeoutMs: 1000,
+    falkorEnabled: false
+  });
+  store.ensureCollection = async () => {};
+  store.listPublicFaqPointIds = async () => ['stale-point'];
+  store.embed = async () => [0.1, 0.2];
+  store.qdrant = async (_path, options) => {
+    bodies.push(options.body);
+    return { result: {} };
+  };
+
+  const result = await store.indexPublicFaqKnowledge(2);
+
+  assert.deepEqual(result, { indexed: 24, removed: 1 });
+  assert.deepEqual(bodies.at(-1), { points: ['stale-point'] });
 });

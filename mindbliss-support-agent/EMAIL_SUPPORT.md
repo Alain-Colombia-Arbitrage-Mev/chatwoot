@@ -57,12 +57,13 @@ not explicitly listed receives no automatic email response from this bridge.
 
 ## Knowledge and persistence
 
-Approved sources are account-scoped `chatwoot_kb_note` documents and curated
-`chatwoot_help_center` documents, plus their FalkorDB knowledge-node counterparts.
-When curating published FAQ, store plain text and a stable document ID in the
-existing MemoryStore. Do not import private customer transcripts as global FAQ.
-Changes to published FAQ must also update the curated memory entry before the
-agent can use the new content.
+Approved sources are account-scoped `chatwoot_kb_note` documents, curated
+`chatwoot_help_center` documents, and the bilingual versioned
+`dracma_public_faq` catalog, plus their FalkorDB knowledge-node counterparts.
+The public FAQ catalog is refreshed with the other FAQs and keeps a stable
+Spanish and English document ID for every answer. Do not import private customer
+transcripts as global FAQ. Changes to published FAQ must also update the curated
+memory entry before the agent can use the new content.
 
 The bridge runs as one worker. It serializes each conversation and stores durable
 message markers/custom attributes in Chatwoot. If a reply succeeds but the handoff

@@ -416,6 +416,50 @@ test('answers general pending KYC timing without memory but escalates personal K
   assert.match(replies.at(-1).content, /revisar manualmente/);
 });
 
+test('answers English pending KYC guidance publicly without memory or model selection', async () => {
+  const replies = [];
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, autoCreate: false, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false },
+    knowledge: { chatMinRelevance: 0.7 }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => replies.push(message),
+      updateConversationCustomAttributes: async () => {}
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => assert.fail('English KYC guidance must not use model selection'),
+      ask: async () => assert.fail('English KYC guidance must not use model-authored text')
+    },
+    memory: {
+      related: async () => assert.fail('English KYC guidance must not use chat memory'),
+      approvedKnowledge: async () => assert.fail('English KYC guidance must be deterministic'),
+      store: async () => true
+    }
+  });
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    account: { id: 3 },
+    inbox: { id: 10 },
+    conversation: { id: 78 },
+    sender: { id: 9, email: 'customer@example.com' },
+    id: 903,
+    content: 'What happens if my KYC says pending?'
+  });
+
+  assert.equal(result.status, 'public_reply_created');
+  assert.equal(result.triage.category, 'general');
+  assert.match(replies.at(-1).content, /48 hours/);
+  assert.match(replies.at(-1).content, /soporte@dracma\.club/);
+});
+
 test('direct public FAQ replies are sent before background enrichment completes', async () => {
   const replies = [];
   const labels = [];

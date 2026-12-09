@@ -44,6 +44,8 @@ const SUPPORT_GROUPS = {
     'cuenta',
     'perfil',
     'kyc',
+    'identity',
+    'verification',
     'documento',
     'baneado',
     'bloqueado',
@@ -107,6 +109,43 @@ const INFORMATIONAL_GROUPS = {
     'recargo',
     'beneficio',
     'beneficios',
+    'what',
+    'how',
+    'when',
+    'where',
+    'which',
+    'who',
+    'why',
+    'is',
+    'are',
+    'can',
+    'could',
+    'do',
+    'does',
+    'price',
+    'prices',
+    'pricing',
+    'cost',
+    'costs',
+    'fee',
+    'fees',
+    'hours',
+    'support hours',
+    'business hours',
+    'availability',
+    'available',
+    'country',
+    'countries',
+    'delivery',
+    'shipping',
+    'activate',
+    'activation',
+    'issue',
+    'benefit',
+    'benefits',
+    'wallet',
+    'limit',
+    'limits',
   ],
 };
 
@@ -216,7 +255,7 @@ export function classifySupportText(text) {
 }
 
 function isGeneralKycGuidance(text) {
-  return /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda)\b.*\bkyc\b.*\bpendiente\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b/.test(text);
+  return /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda)\b.*\bkyc\b.*\bpendiente\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b|\b(?:what happens if|what does it mean if|how long does|how long does it take|when will)\b.*\bkyc\b.*\b(?:pending|in review)\b|\b(?:my )?kyc (?:says|shows|appears|is) pending\b/.test(text);
 }
 
 export function buildSupportPrompt(payload, triage, relatedMemories = []) {

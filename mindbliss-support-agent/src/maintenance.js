@@ -93,14 +93,18 @@ export class MaintenanceManager {
     if (portalSlugs.length > 0 && articles.length === 0 && hasPublishedArticles) {
       throw new MaintenanceError('faq_inventory_mismatch', 502);
     }
-    const result = await this.memory.indexHelpCenterKnowledge(accountId, articles, {
+    const helpCenterResult = await this.memory.indexHelpCenterKnowledge(accountId, articles, {
       portalSlugs: requestedSlug ? portalSlugs : null
     });
+    const publicFaqResult = await this.memory.indexPublicFaqKnowledge(accountId);
     return {
       account_id: accountId,
       portals: portalSlugs,
       articles: articles.length,
-      ...result
+      indexed: Number(helpCenterResult.indexed || 0) + Number(publicFaqResult.indexed || 0),
+      removed: Number(helpCenterResult.removed || 0) + Number(publicFaqResult.removed || 0),
+      help_center: helpCenterResult,
+      public_faq: publicFaqResult
     };
   }
 

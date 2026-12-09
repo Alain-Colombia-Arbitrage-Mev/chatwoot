@@ -1,7 +1,7 @@
 import { cleanText } from './triage.js';
 
 const PRODUCT = /\b(?:tarjetas?|tarjtea|tarjetaa|tarjetass?|cards?|card|kard|plasticos?|plastic|wallets?|billeteras?|wallet)\b/i;
-const PAYMENT_WORDS = /\b(?:pago|payment|compra|purchase|cobro|charge|rechaz\w*|declin\w*|bloque\w*|block\w*|fraude|fraud|stolen|robad\w*|perdid\w*|refund|reembols\w*|devoluc\w*|chargeback|saldo|balance|kyc|identidad|identity|error|fall[oa]|no\s+(?:me|puedo|funciona)|pendiente|pending)\b/i;
+const PAYMENT_WORDS = /\b(?:pago|payment|compra|purchase|cobro|charge|rechaz\w*|reject\w*|declin\w*|bloque\w*|block\w*|fraude|fraud|stolen|robad\w*|perdid\w*|refund|reembols\w*|devoluc\w*|chargeback|saldo|balance|kyc|identidad|identity|error|fall[oa]|no\s+(?:me|puedo|funciona)|pendiente|pending)\b/i;
 const ACTIVATION = /\b(?:activ\w*|emit\w*|solicit\w*|obten\w*|pedir|request\w*|issu\w*|adquir\w*|comprar)\b/i;
 const SHIPPING_TIME = /\b(?:tiempo|demora|demoran|tarda|tardan|entrega|envio|envío|llega|llegada|shipping|delivery|when|cuando)\b/i;
 const VIRTUAL = /\b(?:virtual|virtuales|digitals?|en linea|online|inmediat)\b/i;
@@ -36,6 +36,13 @@ export function normalizeIntentText(content) {
     .replace(/\s+/g, ' ')
     .trim();
   return value;
+}
+
+export function detectLanguage(content) {
+  const text = normalizeIntentText(content);
+  const spanish = /[¿¡áéíóúñ]|\b(?:que|como|cuanto|cuando|donde|cual|puedo|puede|quiero|necesito|soporte|tarjeta|tarjetas|billetera|recargo|envio|entrega|demora|tarda|cuenta|hola|gracias|por|para|mi|mis|una|un|el|la|los|las|de|en|es|son|hay|del)\b/.test(text);
+  if (spanish) return 'es';
+  return /\b(?:what|how|when|where|which|who|why|is|are|can|could|do|does|my|card|cards|wallet|support|price|prices|pricing|cost|costs|fee|fees|delivery|pending|available|availability|limits?|benefits?|activate|activation|issue|rejected|declined|blocked|identity|kyc)\b/.test(text) ? 'en' : 'es';
 }
 
 export function isPriceQuestion(content) {
@@ -81,7 +88,7 @@ export function priceAnswer(content, language = 'es') {
 export function cardKnowledge(content) {
   const text = normalizeIntentText(content);
   if (!/\b(?:tarjeta|tarjetas|tarjtea|card|cards|kard)\b/.test(text)) return [];
-  return [
+  const virtualDocs = [
     {
       payload: {
         source: 'dracma_product_faq',
@@ -94,13 +101,34 @@ export function cardKnowledge(content) {
     {
       payload: {
         source: 'dracma_product_faq',
+        kb_language: 'en',
+        kb_title: 'Dracma virtual card price',
+        kb_answer: `The Dracma virtual card costs **${CARD_FACTS.virtualPriceUsd} USD**. You can issue and activate it from the platform. [Help Center](https://ayuda.dracma.club/hc/user-guide/articles/${CARD_FACTS.helpCenterSlug})`,
+        content: `Dracma virtual card ${CARD_FACTS.virtualPriceUsd} USD issue activation platform`
+      }
+    }
+  ];
+  const physicalDocs = [
+    {
+      payload: {
+        source: 'dracma_product_faq',
         kb_language: 'es',
         kb_title: 'Precio de la tarjeta física Dracma',
         kb_answer: `La tarjeta física Dracma cuesta **${CARD_FACTS.physicalPriceUsd} USD**. Está diseñada para compras presenciales y retiros en cajeros compatibles. La entrega es de ${CARD_FACTS.physicalDeliveryBusinessDays} días laborables desde el despacho. [Centro de ayuda](https://ayuda.dracma.club/hc/user-guide/articles/${CARD_FACTS.physicalHelpCenterSlug})`,
         content: `Tarjeta física Dracma ${CARD_FACTS.physicalPriceUsd} USD compras presenciales cajeros entrega ${CARD_FACTS.physicalDeliveryBusinessDays} días`
       }
+    },
+    {
+      payload: {
+        source: 'dracma_product_faq',
+        kb_language: 'en',
+        kb_title: 'Dracma physical card price',
+        kb_answer: `The Dracma physical card costs **${CARD_FACTS.physicalPriceUsd} USD**. It supports in-person purchases and eligible ATM withdrawals. Delivery takes ${CARD_FACTS.physicalDeliveryBusinessDays} business days from dispatch. [Help Center](https://ayuda.dracma.club/hc/user-guide/articles/${CARD_FACTS.physicalHelpCenterSlug})`,
+        content: `Dracma physical card ${CARD_FACTS.physicalPriceUsd} USD in-person purchases ATM delivery ${CARD_FACTS.physicalDeliveryBusinessDays} business days`
+      }
     }
   ];
+  return [...virtualDocs, ...physicalDocs];
 }
 
 export function salesFollowup(language, { activation = false } = {}) {

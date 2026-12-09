@@ -1,125 +1,379 @@
-import { normalizeIntentText } from './productKnowledge.js';
+import { detectLanguage, normalizeIntentText } from './productKnowledge.js';
 
 const HELP_CENTER = 'https://ayuda.dracma.club/hc/user-guide';
 
-const KYC_PENDING_MATCH = /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda)\b.*\bkyc\b.*\bpendiente\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b/;
+const KYC_PENDING_MATCH = /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda|que hago si|verificacion)\b.*\bkyc\b.*\b(?:pendiente|verificacion)?\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b/;
+const KYC_PENDING_MATCH_EN = /\b(?:what happens if|what does it mean if|what should i do if|how long does|how long does it take|when will)\b.*\bkyc\b.*\b(?:pending|in review|verification)\b|\b(?:my )?kyc (?:says|shows|appears|is|has been) pending\b/;
+
+const FAQ_TEXT = {
+  'card-overview': {
+    titleEs: 'Tarjetas Dracma: opciones y precios',
+    titleEn: 'Dracma cards: options and pricing',
+    questionsEs: [
+      '¿Cuánto cuestan las tarjetas Dracma?',
+      '¿Cuál es el precio de la tarjeta virtual y de la física?',
+      'Quiero saber cuánto vale emitir una tarjeta Dracma.'
+    ],
+    questionsEn: [
+      'How much do Dracma cards cost?',
+      'What are the virtual and physical card prices?',
+      'How much does it cost to issue a Dracma card?'
+    ]
+  },
+  'card-activation': {
+    titleEs: 'Cómo activar o emitir una tarjeta',
+    titleEn: 'How to activate or issue a card',
+    questionsEs: [
+      '¿Cómo activo o emito una tarjeta Dracma?',
+      '¿Dónde puedo solicitar una tarjeta?',
+      'Quiero obtener una tarjeta Dracma.'
+    ],
+    questionsEn: [
+      'How do I activate or issue a Dracma card?',
+      'Where can I request a Dracma card?',
+      'How can I get a Dracma card?'
+    ]
+  },
+  'card-benefits': {
+    titleEs: 'Beneficios y uso de las tarjetas',
+    titleEn: 'Card benefits and usage',
+    questionsEs: [
+      '¿Qué beneficios tienen las tarjetas Dracma?',
+      '¿Cuál es la diferencia entre la tarjeta virtual y la física?',
+      '¿Para qué sirve cada tarjeta Dracma?'
+    ],
+    questionsEn: [
+      'What are the benefits of Dracma cards?',
+      'What is the difference between the virtual and physical cards?',
+      'What can I use each Dracma card for?'
+    ]
+  },
+  'wallet-overview': {
+    titleEs: 'Qué es la billetera Dracma',
+    titleEn: 'What is the Dracma wallet?',
+    questionsEs: [
+      '¿Qué es la billetera Dracma?',
+      '¿Cómo funciona la wallet Dracma?',
+      '¿Para qué sirve la billetera Dracma?'
+    ],
+    questionsEn: [
+      'What is the Dracma wallet?',
+      'How does the Dracma wallet work?',
+      'What is the Dracma wallet used for?'
+    ]
+  },
+  'wallet-recharge': {
+    titleEs: 'Recarga de la billetera',
+    titleEn: 'How to top up the wallet',
+    questionsEs: [
+      '¿Cómo recargo mi billetera Dracma?',
+      '¿Qué métodos puedo usar para cargar saldo?',
+      '¿Cómo deposito dinero en la wallet?'
+    ],
+    questionsEn: [
+      'How do I add funds to my Dracma wallet?',
+      'Which methods can I use to top up my wallet?',
+      'How do I deposit money into the Dracma wallet?'
+    ]
+  },
+  gasless: {
+    titleEs: 'Transferencias sin gas',
+    titleEn: 'Gasless transfers',
+    questionsEs: [
+      '¿Cómo funcionan las transferencias sin gas?',
+      '¿Dracma cubre las comisiones de red?',
+      '¿Necesito BNB para transferir USDT o USDC?'
+    ],
+    questionsEn: [
+      'How do gasless transfers work?',
+      'Does Dracma cover network fees?',
+      'Do I need BNB to transfer USDT or USDC?'
+    ]
+  },
+  'card-limits': {
+    titleEs: 'Límites y recargos',
+    titleEn: 'Card limits and fees',
+    questionsEs: [
+      '¿Cuáles son los límites y recargos de las tarjetas?',
+      '¿Puedo retirar en cajeros con la tarjeta?',
+      '¿La tarjeta funciona con Apple Pay o Google Pay?'
+    ],
+    questionsEn: [
+      'What are the card limits and fees?',
+      'Can I withdraw cash from an ATM with the card?',
+      'Does the card work with Apple Pay or Google Pay?'
+    ]
+  },
+  'card-countries': {
+    titleEs: 'Disponibilidad por país',
+    titleEn: 'Card availability by country',
+    questionsEs: [
+      '¿En qué países están disponibles las tarjetas?',
+      '¿Dracma está disponible en Colombia?',
+      '¿Puedo solicitar una tarjeta desde Venezuela o Estados Unidos?'
+    ],
+    questionsEn: [
+      'In which countries are the cards available?',
+      'Is Dracma available in Colombia?',
+      'Can I request a card from Venezuela or the United States?'
+    ]
+  },
+  'kyc-pending': {
+    titleEs: 'KYC pendiente: tiempo de validación',
+    titleEn: 'Pending KYC: validation time',
+    questionsEs: [
+      '¿Qué pasa si mi KYC dice pendiente?',
+      '¿Cuánto demora la verificación KYC?',
+      '¿Qué hago si pasaron 48 horas con el KYC pendiente?'
+    ],
+    questionsEn: [
+      'What happens if my KYC says pending?',
+      'How long does KYC verification take?',
+      'What should I do if my KYC has been pending for 48 hours?'
+    ]
+  },
+  'support-contact': {
+    titleEs: 'Contacto y soporte',
+    titleEn: 'Support and contact',
+    questionsEs: [
+      '¿Cómo puedo contactar a soporte?',
+      '¿Cómo abro un ticket de soporte?',
+      '¿A qué correo puedo escribir para recibir ayuda?'
+    ],
+    questionsEn: [
+      'How can I contact Dracma support?',
+      'How do I open a support ticket?',
+      'Which email address should I use for help?'
+    ]
+  },
+  'support-hours': {
+    titleEs: 'Horario de atención',
+    titleEn: 'Support hours',
+    questionsEs: [
+      '¿Cuál es el horario de atención?',
+      '¿Qué días atiende soporte?',
+      '¿Cuándo hay una persona disponible para ayudarme?'
+    ],
+    questionsEn: [
+      'What are the support hours?',
+      'Which days is customer support available?',
+      'When can I speak with a support agent?'
+    ]
+  },
+  delivery: {
+    titleEs: 'Entrega de la tarjeta física',
+    titleEn: 'Physical card delivery',
+    questionsEs: [
+      '¿Cuánto demora la entrega de la tarjeta física?',
+      '¿Cuándo llega la tarjeta a mi dirección?',
+      '¿Cuál es el plazo de envío de la tarjeta?'
+    ],
+    questionsEn: [
+      'How long does physical card delivery take?',
+      'When will the physical card arrive?',
+      'What is the shipping time for the physical card?'
+    ]
+  }
+};
 
 const FAQS = [
   {
     id: 'card-overview',
     title: 'Tarjetas Dracma: opciones y precios',
-    match: /\b(?:tarjeta|tarjetas|card|cards|virtual o fisica|diferencia entre|beneficios? de la tarjeta)\b.*\b(?:cuanto|precio|vale|sale|cobra|cost[oe]|price)\b|\b(?:cuanto|precio|vale|sale|cobra|cost[oe]|price)\b.*\b(?:tarjeta|tarjetas|card|cards)\b/,
+    match: /(?!(?:.*\b(?:demora|tarda|entrega|envio|plazo)\b.*\b(?:tarjeta|tarjetas|card|cards)\b|.*\b(?:tarjeta|tarjetas|card|cards)\b.*\b(?:demora|tarda|entrega|envio|plazo)\b)).*\b(?:tarjeta|tarjetas|card|cards|virtual o fisica|diferencia entre|beneficios? de la tarjeta)\b.*\b(?:cuanto|precio|vale|sale|cobra|cost[oe]|price)\b|\b(?:cuanto|precio|vale|sale|cobra|cost[oe]|price)\b.*\b(?:tarjeta|tarjetas|card|cards)\b/,
+    matchEn: /\b(?:card|cards|virtual card|physical card)\b.*\b(?:price|prices|pricing|cost|costs|how much)\b|\b(?:price|prices|pricing|cost|costs|how much)\b.*\b(?:card|cards|virtual card|physical card)\b/,
     answer: 'La **tarjeta virtual Dracma cuesta 10 USD** y se emite y activa desde la plataforma. La **tarjeta física cuesta 55 USD**, sirve para compras presenciales y retiros en cajeros compatibles. La virtual no permite retiros en cajeros. La entrega física es de 45 días laborables desde el despacho.',
-    followup: '¿Buscas la tarjeta virtual o la tarjeta física?'
+    answerEn: 'The **Dracma virtual card costs 10 USD** and is issued and activated from the platform. The **physical card costs 55 USD** and supports in-person purchases and eligible ATM withdrawals. The virtual card does not support ATM withdrawals. Physical delivery takes 45 business days from dispatch.',
+    followup: '¿Buscas la tarjeta virtual o la tarjeta física?',
+    followupEn: 'Are you looking for the virtual card or the physical card?'
   },
   {
     id: 'card-activation',
     title: 'Cómo activar o emitir una tarjeta',
     match: /\b(?:activar|activo|activacion|emitir|emito|solicitar|solicito|pedir|obtener|obtengo)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:activar|activacion|emitir|solicitar|pedir|obtener)\b/,
+    matchEn: /\b(?:activate|activation|issue|issuing|request|requesting|get|obtain|apply for)\b.*\b(?:card)\b|\b(?:card)\b.*\b(?:activate|activation|issue|issuing|request|requesting|get|obtain|apply for)\b/,
     answer: 'Puedes emitir y activar la tarjeta directamente desde la plataforma Dracma. Entra al producto de tarjetas, revisa el costo y las condiciones antes de confirmar y completa la activación desde la misma interfaz.',
-    followup: 'Te acompaño a emitirla y activarla. ¿Deseas continuar ahora desde la plataforma?'
+    answerEn: 'You can issue and activate the card directly from the Dracma platform. Open the cards product, review the cost and terms before confirming, and complete activation in the same interface.',
+    followup: 'Te acompaño a emitirla y activarla. ¿Deseas continuar ahora desde la plataforma?',
+    followupEn: 'I can guide you through issuing and activating it. Are you ready to continue in the platform?'
   },
   {
     id: 'card-benefits',
     title: 'Beneficios y uso de las tarjetas',
-    match: /\b(?:beneficios?|ventajas?|para que sirve|como funciona|diferencia|comparar)\b.*\b(?:tarjeta|tarjetas|card)\b|\b(?:tarjeta|tarjetas|card)\b.*\b(?:beneficios?|ventajas?|para que sirve|como funciona|diferencia|comparar)\b/,
+    match: /\b(?:beneficios?|ventajas?|para que sirve|como funciona|diferencia|comparar|puedo usar)\b.*\b(?:tarjeta|tarjetas|card)\b|\b(?:tarjeta|tarjetas|card)\b.*\b(?:beneficios?|ventajas?|para que sirve|como funciona|diferencia|comparar|usar)\b/,
+    matchEn: /\b(?:benefits?|advantages?|what is it for|how does it work|difference|compare|use)\b.*\b(?:card|cards)\b|\b(?:card|cards)\b.*\b(?:benefits?|advantages?|for|use)\b/,
     answer: 'La tarjeta virtual permite pagos en línea y compras digitales. La tarjeta física añade compras presenciales y retiros en cajeros compatibles; la virtual no permite retiros en cajeros. Confirma las condiciones y límites que muestra la plataforma antes de usarla.',
-    followup: '¿La necesitas para compras digitales o también para retirar en cajeros?'
+    answerEn: 'The virtual card supports online payments and digital purchases. The physical card adds in-person purchases and eligible ATM withdrawals; the virtual card does not support ATM withdrawals. Confirm the terms and limits shown in the platform before use.',
+    followup: '¿La necesitas para compras digitales o también para retirar en cajeros?',
+    followupEn: 'Do you need it for digital purchases or also for ATM withdrawals?'
   },
   {
     id: 'wallet-overview',
     title: 'Qué es la billetera Dracma',
-    match: /\b(?:que es|what is|como funciona|para que sirve)\b.*\b(?:wallet|billetera)\b|\b(?:wallet|billetera)\b.*\b(?:que es|como funciona|para que sirve)\b/,
+    match: /\b(?:que es|como funciona|para que sirve)\b.*\b(?:wallet|billetera)\b|\b(?:wallet|billetera)\b.*\b(?:que es|como funciona|para que sirve)\b/,
+    matchEn: /\b(?:what is|how does|what is it for)\b.*\b(?:wallet)\b|\b(?:wallet)\b.*\b(?:what is|how does|what is it for)\b/,
     answer: 'La billetera Dracma sirve para cargar y gestionar saldo dentro de la plataforma. Puedes consultar los métodos de recarga habilitados y sus condiciones antes de confirmar una operación.',
-    followup: `Guía completa: [Billetera Dracma](${HELP_CENTER}/articles/como-funciona-la-billetera-dracma).`
+    answerEn: 'The Dracma wallet is used to load and manage balance inside the platform. You can review the available top-up methods and their terms before confirming a transaction.',
+    followup: `Guía completa: [Billetera Dracma](${HELP_CENTER}/articles/como-funciona-la-billetera-dracma).`,
+    followupEn: `Full guide: [Dracma wallet](${HELP_CENTER}/articles/como-funciona-la-billetera-dracma).`
   },
   {
     id: 'wallet-recharge',
     title: 'Recarga de la billetera',
-    match: /\b(?:recargar|recargo|recarga|cargar saldo|meter plata|depositar)\b.*\b(?:wallet|billetera|saldo)\b|\b(?:wallet|billetera|saldo)\b.*\b(?:recargar|recargo|recarga|cargar|meter|depositar)\b/,
+    match: /\b(?:recargar|recargo|recarga|cargar saldo|cargar|meter plata|depositar|deposito|anadir|agregar)\b.*\b(?:wallet|billetera|saldo|dinero)\b|\b(?:wallet|billetera|saldo|dinero)\b.*\b(?:recargar|recargo|recarga|cargar|meter|depositar|deposito|anadir|agregar)\b/,
+    matchEn: /\b(?:top up|recharge|add funds|add money|deposit|load)\b.*\b(?:wallet|balance)\b|\b(?:wallet|balance)\b.*\b(?:top up|recharge|add funds|add money|deposit|load)\b/,
     answer: 'Puedes cargar saldo a la billetera Dracma desde los métodos habilitados en tu cuenta, como pasarelas locales, tarjeta de crédito o débito, transferencia bancaria o una wallet Web3 compatible. Revisa el método, sus condiciones y el saldo antes de confirmar.',
-    followup: `Guía completa: [Billetera Dracma](${HELP_CENTER}/articles/como-funciona-la-billetera-dracma). No compartas claves, códigos ni datos completos de tarjetas.`
+    answerEn: 'You can add funds to the Dracma wallet using the methods enabled for your account, such as local payment gateways, a credit or debit card, a bank transfer, or a compatible Web3 wallet. Review the method, its terms, and the balance before confirming.',
+    followup: `Guía completa: [Billetera Dracma](${HELP_CENTER}/articles/como-funciona-la-billetera-dracma). No compartas claves, códigos ni datos completos de tarjetas.`,
+    followupEn: `Full guide: [Dracma wallet](${HELP_CENTER}/articles/como-funciona-la-billetera-dracma). Never share passwords, verification codes, or full card details.`
   },
   {
     id: 'gasless',
     title: 'Transferencias sin gas',
-    match: /\b(?:gasless|sin gas|gas|bNB|usdt|usdc)\b.*\b(?:transferencia|wallet|billetera|red|comision|fee)\b|\b(?:transferencia|wallet|billetera)\b.*\b(?:gasless|sin gas|gas)\b/,
+    match: /\b(?:gasless|sin gas|gas|bnb|usdt|usdc|comisiones?)\b.*\b(?:transferencia|transferencias|wallet|billetera|red|fee)\b|\b(?:transferir|transferencia|transferencias|wallet|billetera|bnb|usdt|usdc)\b.*\b(?:gasless|sin gas|gas|comision|comisiones|red|usdt|usdc)\b/,
+    matchEn: /\b(?:gasless|no gas|gas fee|gas fees|gas|network fees?|bnb|usdt|usdc|cover)\b.*\b(?:transfers?|wallet|network|fees?)\b|\b(?:transfers?|wallet|bnb|usdt|usdc)\b.*\b(?:gasless|no gas|gas fee|gas fees|gas|fees?)\b/,
     answer: 'En las transferencias de BNB, USDT y USDC que Dracma indique como patrocinadas, Dracma cubre la tarifa de red. No necesitas mantener el activo nativo solo para pagar ese gas. Otras operaciones pueden tener condiciones o comisiones distintas.',
-    followup: `Consulta [transferencias sin gas](${HELP_CENTER}/articles/transferencias-sin-gas).`
+    answerEn: 'For BNB, USDT, and USDC transfers that Dracma identifies as sponsored, Dracma covers the network fee. You do not need to hold the native asset solely to pay that gas. Other operations may have different terms or fees.',
+    followup: `Consulta [transferencias sin gas](${HELP_CENTER}/articles/transferencias-sin-gas).`,
+    followupEn: `See [gasless transfers](${HELP_CENTER}/articles/transferencias-sin-gas).`
   },
   {
     id: 'card-limits',
     title: 'Límites y recargos',
-    match: /\b(?:limite|limites|recargo|recargos|apple pay|google pay|comision|cajero|atm)\b/,
+    match: /\b(?:limite|limites|recargo|recargos|apple pay|google pay|comision|comisiones|cajero|cajeros|retirar|retiro|atm)\b.*\b(?:tarjeta|tarjetas|atm|cajero|cajeros)?\b/,
+    matchEn: /\b(?:limit|limits|surcharge|surcharges|apple pay|google pay|fees?|atm|withdraw(?:al)?s?)\b/,
     answer: 'Los límites dependen del producto y la red de la tarjeta. Las tarjetas virtuales no permiten retiros ATM; para retiros necesitas una tarjeta física compatible. Revisa el límite y la comisión exactos que muestra la plataforma antes de operar.',
-    followup: '¿Tu consulta es sobre una tarjeta virtual, física o un retiro en cajero?'
+    answerEn: 'Limits depend on the card product and network. Virtual cards do not support ATM withdrawals; ATM withdrawals require a compatible physical card. Review the exact limit and fee shown in the platform before each transaction.',
+    followup: '¿Tu consulta es sobre una tarjeta virtual, física o un retiro en cajero?',
+    followupEn: 'Is your question about a virtual card, a physical card, or an ATM withdrawal?'
   },
   {
     id: 'card-countries',
     title: 'Disponibilidad por país',
-    match: /\b(?:pais|paises|colombia|venezuela|estados unidos|permitido|disponible|disponibilidad)\b/,
+    match: /\b(?:pais|paises|colombia|venezuela|estados unidos|permitido|disponible|disponibilidad|desde)\b/,
+    matchEn: /\b(?:country|countries|colombia|venezuela|united states|usa|allowed|available|availability)\b/,
     answer: 'La disponibilidad depende del producto y del país de residencia. Colombia figura entre los países permitidos para Visa; Venezuela y Estados Unidos tienen restricciones. Revisa la lista completa y las excepciones en el Centro de ayuda.',
-    followup: `Consulta la [disponibilidad de Visa](${HELP_CENTER}/articles/disponibilidad-de-tarjetas-por-pais) y [Mastercard](${HELP_CENTER}/articles/disponibilidad-mastercard-y-billetera).`
+    answerEn: 'Availability depends on the product and country of residence. Colombia is listed as allowed for Visa; Venezuela and the United States have restrictions. Review the complete list and exceptions in the Help Center.',
+    followup: `Consulta la [disponibilidad de Visa](${HELP_CENTER}/articles/disponibilidad-de-tarjetas-por-pais) y [Mastercard](${HELP_CENTER}/articles/disponibilidad-mastercard-y-billetera).`,
+    followupEn: `See [Visa availability](${HELP_CENTER}/articles/disponibilidad-de-tarjetas-por-pais) and [Mastercard availability](${HELP_CENTER}/articles/disponibilidad-mastercard-y-billetera).`
   },
   {
     id: 'kyc-pending',
     title: 'KYC pendiente: tiempo de validación',
     match: KYC_PENDING_MATCH,
+    matchEn: KYC_PENDING_MATCH_EN,
     answer: 'Normalmente, el KYC puede demorar hasta **48 horas** una vez se complete el pago y la validación de la identidad. Si ya pasó ese tiempo, genera un ticket de soporte o escríbenos a **soporte@dracma.club**.',
+    answerEn: 'KYC normally takes up to **48 hours** after payment completion and identity validation. If that time has passed, create a support ticket or email **soporte@dracma.club**.'
   },
   {
     id: 'support-contact',
     title: 'Contacto y soporte',
     match: /\b(?:soporte|contacto|contactar|hablar con una persona|abrir un ticket|crear ticket|ayuda)\b/,
+    matchEn: /\b(?:support|contact|contacting|speak to a person|create a ticket|open a ticket|help)\b/,
     answer: 'Puedes escribir a **soporte@dracma.club** o abrir un ticket desde el Centro de ayuda. Incluye una descripción breve del problema y el texto del error sin datos sensibles.',
-    followup: `[Crear un ticket](${HELP_CENTER}/articles/crear-un-ticket). Nunca envíes contraseñas, códigos de verificación, CVV ni fotos de documentos por chat o correo.`
+    answerEn: 'You can email **soporte@dracma.club** or open a ticket from the Help Center. Include a short description of the issue and the error text without sensitive data.',
+    followup: `[Crear un ticket](${HELP_CENTER}/articles/crear-un-ticket). Nunca envíes contraseñas, códigos de verificación, CVV ni fotos de documentos por chat o correo.`,
+    followupEn: `[Create a ticket](${HELP_CENTER}/articles/crear-un-ticket). Never send passwords, verification codes, CVV numbers, or document photos by chat or email.`
   },
   {
     id: 'support-hours',
     title: 'Horario de atención',
-    match: /\b(?:horario|atienden|atencion|en que horario)\b/,
+    match: /\b(?:horario|atienden|atencion|en que horario|que dias|cuando hay|persona disponible)\b/,
+    matchEn: /\b(?:hours|opening hours|support hours|business hours|when are you open|which days|available|speak with a support agent)\b/,
     answer: 'Atendemos de lunes a viernes. Puedes dejar tu consulta en el chat o abrir un ticket y el equipo de soporte la revisará.',
-    followup: 'Si es urgente, abre un ticket con una descripción del problema y evita enviar datos sensibles.'
+    answerEn: 'We are available Monday through Friday. You can leave your question in the chat or open a ticket and the support team will review it.',
+    followup: 'Si es urgente, abre un ticket con una descripción del problema y evita enviar datos sensibles.',
+    followupEn: 'If it is urgent, open a ticket with a description of the issue and avoid sending sensitive data.'
   },
   {
     id: 'delivery',
     title: 'Entrega de la tarjeta física',
-    match: /\b(?:cuanto demora|cuanto tarda|en cuanto tiempo|cuando llega|entrega|envio|llega)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:demora|tarda|llega|entrega|envio)\b/,
-    answer: 'La entrega de la tarjeta física es de 45 días laborables desde el despacho.'
+    match: /\b(?:cuanto demora|cuanto tarda|en cuanto tiempo|cuando llega|entrega|envio|llega|plazo)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:demora|tarda|llega|entrega|envio|plazo)\b/,
+    matchEn: /\b(?:how long|when will|delivery|shipping|delivered|arrive)\b.*\b(?:physical card|card)\b|\b(?:physical card|card)\b.*\b(?:how long|when will|delivery|shipping|delivered|arrive)\b/,
+    answer: 'La entrega de la tarjeta física es de 45 días laborables desde el despacho.',
+    answerEn: 'Physical card delivery takes 45 business days from dispatch.'
   }
 ];
 
-const PERSONAL = /\b(?:kyc|identidad|rechaz\w*|declin\w*|bloque\w*|fraude|fraud|stolen|robad\w*|perdid\w*|refund|reembols\w*|devoluc\w*|chargeback|saldo|balance|pendiente|error codigo|no me llega|no puedo|no aparece)\b/i;
+const PERSONAL = /\b(?:kyc|identidad|identity|rechaz\w*|reject\w*|declin\w*|bloque\w*|block\w*|fraude|fraud|stolen|robad\w*|perdid\w*|refund|reembols\w*|devoluc\w*|chargeback|balance|pendiente|pending|error codigo|error code|no me llega|did not arrive|no puedo|unable to|no aparece|not appear|documentos?|documents?|envi[eé]|submitted|sent|verificaci[oó]n|verification)\b/i;
+
+export function detectFaqLanguage(content) {
+  return detectLanguage(content);
+}
 
 export function matchPublicFaq(content) {
   const text = normalizeIntentText(content);
-  const safeKycStatusQuestion = KYC_PENDING_MATCH.test(text);
   if (!text) return null;
+  const language = detectLanguage(content);
+  const safeKycStatusQuestion = (language === 'es' ? KYC_PENDING_MATCH : KYC_PENDING_MATCH_EN).test(text);
   if (PERSONAL.test(text) && !safeKycStatusQuestion) return null;
-  const genericHours = /\b(?:horario|atienden|atencion|en que horario)\b/.test(text) &&
-    !/\b(?:mi|mis|cuenta|caso|error|revision)\b/.test(text);
-  const normalizedPattern = (pattern) => new RegExp(pattern.source, pattern.flags.replace('g', ''));
+  const genericHours = /\b(?:horario|atienden|atencion|en que horario|que dias|cuando hay|persona disponible|hours|business hours|support hours|when are you open|which days|speak with a support agent)\b/.test(text) &&
+    !/\b(?:mi|mis|cuenta|caso|error|revision|my|account|case|error|review)\b/.test(text);
+  const countryQuestion = /\b(?:pais|paises|colombia|venezuela|estados unidos|desde|country|countries|usa|united states|availability)\b/.test(text);
+  const deliveryQuestion = /\b(?:demora|tarda|entrega|envio|llega|plazo|how long|when will|delivery|shipping|arrive)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:demora|tarda|entrega|envio|llega|plazo|delivery|shipping|arrive)\b/.test(text) &&
+    !/\b(?:precio|cuanto cuesta|price|cost)\b/.test(text);
   const faq = genericHours
     ? FAQS.find(item => item.id === 'support-hours')
-    : FAQS.find(item => item.match.test(text));
+    : deliveryQuestion
+      ? FAQS.find(item => item.id === 'delivery')
+      : countryQuestion
+        ? FAQS.find(item => item.id === 'card-countries')
+        : FAQS.find(item => (language === 'en' ? item.matchEn : item.match).test(text));
   if (!faq) return null;
+  const textByLanguage = {
+    title: language === 'en'
+      ? FAQ_TEXT[faq.id]?.titleEn || faq.title
+      : FAQ_TEXT[faq.id]?.titleEs || faq.title,
+    answer: language === 'en' ? faq.answerEn : faq.answer,
+    followup: language === 'en' ? faq.followupEn : faq.followup
+  };
   return {
     id: faq.id,
-    title: faq.title,
-    answer: faq.followup ? `${faq.answer}\n\n${faq.followup}` : faq.answer
+    title: textByLanguage.title,
+    language,
+    answer: textByLanguage.followup
+      ? `${textByLanguage.answer}\n\n${textByLanguage.followup}`
+      : textByLanguage.answer
   };
 }
 
 export function publicFaqKnowledge(content) {
   const faq = matchPublicFaq(content);
   if (!faq) return [];
+  const source = faqKnowledgeDocuments().find(doc =>
+    doc.id === `public-faq:${faq.id}:${faq.language}`
+  );
   return [{
     payload: {
       source: 'dracma_public_faq',
-      kb_language: 'es',
+      kb_language: faq.language,
       kb_title: faq.title,
       kb_answer: faq.answer,
-      content: `${faq.title} ${faq.answer}`
+      content: [
+        ...(source?.questions || []),
+        faq.answer
+      ].join('\n')
     }
   }];
+}
+
+export function faqKnowledgeDocuments() {
+  return FAQS.flatMap(faq => {
+    const docs = [];
+    for (const language of ['es', 'en']) {
+      const answer = language === 'en' ? faq.answerEn : faq.answer;
+      const followup = language === 'en' ? faq.followupEn : faq.followup;
+      const title = language === 'en' ? FAQ_TEXT[faq.id].titleEn : FAQ_TEXT[faq.id].titleEs;
+      const questions = language === 'en' ? FAQ_TEXT[faq.id].questionsEn : FAQ_TEXT[faq.id].questionsEs;
+      docs.push({
+        id: `public-faq:${faq.id}:${language}`,
+        title,
+        language,
+        answer: followup ? `${answer}\n\n${followup}` : answer,
+        question: questions[0],
+        questions
+      });
+    }
+    return docs;
+  });
 }

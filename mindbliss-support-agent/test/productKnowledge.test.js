@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isProductInquiry, salesFollowup } from '../src/productKnowledge.js';
+import { cardKnowledge, detectLanguage, isActivationIntent, isCardShippingQuestion, isPersonalCardIssue, isProductInquiry, salesFollowup } from '../src/productKnowledge.js';
 
 test('recognizes generic card and wallet inquiries without reclassifying personal cases', () => {
   for (const text of ['¿Cuánto cuesta la tarjeta virtual?', '¿Qué es la wallet?', 'What is the card price?']) {
@@ -19,9 +19,12 @@ test('card delivery states the fixed working-day period without disclaimers', ()
   assert.doesNotMatch(delivery.payload.kb_answer, /estimaci[oó]n|fecha garantizada|sin garant[ií]a/i);
 });
 
-test('card answers reference the official help center', () => {
+test('card answers reference the official help center and include English variants', () => {
+  assert.equal(detectLanguage('How much do the Dracma cards cost?'), 'en');
+  assert.equal(detectLanguage('¿Cuánto cuestan las tarjetas Dracma?'), 'es');
+
   assert.deepEqual(cardKnowledge('wallet'), []);
-  assert.equal(cardKnowledge('tarjeta').length, 2);
+  assert.equal(cardKnowledge('tarjeta').length, 4);
   for (const { payload } of cardKnowledge('tarjeta')) {
     assert.match(payload.kb_answer, /https:\/\/ayuda\.dracma\.club\/hc\/user-guide\/articles\//);
   }
@@ -52,4 +55,10 @@ test('recognizes card issuance and activation as product intent', () => {
   }
   assert.match(salesFollowup('es', { activation: true }), /emitirla y activarla/i);
   assert.doesNotMatch(salesFollowup('es', { activation: true }), /estimaci[oó]n|garant[ií]a|mindbliss/i);
+});
+
+test('detects English personal card incidents', () => {
+  for (const text of ['My card was rejected', 'My card was declined', 'My card is blocked']) {
+    assert.equal(isPersonalCardIssue(text), true, text);
+  }
 });

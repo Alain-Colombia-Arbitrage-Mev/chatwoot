@@ -2,6 +2,7 @@ import { fetchJson } from './http.js';
 import { GraphMemory } from './falkorGraph.js';
 import { contactHash, deterministicPointId } from './security.js';
 import { cleanText, redactPromptSensitiveText } from './triage.js';
+import { faqKnowledgeDocuments } from './publicFaqs.js';
 
 export class MemoryStore {
   constructor(config) {
@@ -52,7 +53,7 @@ export class MemoryStore {
       const p = hit.payload || {};
       return Number(p.account_id) === accountId && p.kb_scope === 'account' &&
         (p.tenant_id || '') === (this.config.tenantId || '') &&
-        ['chatwoot_kb_note', 'chatwoot_help_center', 'falkordb_kb'].includes(p.source) &&
+        ['chatwoot_kb_note', 'chatwoot_help_center', 'dracma_public_faq', 'falkordb_kb'].includes(p.source) &&
         cleanText(p.content || p.summary);
     });
     // Auto email replies require the reranker, including for a single candidate.
@@ -139,6 +140,103 @@ export class MemoryStore {
       }
     });
     return true;
+  }
+
+  async indexPublicFaqKnowledge(accountId) {
+    if (!this.vectorEnabled()) return { indexed: 0, removed: 0, reason: 'qdrant_disabled' };
+    const normalizedAccountId = Number(accountId);
+    if (!Number.isSafeInteger(normalizedAccountId) || normalizedAccountId <= 0) {
+      throw new Error('account_id must be a positive integer');
+    }
+
+    const docs = faqKnowledgeDocuments();
+    const activeIds = new Set(docs.map(doc =>
+      publicFaqPointId(this.config.tenantId, normalizedAccountId, doc.id)
+    ));
+    await this.ensureCollection();
+    const existingIds = await this.listPublicFaqPointIds(normalizedAccountId);
+    const now = new Date().toISOString();
+    const points = [];
+    for (const doc of docs) {
+      const content = redactSensitiveText(
+        `${doc.questions.join('\n')}\n${doc.answer}`
+      ).slice(0, this.config.storeMaxChars);
+      const vector = await this.embed(`passage: ${content}`);
+      points.push({
+        id: publicFaqPointId(this.config.tenantId, normalizedAccountId, doc.id),
+        vector,
+        payload: {
+          source: 'dracma_public_faq',
+          kb_scope: 'account',
+          kb_title: doc.title,
+          kb_answer: doc.answer.slice(0, this.config.storeMaxChars),
+          kb_language: doc.language,
+          kb_tags: ['faq', 'public-faq', doc.language],
+          kb_faq_id: doc.id,
+          account_id: normalizedAccountId,
+          conversation_id: '',
+          message_id: doc.id,
+          ...(this.config.tenantId ? { tenant_id: this.config.tenantId } : {}),
+          contact_hash: '',
+          category: 'general',
+          priority: 'normal',
+          support_reason: 'dracma_public_faq_sync',
+          ai_escalate: false,
+          content,
+          summary: doc.answer.slice(0, 700),
+          created_at: now,
+          updated_at: now
+        }
+      });
+    }
+
+    for (let offset = 0; offset < points.length; offset += 64) {
+      await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points?wait=true`, {
+        method: 'PUT',
+        body: { points: points.slice(offset, offset + 64) }
+      });
+    }
+
+    const staleIds = existingIds.filter(pointId => !activeIds.has(pointId));
+    if (staleIds.length) {
+      await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/delete?wait=true`, {
+        method: 'POST',
+        body: { points: staleIds }
+      });
+    }
+    return { indexed: points.length, removed: staleIds.length };
+  }
+
+  async listPublicFaqPointIds(accountId) {
+    const ids = [];
+    let offset = null;
+    const must = [
+      { key: 'account_id', match: { value: Number(accountId) } },
+      { key: 'kb_scope', match: { value: 'account' } },
+      { key: 'source', match: { value: 'dracma_public_faq' } },
+      this.config.tenantId
+        ? { key: 'tenant_id', match: { value: this.config.tenantId } }
+        : { is_empty: { key: 'tenant_id' } }
+    ];
+    do {
+      const body = {
+        limit: 256,
+        with_payload: false,
+        with_vector: false,
+        filter: { must }
+      };
+      if (offset !== null) body.offset = offset;
+      const response = await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/scroll`, {
+        method: 'POST',
+        body
+      });
+      const page = response?.result || {};
+      const points = Array.isArray(page.points) ? page.points : [];
+      ids.push(...points.map(point => point.id).filter(Boolean));
+      offset = page.next_page_offset ?? null;
+      if (points.length === 0) break;
+    } while (offset !== null);
+    return ids;
   }
 
   async ensureCollection() {
@@ -490,6 +588,10 @@ export function redactSensitiveText(text) {
 
 function helpCenterPointId(tenantId, accountId, articleId) {
   return deterministicPointId('chatwoot_help_center', tenantId || '', accountId, articleId);
+}
+
+function publicFaqPointId(tenantId, accountId, documentId) {
+  return deterministicPointId('dracma_public_faq', tenantId || '', accountId, documentId);
 }
 
 function positiveId(value) {

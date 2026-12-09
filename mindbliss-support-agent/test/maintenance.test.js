@@ -7,7 +7,7 @@ import {
 } from '../src/maintenance.js';
 
 function buildManager({ conversationsByPage = [[]], portals = [], articlesBySlug = {} } = {}) {
-  const operations = { deleted: [], purged: [], indexed: null };
+  const operations = { deleted: [], purged: [], indexed: null, publicFaqAccountId: null };
   const manager = new MaintenanceManager(
     {
       chatwoot: {},
@@ -37,6 +37,10 @@ function buildManager({ conversationsByPage = [[]], portals = [], articlesBySlug
         indexHelpCenterKnowledge: async (accountId, articles, options) => {
           operations.indexed = { accountId, articles, options };
           return { indexed: articles.length, removed: 1 };
+        },
+        indexPublicFaqKnowledge: async accountId => {
+          operations.publicFaqAccountId = accountId;
+          return { indexed: 24, removed: 0 };
         }
       }
     }
@@ -130,7 +134,8 @@ test('syncs published articles across active portals and leaves manual knowledge
 
   assert.deepEqual(result.portals, ['guia-dracma']);
   assert.equal(result.articles, 1);
-  assert.equal(result.indexed, 1);
+  assert.equal(result.indexed, 25);
+  assert.equal(operations.publicFaqAccountId, 2);
   assert.equal(operations.indexed.accountId, 2);
   assert.equal(operations.indexed.articles[0].content, 'Contenido actualizado');
   assert.deepEqual(operations.indexed.options, { portalSlugs: null });
@@ -206,7 +211,8 @@ test('uses the administrator session passed by Chatwoot for FAQ reads', async ()
       {
         memory: {
           vectorEnabled: () => true,
-          indexHelpCenterKnowledge: async () => ({ indexed: 0, removed: 0 })
+          indexHelpCenterKnowledge: async () => ({ indexed: 0, removed: 0 }),
+          indexPublicFaqKnowledge: async () => ({ indexed: 24, removed: 0 })
         }
       }
     );
