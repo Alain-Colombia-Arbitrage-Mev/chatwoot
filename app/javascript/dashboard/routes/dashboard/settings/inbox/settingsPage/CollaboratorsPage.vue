@@ -321,11 +321,7 @@ const navigateToAssignmentPolicyEdit = () => {
 
 const handleUpgrade = () => {
   if (!isOnChatwootCloud.value) {
-    window.open(
-      'https://dracma.club',
-      '_blank',
-      'noopener,noreferrer'
-    );
+    window.open('https://dracma.club', '_blank', 'noopener,noreferrer');
     return;
   }
 
