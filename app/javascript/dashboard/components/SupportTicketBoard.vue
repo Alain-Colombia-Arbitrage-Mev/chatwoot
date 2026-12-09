@@ -1,14 +1,19 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { formatNumber } from '@chatwoot/utils';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextInput from 'dashboard/components-next/input/Input.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
+import SupportMaintenanceAPI from 'dashboard/api/supportMaintenance';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useAlert } from 'dashboard/composables';
 
 const props = defineProps({
   tickets: { type: Array, default: () => [] },
@@ -29,11 +34,19 @@ const emit = defineEmits([
   'changeStatus',
   'changeEscalation',
   'loadMore',
+  'refresh',
 ]);
 
 const { t } = useI18n();
+const { isAdmin } = useAdmin();
+const route = useRoute();
 const searchQuery = ref('');
 const activeBoardFilter = ref('all');
+const maintenanceAction = ref('');
+const maintenanceDialogOpen = ref(false);
+const maintenanceConfirmation = ref('');
+const maintenanceLoading = ref(false);
+const maintenanceDialogRef = ref(null);
 
 const ACTIVE_STATUSES = new Set(['open', 'pending', 'snoozed']);
 const STATUS_OPTIONS = ['open', 'pending', 'snoozed', 'resolved'];
@@ -44,6 +57,27 @@ const PRIORITY_RANK = {
   medium: 2,
   low: 3,
 };
+const DESTRUCTIVE_ACTIONS = new Set(['purgeMemory', 'purgeConversations']);
+const MAINTENANCE_CONFIRMATIONS = {
+  purgeMemory: accountId => `BORRAR MEMORIA ${accountId}`,
+  purgeConversations: accountId => `BORRAR CONVERSACIONES ${accountId}`,
+};
+const accountId = computed(() => {
+  const id = Number(route.params.accountId);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+});
+const expectedMaintenanceConfirmation = computed(() => {
+  const buildConfirmation = MAINTENANCE_CONFIRMATIONS[maintenanceAction.value];
+  return accountId.value && buildConfirmation
+    ? buildConfirmation(accountId.value)
+    : '';
+});
+const maintenanceConfirmDisabled = computed(
+  () =>
+    DESTRUCTIVE_ACTIONS.has(maintenanceAction.value) &&
+    maintenanceConfirmation.value.trim() !==
+      expectedMaintenanceConfirmation.value
+);
 const ESCALATION_LABELS = new Set(['mb_ticket_escalated', 'mb_ai_escalate']);
 const ESCALATION_TRUE_ATTRIBUTES = [
   'support_escalated',
@@ -453,6 +487,68 @@ function onStatusChange(ticket, event) {
 function onEscalationChange(ticket, escalated) {
   emit('changeEscalation', { ticket, escalated });
 }
+
+async function syncFaqs() {
+  maintenanceLoading.value = true;
+  try {
+    const { data } = await SupportMaintenanceAPI.syncFaqs();
+    useAlert(
+      t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_SUCCESS', {
+        articles: data.articles,
+        removed: data.removed,
+      })
+    );
+  } catch (error) {
+    useAlert(
+      error?.response?.data?.error ||
+        t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_FAILED')
+    );
+  } finally {
+    maintenanceLoading.value = false;
+  }
+}
+
+function openMaintenanceDialog(action) {
+  maintenanceAction.value = action;
+  maintenanceConfirmation.value = '';
+  maintenanceDialogRef.value?.open();
+  maintenanceDialogOpen.value = true;
+}
+
+function closeMaintenanceDialog() {
+  maintenanceDialogOpen.value = false;
+  maintenanceConfirmation.value = '';
+}
+
+async function confirmMaintenance() {
+  if (maintenanceConfirmDisabled.value || !isAdmin.value) return;
+  maintenanceLoading.value = true;
+  try {
+    if (maintenanceAction.value === 'purgeMemory') {
+      await SupportMaintenanceAPI.purgeMemory(maintenanceConfirmation.value);
+      useAlert(t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.MEMORY_SUCCESS'));
+    } else {
+      const { data } = await SupportMaintenanceAPI.purgeConversations(
+        maintenanceConfirmation.value
+      );
+      useAlert(
+        t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_SUCCESS', {
+          count: data.conversations_queued,
+        })
+      );
+      emit('refresh');
+    }
+    maintenanceDialogRef.value?.close();
+    closeMaintenanceDialog();
+  } catch (error) {
+    useAlert(
+      error?.response?.data?.error ||
+        t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.PURGE_FAILED')
+    );
+  } finally {
+    maintenanceLoading.value = false;
+  }
+}
 </script>
 
 <template>
@@ -539,6 +635,36 @@ function onEscalationChange(ticket, escalated) {
             {{ formatNumber(item.value) }}
           </span>
         </button>
+      </div>
+
+      <div v-if="isAdmin" class="flex flex-wrap gap-2 mt-3">
+        <Button
+          size="xs"
+          color="teal"
+          variant="faded"
+          icon="i-lucide-book-open-check"
+          :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_FAQS')"
+          :is-loading="maintenanceLoading && !maintenanceDialogOpen"
+          @click="syncFaqs"
+        />
+        <Button
+          size="xs"
+          color="amber"
+          variant="faded"
+          icon="i-lucide-eraser"
+          :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.PURGE_MEMORY')"
+          :disabled="maintenanceLoading"
+          @click="openMaintenanceDialog('purgeMemory')"
+        />
+        <Button
+          size="xs"
+          color="ruby"
+          variant="faded"
+          icon="i-lucide-trash-2"
+          :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.PURGE_CONVERSATIONS')"
+          :disabled="maintenanceLoading"
+          @click="openMaintenanceDialog('purgeConversations')"
+        />
       </div>
 
       <NextInput
@@ -839,4 +965,42 @@ function onEscalationChange(ticket, escalated) {
       </p>
     </div>
   </section>
+
+  <Dialog
+    ref="maintenanceDialogRef"
+    type="alert"
+    width="md"
+    :title="
+      maintenanceAction === 'purgeMemory'
+        ? t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.MEMORY_DIALOG_TITLE')
+        : t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_DIALOG_TITLE')
+    "
+    :description="
+      maintenanceAction === 'purgeMemory'
+        ? t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.MEMORY_DIALOG_DESCRIPTION')
+        : t(
+            'CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_DIALOG_DESCRIPTION'
+          )
+    "
+    :confirm-button-label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONFIRM')"
+    :is-loading="maintenanceLoading"
+    :disable-confirm-button="maintenanceConfirmDisabled"
+    @confirm="confirmMaintenance"
+    @close="closeMaintenanceDialog"
+  >
+    <div v-if="maintenanceDialogOpen" class="flex flex-col gap-2">
+      <p class="m-0 text-sm text-n-slate-11">
+        {{
+          t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.TYPE_TO_CONFIRM', {
+            phrase: expectedMaintenanceConfirmation,
+          })
+        }}
+      </p>
+      <NextInput
+        v-model="maintenanceConfirmation"
+        :placeholder="expectedMaintenanceConfirmation"
+        :aria-label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONFIRMATION_LABEL')"
+      />
+    </div>
+  </Dialog>
 </template>

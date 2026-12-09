@@ -81,6 +81,23 @@
         "NOT_RESOLUTIVE": "Not resolutive",
         "ENDED": "Ended",
         "NOT_ENDED": "Not ended"
+      },
+      "MAINTENANCE": {
+        "SYNC_FAQS": "Update FAQs",
+        "SYNC_SUCCESS": "FAQs updated: {articles} articles, {removed} old entries removed.",
+        "SYNC_FAILED": "Could not update the FAQ knowledge.",
+        "PURGE_MEMORY": "Clear memory",
+        "PURGE_CONVERSATIONS": "Delete conversations",
+        "MEMORY_DIALOG_TITLE": "Clear conversation memory",
+        "MEMORY_DIALOG_DESCRIPTION": "This removes learned conversation memory for this account. FAQ knowledge and conversations stay intact.",
+        "CONVERSATIONS_DIALOG_TITLE": "Delete all conversations",
+        "CONVERSATIONS_DIALOG_DESCRIPTION": "This permanently queues every conversation in this account for deletion and removes their conversation memory. FAQ knowledge stays intact.",
+        "TYPE_TO_CONFIRM": "Type {phrase} to confirm.",
+        "CONFIRMATION_LABEL": "Confirmation phrase",
+        "CONFIRM": "Continue",
+        "MEMORY_SUCCESS": "Conversation memory cleared.",
+        "CONVERSATIONS_SUCCESS": "{count} conversations queued for deletion. Their memory was cleared.",
+        "PURGE_FAILED": "The maintenance action could not be completed."
       }
     },
     "FILTER_ALL": "All",

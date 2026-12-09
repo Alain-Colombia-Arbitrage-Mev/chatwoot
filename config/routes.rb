@@ -196,6 +196,11 @@ Rails.application.routes.draw do
           namespace :channels do
             resource :twilio_channel, only: [:create]
           end
+          resource :support_maintenance, only: [] do
+            post :faq_sync
+            post :memory_purge
+            post :conversations_purge
+          end
           resources :conversations, only: [:index, :create, :show, :update, :destroy] do
             collection do
               get :meta

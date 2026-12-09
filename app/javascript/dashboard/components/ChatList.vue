@@ -1249,6 +1249,7 @@ watch(appliedFilters, () => resetBulkActions());
       @change-status="onTicketChangeStatus"
       @change-escalation="onTicketChangeEscalation"
       @load-more="loadMoreConversations"
+      @refresh="resetAndFetchData"
     />
     <ConversationList
       v-else

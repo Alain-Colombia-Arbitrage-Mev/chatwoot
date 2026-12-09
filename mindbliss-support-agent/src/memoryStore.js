@@ -219,6 +219,162 @@ export class MemoryStore {
     return Array.isArray(response?.result?.points) ? response.result.points : [];
   }
 
+
+  async purgeChatMemory(accountId, { conversationIds = null } = {}) {
+    if (!this.vectorEnabled()) return { deleted: false, reason: 'qdrant_disabled', conversations: 0 };
+    const normalizedAccountId = Number(accountId);
+    if (!Number.isSafeInteger(normalizedAccountId) || normalizedAccountId <= 0) {
+      throw new Error('account_id must be a positive integer');
+    }
+
+    const conversations = Array.isArray(conversationIds)
+      ? Array.from(new Set(conversationIds.map(value => String(value)).filter(value => /^[1-9]\d*$/.test(value))))
+      : [];
+    const must = [
+      { key: 'account_id', match: { value: normalizedAccountId } },
+      this.config.tenantId
+        ? { key: 'tenant_id', match: { value: this.config.tenantId } }
+        : { is_empty: { key: 'tenant_id' } }
+    ];
+    if (conversations.length) {
+      must.push({ key: 'conversation_id', match: { any: conversations } });
+    }
+
+    await this.ensureCollection();
+    await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/delete?wait=true`, {
+      method: 'POST',
+      body: {
+        filter: {
+          must,
+          must_not: [
+            { key: 'kb_scope', match: { value: 'account' } }
+          ]
+        }
+      }
+    });
+    return {
+      deleted: true,
+      conversations: conversations.length || null,
+      scope: conversations.length ? 'selected' : 'account'
+    };
+  }
+
+  async indexHelpCenterKnowledge(accountId, articles, { portalSlugs = null } = {}) {
+    if (!this.vectorEnabled()) return { indexed: 0, removed: 0, reason: 'qdrant_disabled' };
+    const normalizedAccountId = Number(accountId);
+    if (!Number.isSafeInteger(normalizedAccountId) || normalizedAccountId <= 0) {
+      throw new Error('account_id must be a positive integer');
+    }
+    if (!Array.isArray(articles)) throw new Error('articles must be an array');
+
+    const scopes = Array.isArray(portalSlugs)
+      ? new Set(portalSlugs.map(slug => cleanText(slug)).filter(Boolean))
+      : null;
+    const published = articles
+      .filter(article => article?.status === 'published' && cleanText(article.content))
+      .filter(article => !scopes || scopes.has(cleanText(article.portal_slug || article.portal?.slug)))
+      .map(article => ({
+        ...article,
+        pointId: helpCenterPointId(this.config.tenantId, normalizedAccountId, article.id)
+      }));
+    const activeIds = new Set(published.map(article => article.pointId));
+
+    await this.ensureCollection();
+    const existingIds = await this.listHelpCenterPointIds(normalizedAccountId, {
+      portalSlugs: scopes ? [...scopes] : null
+    });
+    const points = [];
+    for (const article of published) {
+      const content = redactSensitiveText(cleanText(`${article.title || ''}\n\n${article.content || ''}`)).slice(0, this.config.storeMaxChars);
+      const answer = redactSensitiveText(cleanText(article.content || '')).slice(0, this.config.storeMaxChars);
+      const vector = await this.embed(`passage: ${content}`);
+      points.push({
+        id: article.pointId,
+        vector,
+        payload: {
+          source: 'chatwoot_help_center',
+          kb_scope: 'account',
+          kb_title: cleanText(article.title || '').slice(0, 200),
+          kb_answer: answer,
+          kb_language: article.locale || '',
+          kb_tags: Array.isArray(article.meta?.tags) ? article.meta.tags : [],
+          kb_article_id: Number(article.id),
+          kb_slug: article.slug || '',
+          kb_portal_slug: cleanText(article.portal_slug || article.portal?.slug || ''),
+          account_id: normalizedAccountId,
+          conversation_id: '',
+          message_id: `help-center:${article.id}`,
+          ...(this.config.tenantId ? { tenant_id: this.config.tenantId } : {}),
+          contact_hash: '',
+          category: 'general',
+          priority: 'normal',
+          support_reason: 'chatwoot_help_center_sync',
+          ai_escalate: false,
+          content,
+          summary: cleanText(article.description || article.content || '').slice(0, 700),
+          created_at: new Date().toISOString(),
+          updated_at: new Date(Number(article.updated_at) * 1000 || Date.now()).toISOString()
+        }
+      });
+    }
+
+    for (let offset = 0; offset < points.length; offset += 64) {
+      await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points?wait=true`, {
+        method: 'PUT',
+        body: { points: points.slice(offset, offset + 64) }
+      });
+    }
+
+    const staleIds = existingIds.filter(pointId => !activeIds.has(pointId));
+    if (staleIds.length) {
+      await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/delete?wait=true`, {
+        method: 'POST',
+        body: {
+          filter: {
+            must: [{ has_id: staleIds }]
+          }
+        }
+      });
+    }
+    return { indexed: points.length, removed: staleIds.length };
+  }
+
+  async listHelpCenterPointIds(accountId, { portalSlugs = null } = {}) {
+    const ids = [];
+    let offset = null;
+    const scopes = Array.isArray(portalSlugs)
+      ? Array.from(new Set(portalSlugs.map(slug => cleanText(slug)).filter(Boolean)))
+      : [];
+    do {
+      const must = [
+        { key: 'account_id', match: { value: Number(accountId) } },
+        { key: 'kb_scope', match: { value: 'account' } },
+        { key: 'source', match: { value: 'chatwoot_help_center' } },
+        this.config.tenantId
+          ? { key: 'tenant_id', match: { value: this.config.tenantId } }
+          : { is_empty: { key: 'tenant_id' } }
+      ];
+      if (scopes.length) must.push({ key: 'kb_portal_slug', match: { any: scopes } });
+      const body = {
+        limit: 256,
+        with_payload: false,
+        with_vector: false,
+        filter: { must }
+      };
+      if (offset !== null) body.offset = offset;
+      const response = await this.qdrant(`/collections/${encodeURIComponent(this.config.collection)}/points/scroll`, {
+        method: 'POST',
+        body
+      });
+      const page = response?.result || {};
+      const points = Array.isArray(page.points) ? page.points : [];
+      ids.push(...points.map(point => point.id).filter(Boolean));
+      offset = page.next_page_offset ?? null;
+      if (points.length === 0) break;
+    } while (offset !== null);
+    return ids;
+  }
+
   async rerank(query, hits) {
     const response = await fetchJson(this.config.rerankUrl, {
       method: 'POST',
@@ -330,6 +486,10 @@ function dedupeMemories(memories) {
 
 export function redactSensitiveText(text) {
   return redactPromptSensitiveText(text);
+}
+
+function helpCenterPointId(tenantId, accountId, articleId) {
+  return deterministicPointId('chatwoot_help_center', tenantId || '', accountId, articleId);
 }
 
 function positiveId(value) {

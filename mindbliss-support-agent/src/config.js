@@ -96,6 +96,13 @@ export function readConfig(env = process.env) {
       labelPrefix: env.SUPPORT_TICKET_LABEL_PREFIX || 'mb_ticket',
       maxContentChars: intFrom(env.SUPPORT_TICKET_MAX_CONTENT_CHARS, 8000)
     },
+    maintenance: {
+      enabled: boolFrom(env.SUPPORT_MAINTENANCE_ENABLED, false),
+      token: env.SUPPORT_MAINTENANCE_TOKEN || '',
+      maxPages: intFrom(env.SUPPORT_MAINTENANCE_MAX_PAGES, 200),
+      maxConversations: intFrom(env.SUPPORT_MAINTENANCE_MAX_CONVERSATIONS, 10000),
+      maxArticles: intFrom(env.SUPPORT_MAINTENANCE_MAX_ARTICLES, 5000)
+    },
     memory: {
       enabled: boolFrom(env.MEMORY_ENABLED, true),
       qdrantUrl: stripTrailingSlash(env.QDRANT_URL || ''),

@@ -35,6 +35,33 @@ export class ChatwootClient {
     return this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}`);
   }
 
+  async deleteConversation(accountId, conversationId) {
+    return this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async listPortals(accountId) {
+    const data = await this.request(`/api/v1/accounts/${accountId}/portals`);
+    return Array.isArray(data?.payload) ? data.payload : [];
+  }
+
+  async listPublishedArticles(accountId, portalSlug) {
+    const articles = [];
+    for (let page = 1; ; page += 1) {
+      const query = new URLSearchParams({
+        page: String(page),
+        status: 'published'
+      });
+      const data = await this.request(`/api/v1/accounts/${accountId}/portals/${encodeURIComponent(portalSlug)}/articles?${query}`);
+      const payload = Array.isArray(data?.payload) ? data.payload : [];
+      articles.push(...payload);
+      const total = Number(data?.meta?.articles_count);
+      if (payload.length === 0 || (Number.isSafeInteger(total) && articles.length >= total)) break;
+    }
+    return articles;
+  }
+
   async searchContacts(accountId, q) {
     const query = new URLSearchParams({ q: String(q || '') });
     const data = await this.request(`/api/v1/accounts/${accountId}/contacts/search?${query}`);

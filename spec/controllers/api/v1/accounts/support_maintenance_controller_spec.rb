@@ -1,0 +1,75 @@
+require 'rails_helper'
+
+RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
+  let(:account) { create(:account) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:agent) { create(:user, account: account, role: :agent) }
+  let(:response_body) { { articles: 4, indexed: 4, removed: 1 }.to_json }
+  let(:agent_response) do
+    instance_double(
+      HTTParty::Response,
+      code: 200,
+      parsed_response: JSON.parse(response_body)
+    )
+  end
+
+  before do
+    allow(HTTParty).to receive(:post).and_return(agent_response)
+  end
+
+  around do |example|
+    with_modified_env(
+      SUPPORT_AGENT_INTERNAL_URL: 'http://mindbliss-support-agent:9108',
+      SUPPORT_MAINTENANCE_TOKEN: 'maintenance-token'
+    ) { example.run }
+  end
+
+  describe 'POST /api/v1/accounts/{account.id}/support_maintenance/faq_sync' do
+    it 'rejects an agent from forwarding maintenance operations' do
+      post "/api/v1/accounts/#{account.id}/support_maintenance/faq_sync",
+           headers: agent.create_new_auth_token,
+           as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(HTTParty).not_to have_received(:post)
+    end
+
+    it 'forwards an administrator FAQ sync with the authenticated account id' do
+      post "/api/v1/accounts/#{account.id}/support_maintenance/faq_sync",
+           params: { portal_slug: 'guia-dracma' },
+           headers: admin.create_new_auth_token,
+           as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('articles' => 4, 'indexed' => 4, 'removed' => 1)
+      expect(HTTParty).to have_received(:post) do |url, options|
+        expect(url).to eq('http://mindbliss-support-agent:9108/maintenance/faq/sync')
+        expect(options[:headers]['Authorization']).to eq('Bearer maintenance-token')
+        expect(JSON.parse(options[:body])).to eq(
+          'account_id' => account.id,
+          'portal_slug' => 'guia-dracma'
+        )
+      end
+    end
+  end
+
+  describe 'POST /api/v1/accounts/{account.id}/support_maintenance/conversations_purge' do
+    it 'forwards the exact typed confirmation and never accepts an account override' do
+      post "/api/v1/accounts/#{account.id}/support_maintenance/conversations_purge",
+           params: {
+             confirm: "BORRAR CONVERSACIONES #{account.id}",
+             account_id: account.id + 1
+           },
+           headers: admin.create_new_auth_token,
+           as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(HTTParty).to have_received(:post) do |_url, options|
+        expect(JSON.parse(options[:body])).to eq(
+          'account_id' => account.id,
+          'confirm' => "BORRAR CONVERSACIONES #{account.id}"
+        )
+      end
+    end
+  end
+end

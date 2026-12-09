@@ -5,11 +5,13 @@ import { WebhookProcessor } from './processor.js';
 import { ConversationImporter } from './conversationImporter.js';
 import { TicketManager, ValidationError } from './ticketManager.js';
 import { runStressCorpus } from './stressCorpus.js';
+import { MaintenanceError, MaintenanceManager } from './maintenance.js';
 
 const config = readConfig();
 const processor = new WebhookProcessor(config);
 const importer = new ConversationImporter(config);
 const tickets = new TicketManager(config);
+const maintenance = new MaintenanceManager(config);
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -46,6 +48,10 @@ const server = http.createServer(async (req, res) => {
 
     if (req.url.startsWith('/tickets')) {
       return handleTickets(req, res);
+    }
+
+    if (req.url.startsWith('/maintenance/')) {
+      return handleMaintenance(req, res);
     }
 
     if (req.method !== 'POST' || req.url !== '/webhooks/chatwoot') {
@@ -188,5 +194,41 @@ function ticketAuthError(req) {
   if (!config.tickets.enabled) return { status: 404, error: 'not_found' };
   if (!config.tickets.token) return { status: 503, error: 'tickets_not_configured' };
   if (getBearerToken(req.headers) !== config.tickets.token) return { status: 401, error: 'invalid_ticket_token' };
+  return null;
+}
+
+
+async function handleMaintenance(req, res) {
+  const authError = maintenanceAuthError(req);
+  if (authError) return json(res, authError.status, { error: authError.error });
+
+  if (req.method !== 'POST') return json(res, 404, { error: 'not_found' });
+  try {
+    const rawBody = await readBody(req, config.maxBodyBytes);
+    const body = rawBody ? JSON.parse(rawBody) : {};
+    if (req.url === '/maintenance/conversations/purge') {
+      return json(res, 200, await maintenance.purgeConversations(body));
+    }
+    if (req.url === '/maintenance/memory/purge') {
+      return json(res, 200, await maintenance.purgeMemory(body));
+    }
+    if (req.url === '/maintenance/faq/sync') {
+      return json(res, 200, await maintenance.syncFaqs(body));
+    }
+    return json(res, 404, { error: 'not_found' });
+  } catch (error) {
+    if (error instanceof SyntaxError) return json(res, 400, { error: 'invalid_json' });
+    if (error instanceof MaintenanceError) return json(res, error.statusCode, { error: error.code });
+    console.error(JSON.stringify({ level: 'error', msg: 'maintenance_request_failed', error: error.message }));
+    return json(res, 502, { error: 'maintenance_operation_failed' });
+  }
+}
+
+function maintenanceAuthError(req) {
+  if (!config.maintenance.enabled) return { status: 404, error: 'not_found' };
+  if (!config.maintenance.token) return { status: 503, error: 'maintenance_not_configured' };
+  if (getBearerToken(req.headers) !== config.maintenance.token) {
+    return { status: 401, error: 'invalid_maintenance_token' };
+  }
   return null;
 }

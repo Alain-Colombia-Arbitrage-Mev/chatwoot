@@ -277,3 +277,23 @@ The bridge stores the note as account-level knowledge in Qdrant (and FalkorDB
 only outside isolated mode),
 adds labels to the conversation, and replies with a private confirmation note
 containing `MB-KB-ID`. Public customer messages are never created by this flow.
+
+
+## FAQ and memory maintenance
+
+Set `SUPPORT_MAINTENANCE_ENABLED=true` and a long random
+`SUPPORT_MAINTENANCE_TOKEN` on the support agent. Set the same token and
+`SUPPORT_AGENT_INTERNAL_URL=http://mindbliss-support-agent:9108` on the Chatwoot
+web container. The **Support CRM** page then shows these admin-only actions:
+
+- **Update FAQs** reads published Help Center articles, upserts them into Qdrant,
+  and removes only stale `chatwoot_help_center` entries for the same account and
+  tenant. Manual `chatwoot_kb_note` knowledge is preserved.
+- **Clear memory** removes learned conversation memories while preserving FAQ
+  knowledge and Chatwoot conversations.
+- **Delete conversations** first queues every account conversation for Chatwoot
+  deletion, then clears learned conversation memory. It requires the exact
+  confirmation phrase shown in the dialog and never runs from a one-click action.
+
+The destructive actions use the authenticated Chatwoot administrator session.
+The browser never receives either the Chatwoot API token or the maintenance token.

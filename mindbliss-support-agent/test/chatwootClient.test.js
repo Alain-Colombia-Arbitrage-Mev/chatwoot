@@ -79,3 +79,49 @@ test('preserves existing labels and does not rewrite labels on a repeat or faile
   };
   await assert.rejects(client.addLabels(3, 5, ['mb_ticket']), /cannot read labels/);
 });
+
+test('deletes a conversation through the account-scoped Chatwoot endpoint', async () => {
+  const requests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), method: init.method });
+    return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  try {
+    const client = new ChatwootClient({
+      baseUrl: 'http://rails:3000',
+      apiAccessToken: 'token',
+      timeoutMs: 1000
+    });
+    await client.deleteConversation(2, 55);
+    assert.equal(requests[0].method, 'DELETE');
+    assert.match(requests[0].url, /\/api\/v1\/accounts\/2\/conversations\/55$/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('loads every published help center article page', async () => {
+  const client = new ChatwootClient({ baseUrl: 'http://rails:3000', apiAccessToken: 'token' });
+  const pages = [];
+  client.request = async path => {
+    pages.push(path);
+    if (path.includes('page=1')) {
+      return {
+        payload: [{ id: 1, title: 'One' }],
+        meta: { articles_count: 2 }
+      };
+    }
+    return {
+      payload: [{ id: 2, title: 'Two' }],
+      meta: { articles_count: 2 }
+    };
+  };
+
+  const articles = await client.listPublishedArticles(2, 'guia-dracma');
+
+  assert.deepEqual(articles.map(article => article.id), [1, 2]);
+  assert.equal(pages.length, 2);
+  assert.match(pages[0], /status=published/);
+});
