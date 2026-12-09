@@ -19,6 +19,7 @@ export function readConfig(env = process.env) {
       ticketLedgerFile: env.SUPPORT_TICKET_LEDGER_FILE || '/app/data/crm-tickets.json',
       baseUrl: stripTrailingSlash(env.CHATWOOT_BASE_URL || 'http://rails:3000'),
       apiAccessToken: env.CHATWOOT_API_ACCESS_TOKEN || '',
+      supportApiAccessToken: env.SUPPORT_API_ACCESS_TOKEN || '',
       timeoutMs: intFrom(env.CHATWOOT_API_TIMEOUT_MS, 15000),
       pilotAccountId: intFrom(env.CHATWOOT_PILOT_ACCOUNT_ID, 0),
       pilotInboxIds: idListFrom(env.CHATWOOT_PILOT_INBOX_ID),

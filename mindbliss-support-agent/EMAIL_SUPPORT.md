@@ -32,6 +32,12 @@ EMAIL_SUPPORT_MIN_RELEVANCE=0.7
 Use a separate route, team, bot and verified sender for another company. An inbox
 not explicitly listed receives no automatic email response from this bridge.
 
+The inbox webhook uses `CHATWOOT_API_ACCESS_TOKEN`, which belongs to the AgentBot.
+For local CRM operations that need account-wide conversation access, configure
+`SUPPORT_API_ACCESS_TOKEN` with an access token owned by a Dracma administrator.
+The ticket API uses that dedicated token and falls back to the bot token only in
+local development where no administrator token is configured.
+
 ## Response policy
 
 - Every new incoming email may receive one automated reply. Replayed webhooks are
