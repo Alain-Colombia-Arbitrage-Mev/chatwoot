@@ -136,7 +136,6 @@ export class MaintenanceManager {
 
     return new ChatwootClient({
       ...this.config.chatwoot,
-      apiAccessToken: this.config.chatwoot.apiAccessToken,
       authHeaders: {
         'access-token': token,
         client: auth.client,

@@ -251,11 +251,12 @@ export class ChatwootClient {
   }
 
   request(path, { method = 'GET', body } = {}) {
-    const headers = {
-      'Content-Type': 'application/json',
-      api_access_token: this.token,
-      ...this.authHeaders
-    };
+    const headers = { 'Content-Type': 'application/json' };
+    if (this.authHeaders['access-token']) {
+      Object.assign(headers, this.authHeaders);
+    } else {
+      headers.api_access_token = this.token;
+    }
     if (this.forwardedProto) headers['X-Forwarded-Proto'] = this.forwardedProto;
 
     return fetchJson(`${this.baseUrl}${path}`, {
