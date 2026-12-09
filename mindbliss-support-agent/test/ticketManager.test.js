@@ -69,6 +69,32 @@ test('creates a ticket and resolves assignee by email', async () => {
   assert.equal(calls.some(call => call[0] === 'labels' && call[3].includes('mb_ticket_created')), true);
 });
 
+test('reuses an existing contact in the ticket inbox before creating a ticket', async () => {
+  const calls = [];
+  const chatwoot = {
+    searchContacts: async () => [{ id: 44, email: 'cliente@example.com' }],
+    createConversation: async (...args) => {
+      calls.push(['conversation', ...args]);
+      return { id: 78, status: 'open' };
+    },
+    addLabels: async () => {},
+    updateConversationCustomAttributes: async () => {},
+  };
+  const manager = new TicketManager({
+    tickets: { accountId: 2, inboxId: 7, labelPrefix: 'mb_ticket', maxContentChars: 8000 },
+    chatwoot: {}
+  }, { chatwoot });
+  const result = await manager.create({
+    email: 'cliente@example.com',
+    content: 'Consulta sin respuesta',
+    source_id: 'mb-auto-ticket-2-401',
+  });
+  assert.equal(result.ticket.id, 78);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][2].contactId, 44);
+  assert.equal(calls[0][2].sourceId, 'mb-auto-ticket-2-401');
+});
+
 test('closes a ticket with resolved status and private note', async () => {
   const calls = [];
   const chatwoot = {

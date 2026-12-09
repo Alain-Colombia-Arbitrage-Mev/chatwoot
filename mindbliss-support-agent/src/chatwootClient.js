@@ -70,11 +70,12 @@ export class ChatwootClient {
     return Array.isArray(payload) ? payload : [];
   }
 
-  async createContact(accountId, { inboxId, name, email, phoneNumber, identifier, customAttributes = {} }) {
+  async createContact(accountId, { inboxId, sourceId, name, email, phoneNumber, identifier, customAttributes = {} }) {
     const data = await this.request(`/api/v1/accounts/${accountId}/contacts`, {
       method: 'POST',
       body: {
         inbox_id: inboxId,
+        source_id: sourceId,
         name,
         email,
         phone_number: phoneNumber,

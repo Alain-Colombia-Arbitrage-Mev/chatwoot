@@ -525,6 +525,124 @@ test('an explicit email route handles mail independently of the widget pilot inb
   assert.equal((await processor.process(payload)).status, 'email_draft_created');
 });
 
+test('unanswered questions create and link a CRM ticket exactly once', async () => {
+  const replies = [];
+  const ticketCalls = [];
+  const attributes = [];
+  let existingTicket = null;
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [3], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: {
+      enabled: true,
+      autoCreate: true,
+      accountId: 3,
+      inboxId: 4,
+      defaultPriority: 'high',
+      defaultCategory: 'sin_respuesta',
+      labelPrefix: 'mb_ticket',
+      maxContentChars: 8000,
+    },
+    knowledge: { chatMinRelevance: 0.7 },
+    routing: { enabled: false }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      recentMessages: async () => existingTicket ? [{
+        private: true,
+        content: `**Ticket CRM creado automáticamente: #91**\nConversación del ticket: 91\nMB-CRM-TICKET: message_created:401:no-delivery`,
+      }] : [],
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => replies.push(message),
+      updateConversationCustomAttributes: async (_account, _conversation, values) => attributes.push(values),
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => assert.fail('unknown question must not select a document'),
+      ask: async () => assert.fail('unknown question must not use free text')
+    },
+    memory: {
+      related: async () => [],
+      approvedKnowledge: async () => [],
+      store: async () => true
+    },
+    tickets: {
+      create: async input => {
+        ticketCalls.push(input);
+        return { status: 'ticket_created', ticket: { id: 91, display_id: 17 } };
+      }
+    }
+  });
+
+  const payload = {
+    event: 'message_created',
+    message_type: 'incoming',
+    id: 401,
+    content: '¿Puedo cambiar el color de la app?',
+    account: { id: 3 },
+    inbox: { id: 3 },
+    conversation: { id: 80 },
+    sender: { id: 12, name: 'Cliente', email: 'cliente@example.com' }
+  };
+  const first = await processor.process(payload);
+  assert.deepEqual(first.crmTicket, { id: 91, displayId: 17 });
+  assert.equal(ticketCalls.length, 1);
+  assert.equal(ticketCalls[0].account_id, 3);
+  assert.equal(ticketCalls[0].inbox_id, 4);
+  assert.equal(ticketCalls[0].priority, 'high');
+  assert.equal(ticketCalls[0].category, 'sin_respuesta');
+  assert.match(ticketCalls[0].content, /cambiar el color/);
+  assert.match(ticketCalls[0].note, /Conversacion origen: 80/);
+  assert.ok(replies.some(message => message.privateMessage && /Ticket CRM creado automáticamente: #17/.test(message.content)));
+  assert.equal(attributes.at(-1).support_crm_ticket_id, 91);
+
+  existingTicket = true;
+  const replay = await processor.process(payload);
+  assert.deepEqual(replay.crmTicket, { id: 91, displayId: 91, existing: true });
+  assert.equal(ticketCalls.length, 1);
+});
+
+test('reports a CRM ticket failure while preserving the support handoff', async () => {
+  const replies = [];
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [3], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, autoCreate: true, accountId: 3, inboxId: 4, labelPrefix: 'mb_ticket' },
+    knowledge: { chatMinRelevance: 0.7 },
+    routing: { enabled: false }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      recentMessages: async () => [],
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => replies.push(message),
+      updateConversationCustomAttributes: async () => {},
+    },
+    supportBrain: { selectChatKnowledge: async () => null, ask: async () => assert.fail('must not use free text') },
+    memory: { related: async () => [], approvedKnowledge: async () => [], store: async () => true },
+    tickets: {
+      create: async () => { throw new Error('CRM unavailable'); }
+    }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    id: 402,
+    content: '¿Puedo cambiar el color de la app?',
+    account: { id: 3 },
+    inbox: { id: 3 },
+    conversation: { id: 81 },
+    sender: { id: 12, name: 'Cliente' }
+  });
+  assert.equal(result.status, 'private_note_created');
+  assert.equal(result.crmTicketError, 'CRM unavailable');
+  assert.ok(replies.some(message => message.privateMessage && /revisar manualmente/.test(message.content)));
+});
+
 test('help center widget inbox is served by the pilot and escalates to a ticket without safe knowledge', async () => {
   const notes = [];
   const labels = [];

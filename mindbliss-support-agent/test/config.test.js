@@ -77,6 +77,25 @@ test('configures ticket operations from dedicated env without making token boot-
   assert.equal(cfg.tickets.accountId, 3);
   assert.equal(cfg.tickets.inboxId, 7);
   assert.equal(cfg.tickets.token, 'ticket-token');
+  assert.equal(cfg.tickets.autoCreate, true);
+  assert.equal(cfg.tickets.defaultPriority, 'high');
+  assert.equal(cfg.tickets.defaultCategory, 'sin_respuesta');
+});
+
+test('automatic CRM tickets require an explicit ticket inbox', () => {
+  const env = {
+    CHATWOOT_WEBHOOK_SECRET: 'webhook-secret',
+    CHATWOOT_API_ACCESS_TOKEN: 'chatwoot-token',
+    CHATWOOT_BASE_URL: 'http://rails:3000',
+    VP_SUPPORT_AI_URL: 'http://vp-support:9096',
+    VP_SUPPORT_AI_TOKEN: 'support-token',
+    MEMORY_ENABLED: 'false',
+    SUPPORT_TICKET_AUTO_CREATE: 'true',
+  };
+  assert.throws(() => readConfig(env), /SUPPORT_TICKET_AUTO_CREATE/);
+  assert.throws(() => readConfig({ ...env, SUPPORT_TICKET_ACCOUNT_ID: '3' }), /SUPPORT_TICKET_AUTO_CREATE/);
+  const disabled = readConfig({ ...env, SUPPORT_TICKET_AUTO_CREATE: 'false' });
+  assert.equal(disabled.tickets.autoCreate, false);
 });
 
 test('configures automatic support routing', () => {

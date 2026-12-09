@@ -37,11 +37,12 @@ export class TicketManager {
     const input = normalizeCreateTicket(raw, this.config.tickets);
     const assigneeId = await this.resolveAssigneeId(input.accountId, input.assigneeId, input.assigneeEmail);
     const contact = await this.resolveContact(input);
-    const sourceId = input.sourceId || sourceIdFor(contact, input.inboxId) || input.contact.email ||
+    const sourceId = input.sourceId || input.contact.email ||
       input.contact.phoneNumber || input.contact.identifier || `mindbliss-ticket-${Date.now()}`;
 
+    const contactInbox = await this.ensureContactInbox(input, contact, sourceId);
     const conversation = await this.chatwoot.createConversation(input.accountId, {
-      sourceId,
+      sourceId: contactInbox?.source_id || sourceId,
       inboxId: input.inboxId,
       contactId: contact.id,
       subject: input.subject,
@@ -176,8 +177,35 @@ export class TicketManager {
     return positiveInt(match.id, 'assignee_id');
   }
 
+  async ensureContactInbox(input, contact, sourceId) {
+    const existing = (contact?.contact_inboxes || []).find(item =>
+      Number(item?.inbox?.id) === Number(input.inboxId) && item?.source_id
+    );
+    if (existing) return existing;
+    if (!input.contactId) return null;
+    if (!input.contact.email && !input.contact.phoneNumber && !input.contact.identifier) {
+      return null;
+    }
+    const contactData = await this.chatwoot.createContact(input.accountId, {
+      inboxId: input.inboxId,
+      sourceId,
+      name: input.contact.name,
+      email: input.contact.email,
+      phoneNumber: input.contact.phoneNumber,
+      identifier: input.contact.identifier,
+      customAttributes: input.contact.customAttributes,
+    });
+    return contactData?.contact_inboxes?.find(item => Number(item?.inbox?.id) === Number(input.inboxId)) || null;
+  }
+
   async resolveContact(input) {
-    if (input.contactId) return { id: input.contactId };
+    if (input.contactId) {
+      return {
+        id: input.contactId,
+        email: input.contact.email,
+        contact_inboxes: [],
+      };
+    }
     if (input.contact.email) {
       const matches = await this.chatwoot.searchContacts(input.accountId, input.contact.email).catch(() => []);
       const found = matches.find(contact => String(contact.email || '').toLowerCase() === input.contact.email.toLowerCase());
@@ -185,6 +213,7 @@ export class TicketManager {
     }
     const created = await this.chatwoot.createContact(input.accountId, {
       inboxId: input.inboxId,
+      sourceId: input.sourceId,
       name: input.contact.name,
       email: input.contact.email,
       phoneNumber: input.contact.phoneNumber,
@@ -384,11 +413,6 @@ function cleanLabel(value) {
     .replace(/[^a-z0-9_-]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 60);
-}
-
-function sourceIdFor(contact, inboxId) {
-  const inbox = (contact.contact_inboxes || []).find(item => Number(item?.inbox?.id) === Number(inboxId));
-  return inbox?.source_id || '';
 }
 
 function conversationIdFrom(conversation) {

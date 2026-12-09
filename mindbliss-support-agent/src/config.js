@@ -91,9 +91,15 @@ export function readConfig(env = process.env) {
     },
     tickets: {
       enabled: boolFrom(env.SUPPORT_TICKETS_ENABLED, true),
+      autoCreate: boolFrom(
+        env.SUPPORT_TICKET_AUTO_CREATE,
+        Boolean(env.SUPPORT_TICKET_ACCOUNT_ID && env.SUPPORT_TICKET_INBOX_ID)
+      ),
       token: env.SUPPORT_TICKET_TOKEN || '',
       accountId: intFrom(env.SUPPORT_TICKET_ACCOUNT_ID || env.MEMORY_IMPORT_ACCOUNT_ID, 0),
       inboxId: intFrom(env.SUPPORT_TICKET_INBOX_ID, 0),
+      defaultPriority: env.SUPPORT_TICKET_DEFAULT_PRIORITY || 'high',
+      defaultCategory: env.SUPPORT_TICKET_DEFAULT_CATEGORY || 'sin_respuesta',
       labelPrefix: env.SUPPORT_TICKET_LABEL_PREFIX || 'mb_ticket',
       maxContentChars: intFrom(env.SUPPORT_TICKET_MAX_CONTENT_CHARS, 8000)
     },
@@ -163,6 +169,9 @@ export function readConfig(env = process.env) {
   }
   if (missing.length > 0) {
     throw new Error(`Missing required env vars: ${missing.join(', ')}`);
+  }
+  if (cfg.tickets.autoCreate && (!cfg.tickets.accountId || !cfg.tickets.inboxId)) {
+    throw new Error('SUPPORT_TICKET_AUTO_CREATE requires SUPPORT_TICKET_ACCOUNT_ID and SUPPORT_TICKET_INBOX_ID');
   }
   if (cfg.memory.tenantId) cfg.memory.falkorEnabled = false;
   if (cfg.chatwoot.pilotInboxIds.length) cfg.resolutionMemory.includePrivate = false;

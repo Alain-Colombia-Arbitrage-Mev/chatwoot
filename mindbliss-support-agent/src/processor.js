@@ -22,6 +22,7 @@ import {
   normalizeSupportTriage,
 } from './resolutionMemory.js';
 import { SupportBrain } from './supportBrain.js';
+import { TicketManager } from './ticketManager.js';
 import {
   buildNote,
   buildSupportPrompt,
@@ -86,6 +87,7 @@ export class WebhookProcessor {
     this.chatwoot = deps.chatwoot || new ChatwootClient(config.chatwoot);
     this.supportBrain = deps.supportBrain || new SupportBrain(config.support);
     this.memory = deps.memory || new MemoryStore(config.memory);
+    this.tickets = deps.tickets || new TicketManager(config, { chatwoot: this.chatwoot });
     this.emailSupport = deps.emailSupport || new EmailSupportProcessor(config.emailSupport, {
       chatwoot: this.chatwoot, memory: this.memory, supportBrain: this.supportBrain, tickets: config.tickets
     });
@@ -204,6 +206,7 @@ export class WebhookProcessor {
       timings.memory_lookup_ms = elapsedSince(relatedMemoriesStart);
       supportResult = await this.supportBrain.ask(buildSupportPrompt(payload, triage, relatedMemories), payload.sender?.email);
     }
+    const unanswered = supportResult.kind === 'unanswered';
     const ticketId = supportResult.escalate && this.config.tickets?.enabled ? conversationId : undefined;
     const labels = this.labelsFor(triage, supportResult);
     supportResult = {
@@ -212,6 +215,26 @@ export class WebhookProcessor {
     };
     const shouldPublicReply =
       this.config.chatwoot.publicReplies && supportResult.escalate !== true;
+    let crmTicket = null;
+    let crmTicketError = '';
+    if (unanswered) {
+      try {
+        const ticketMarker = `MB-CRM-TICKET: ${idempotencyKey}`;
+        const existingTicketId = await this.existingCrmTicketId(accountId, conversationId, ticketMarker);
+        crmTicket = existingTicketId
+          ? { id: existingTicketId, displayId: existingTicketId, existing: true }
+          : await this.createUnansweredCrmTicket({ payload, triage, supportResult, idempotencyKey });
+      } catch (error) {
+        crmTicketError = error.message;
+        console.warn(JSON.stringify({
+          level: 'warn',
+          msg: 'support_crm_ticket_failed',
+          conversationId,
+          messageId: payload.id,
+          error: error.message,
+        }));
+      }
+    }
     if (shouldPublicReply && supportResult.direct === true) {
       const replyStart = startedAt();
       const replySourceId = `mb-ai-public-${payload.id}`;
@@ -264,7 +287,11 @@ export class WebhookProcessor {
       triage,
       relatedMemories,
       idempotencyKey,
-      routingNote: routing ? buildRoutingNote(routing) : '',
+      routingNote: [
+        routing ? buildRoutingNote(routing) : '',
+        crmTicket ? `Ticket CRM: #${crmTicket.displayId} (conversación ${crmTicket.id})` : '',
+        crmTicketError ? `Ticket CRM no creado: ${crmTicketError}` : '',
+      ].filter(Boolean).join('\n'),
     });
 
     if (shouldPublicReply) {
@@ -316,6 +343,86 @@ export class WebhookProcessor {
       memoryStored,
       timing: timings,
       ...(ticketId ? { ticketId } : {}),
+      ...(crmTicket ? { crmTicket } : {}),
+      ...(crmTicketError ? { crmTicketError } : {}),
+    };
+  }
+
+  async existingCrmTicketId(accountId, conversationId, marker) {
+    if (!this.chatwoot.recentMessages) return 0;
+    const messages = await this.chatwoot.recentMessages(accountId, conversationId);
+    const note = messages.find(message =>
+      message.private === true && String(message.content || '').includes(marker)
+    );
+    if (!note) return 0;
+    const match = String(note.content || '').match(/Conversaci[oó]n del ticket:\s*(\d+)/i);
+    return match ? Number(match[1]) : 0;
+  }
+
+  async createUnansweredCrmTicket({ payload, triage, supportResult, idempotencyKey }) {
+    const ticketConfig = this.config.tickets || {};
+    if (!ticketConfig.enabled || !ticketConfig.autoCreate) return null;
+    if (!ticketConfig.accountId || !ticketConfig.inboxId) {
+      throw new Error('automatic CRM ticket requires SUPPORT_TICKET_ACCOUNT_ID and SUPPORT_TICKET_INBOX_ID');
+    }
+    const sender = payload.sender || payload.conversation?.meta?.sender || {};
+    const conversationId = payload.conversation?.id;
+    const question = normalizeCustomerCopy(payload.content).slice(0, this.config.tickets.maxContentChars || 8000);
+    const subject = `Consulta sin respuesta #${conversationId}`;
+    const sourceId = `mb-auto-ticket-${payload.account?.id || ''}-${payload.id || ''}`;
+    const result = await this.tickets.create({
+      account_id: ticketConfig.accountId,
+      inbox_id: ticketConfig.inboxId,
+      source_id: sourceId,
+      contact: {
+        name: sender.name || sender.email || sender.phone_number || `Visitante ${sender.id || ''}`,
+        email: sender.email,
+        phone_number: sender.phone_number,
+        identifier: sender.identifier || sender.id,
+        custom_attributes: sender.custom_attributes,
+      },
+      subject,
+      content: question,
+      category: ticketConfig.defaultCategory || 'sin_respuesta',
+      priority: ticketConfig.defaultPriority || 'high',
+      labels: [
+        `${ticketConfig.labelPrefix || 'mb_ticket'}_unanswered`,
+        `${ticketConfig.labelPrefix || 'mb_ticket'}_ai_handoff`,
+      ],
+      note: [
+        `Ticket creado automaticamente porque el agente no encontro una respuesta aprobada.`,
+        `Conversacion origen: ${conversationId}`,
+        `Mensaje origen: ${payload.id}`,
+        `Categoria detectada: ${triage.category}`,
+        `Prioridad detectada: ${triage.priority}`,
+        `Clave de mensaje: ${idempotencyKey}`,
+        `MB-CRM-TICKET: ${idempotencyKey}`,
+      ].join('\n'),
+    });
+    const createdId = Number(result?.ticket?.id);
+    if (!createdId) throw new Error('automatic CRM ticket returned without an id');
+
+    await Promise.allSettled([
+      this.chatwoot.createMessage(payload.account.id, conversationId, {
+        content: [
+          `**Ticket CRM creado automáticamente: #${result.ticket.display_id || createdId}**`,
+          `Conversación del ticket: ${createdId}`,
+          `Motivo: no había respuesta aprobada para la consulta.`,
+          `MB-CRM-TICKET: ${idempotencyKey}`,
+        ].join('\n'),
+        privateMessage: true,
+        sourceId: `mb-ai-crm-ticket-${payload.id}`,
+      }),
+      this.chatwoot.updateConversationCustomAttributes(payload.account.id, conversationId, {
+        support_crm_ticket_id: createdId,
+        support_crm_ticket_display_id: result.ticket.display_id || createdId,
+        support_crm_ticket_created_at: new Date().toISOString(),
+        support_crm_ticket_reason: supportResult.answer,
+      }),
+    ]);
+    return {
+      id: createdId,
+      displayId: result.ticket.display_id || createdId,
     };
   }
 

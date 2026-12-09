@@ -133,6 +133,28 @@ with `#kb`. Relevant approved workspace FAQs are added to the prompt separately
 from the chat history. The pilot produces private drafts only and opens the
 conversation for human review if no FAQ qualifies or model generation fails.
 
+## Automatic CRM tickets for unanswered questions
+
+Set an explicit ticket account and inbox to create a new CRM conversation when
+the grounded agent cannot answer. Automatic creation is deduplicated by the
+private ticket marker and the source message. The new ticket keeps the customer
+question and points back to the original conversation:
+
+```env
+SUPPORT_TICKETS_ENABLED=true
+SUPPORT_TICKET_AUTO_CREATE=true
+SUPPORT_TICKET_ACCOUNT_ID=3
+SUPPORT_TICKET_INBOX_ID=4
+SUPPORT_TICKET_DEFAULT_PRIORITY=high
+SUPPORT_TICKET_DEFAULT_CATEGORY=sin_respuesta
+SUPPORT_TICKET_LABEL_PREFIX=mb_ticket
+```
+
+The original conversation remains escalated and receives a private note linking
+to the new ticket. Pricing, FAQ, sensitive-payment, account and identity cases
+follow their existing safety rules; this automatic CRM handoff applies only to
+the explicit `unanswered` result.
+
 ## Fast public replies and timing
 
 Deterministic card and public-FAQ answers are posted before memory enrichment,
