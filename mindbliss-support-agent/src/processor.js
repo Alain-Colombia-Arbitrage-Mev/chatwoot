@@ -7,7 +7,7 @@ import {
   parseKnowledgeCommand,
   tutorialUrl,
 } from './knowledgeCommand.js';
-import { cardKnowledge, isProductInquiry, salesFollowup } from './productKnowledge.js';
+import { cardKnowledge, isCardShippingQuestion, isProductInquiry, salesFollowup } from './productKnowledge.js';
 import { MemoryStore } from './memoryStore.js';
 import { buildRoutingNote, ConversationRouter } from './conversationRouter.js';
 import {
@@ -78,13 +78,18 @@ export class WebhookProcessor {
     const media = mediaTypes.length > 0;
     if (!media && !shouldProcessWebhook(payload)) return { status: 'ignored' };
 
+    const cardShippingHumanReview = pilot && !media && isCardShippingQuestion(payload.content);
     const classified = classifySupportText(payload.content);
     if (!media && !classified.support && (!pilot || classified.reason === 'filtered_non_support')) {
       return { status: 'ignored', reason: classified.reason };
     }
     const triage = classified.support ? classified : { ...classified, support: true, category: 'general', priority: 'normal' };
-    const sales = pilot && !media && triage.priority !== 'urgent' && isProductInquiry(payload.content);
-    if (sales) {
+    const sales = pilot && !media && !cardShippingHumanReview && triage.priority !== 'urgent' && isProductInquiry(payload.content);
+    if (cardShippingHumanReview) {
+      triage.category = 'delivery';
+      triage.priority = 'normal';
+      triage.reason = 'card_shipping_requires_human';
+    } else if (sales) {
       triage.category = 'sales';
       triage.priority = 'normal';
       triage.reason = 'product_inquiry';
@@ -114,6 +119,12 @@ export class WebhookProcessor {
     if (media) {
       supportResult = {
         answer: `Se recibió material adjunto (${mediaTypes.join(', ')}). Revisar los archivos en esta conversación.`,
+        escalate: true,
+        sources: []
+      };
+    } else if (cardShippingHumanReview) {
+      supportResult = {
+        answer: 'La consulta sobre el tiempo de envío o entrega de la tarjeta requiere atención de una persona del equipo de soporte.',
         escalate: true,
         sources: []
       };

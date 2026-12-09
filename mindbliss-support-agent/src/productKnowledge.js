@@ -3,6 +3,7 @@ import { cleanText } from './triage.js';
 const PRODUCT = /\b(tarjetas?|cards?|wallets?|billeteras?)\b/;
 const INFORMATION = /\b(cuesta|costo|precio|cost|price|beneficios?|benefits?|diferencia|compare|comparar|llega|entrega|delivery|que es|what is|como funciona|how does)\b/;
 const PERSONAL_CASE = /\b(mi|mis|my|kyc|identidad|identity|fraude|fraud|bloquead[oa]|blocked|rechazad[oa]|declined|pago|payment|saldo|balance|retiro|withdrawal|error|no (?:me|puedo|funciona))\b/;
+const SHIPPING_TIME = /\b(?:tiempo|demora|demoran|tarda|tardan|entrega|envio|envío|llega|shipping|delivery|when)\b/;
 
 const CARD_FAQS = [
   {
@@ -17,9 +18,20 @@ const CARD_FAQS = [
   }
 ];
 
+function normalizedText(content) {
+  return cleanText(content).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
+
+export function isCardShippingQuestion(content) {
+  const text = normalizedText(content);
+  return /\b(tarjetas?|cards?)\b/.test(text) &&
+    SHIPPING_TIME.test(text) &&
+    !/\b(virtual|virtuales)\b/.test(text);
+}
+
 export function isProductInquiry(content) {
-  const text = cleanText(content).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-  return PRODUCT.test(text) && INFORMATION.test(text) && !PERSONAL_CASE.test(text);
+  const text = normalizedText(content);
+  return PRODUCT.test(text) && INFORMATION.test(text) && !PERSONAL_CASE.test(text) && !isCardShippingQuestion(content);
 }
 
 export function cardKnowledge(content) {

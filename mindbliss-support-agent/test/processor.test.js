@@ -312,6 +312,53 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
   assert.deepEqual(await processor.process(privateBotNote), { status: 'ignored', reason: 'pilot_knowledge_requires_agent' });
 });
 
+test('card delivery time is escalated to a human without a public answer', async () => {
+  const notes = [];
+  const handoffs = [];
+  const processor = new WebhookProcessor({
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false },
+    knowledge: { chatMinRelevance: 0.7 }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async (...args) => handoffs.push(args),
+      createMessage: async (_account, _conversation, message) => notes.push(message)
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => assert.fail('shipping question must not select FAQ'),
+      ask: async () => assert.fail('shipping question must not call model')
+    },
+    memory: {
+      related: async () => assert.fail('shipping question must not need memory for generation'),
+      approvedKnowledge: async () => assert.fail('shipping question must not read FAQ'),
+      store: async () => true
+    }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    id: 90,
+    content: '¿Cuánto demora el envío de la tarjeta?',
+    account: { id: 3 },
+    inbox: { id: 10 },
+    conversation: { id: 55 }
+  });
+
+  assert.equal(result.status, 'private_note_created');
+  assert.equal(result.ticketId, 55);
+  assert.equal(result.triage.reason, 'card_shipping_requires_human');
+  assert.deepEqual(handoffs, [[3, 55]]);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].privateMessage, true);
+  assert.match(notes[0].content, /Escalar a humano: si/);
+  assert.doesNotMatch(notes[0].content, /45 días hábiles/);
+});
+
 test('pilot hands incoming images, audio and video to a human without sending media to AI or memory', async () => {
   const notes = [];
   const handoffs = [];

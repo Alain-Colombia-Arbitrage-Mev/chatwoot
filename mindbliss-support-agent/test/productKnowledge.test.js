@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cardKnowledge, isProductInquiry } from '../src/productKnowledge.js';
+import { cardKnowledge, isCardShippingQuestion, isProductInquiry } from '../src/productKnowledge.js';
 
 test('recognizes generic card and wallet inquiries without reclassifying personal cases', () => {
   for (const text of ['¿Cuánto cuesta la tarjeta virtual?', '¿Qué es la wallet?', 'What is the card price?']) {
@@ -16,5 +16,17 @@ test('card answers reference the official help center', () => {
   assert.equal(cardKnowledge('tarjeta').length, 2);
   for (const { payload } of cardKnowledge('tarjeta')) {
     assert.match(payload.kb_answer, /https:\/\/ayuda\.dracma\.club\/hc\/user-guide\/articles\//);
+  }
+});
+
+test('detects physical-card delivery questions for mandatory human review', () => {
+  for (const text of [
+    '¿Cuánto demora el envío de la tarjeta?',
+    '¿Cuánto tarda en llegar la tarjeta física?',
+    '¿En cuánto tiempo se entrega la tarjeta física?',
+    'When will my physical card arrive?'
+  ]) {
+    assert.equal(isCardShippingQuestion(text), true, text);
+    assert.equal(isProductInquiry(text), false, text);
   }
 });

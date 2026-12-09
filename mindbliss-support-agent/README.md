@@ -15,6 +15,14 @@ Flow:
 
 Public replies are disabled by default. Use `CHATWOOT_AI_PUBLIC_REPLIES=true` only after QA.
 
+## Mandatory human handoff
+
+Questions about how long a card shipment or delivery takes are not answered by
+the bot. The bridge records a private escalation note, opens the conversation,
+and leaves the reply to a human support agent. This applies to wording such as
+"cuánto demora el envío de la tarjeta" even when the card is not described as
+physical. Price and product questions remain on the grounded FAQ path.
+
 ## AI answer provider
 
 Use OpenRouter for the support AI agent:
