@@ -1,0 +1,741 @@
+{
+  "portal": {
+    "slug": "user-guide",
+    "name": "User Guide",
+    "custom_domain": "ayuda.dracma.club",
+    "default_locale": "es",
+    "allowed_locales": [
+      "en",
+      "es"
+    ],
+    "draft_locales": [],
+    "popular_article_slugs": {
+      "es": [
+        "crear-un-ticket",
+        "kyc-invalido-o-pendiente",
+        "1796759347-cuanto-cuesta-la-tarjeta-virtual-0c9f61d4",
+        "1796761657-en-cuanto-tiempo-llega-la-tarjeta-fisica-59f30349",
+        "contactar-soporte-dracma",
+        "no-llega-codigo-de-verificacion"
+      ],
+      "en": [
+        "create-support-ticket-en",
+        "invalid-or-pending-kyc-en",
+        "virtual-card-cost-and-activation-en",
+        "physical-card-delivery-time-en",
+        "contact-dracma-support-en",
+        "verification-code-and-cvv-en"
+      ]
+    }
+  },
+  "categories": [
+    {
+      "root_slug": "tarjetas",
+      "slug": "tarjetas",
+      "locale": "es",
+      "name": "Dudas acerca de las tarjetas",
+      "description": "Dudas acerca de las tarjetas, respondemos cualquier pregunta de inmediato ",
+      "position": null,
+      "icon": ""
+    },
+    {
+      "root_slug": "billetera",
+      "slug": "billetera",
+      "locale": "es",
+      "name": "Billetera",
+      "description": "Recargas y transferencias con la billetera Dracma.",
+      "position": null,
+      "icon": ""
+    },
+    {
+      "root_slug": "soporte-y-seguridad",
+      "slug": "soporte-y-seguridad",
+      "locale": "es",
+      "name": "Soporte y seguridad",
+      "description": "Contacto, verificación y uso seguro de Dracma.",
+      "position": null,
+      "icon": ""
+    },
+    {
+      "root_slug": "tarjetas",
+      "slug": "tarjetas",
+      "locale": "en",
+      "name": "Card questions",
+      "description": "Questions about Dracma cards, including pricing, activation, limits and availability.",
+      "position": null,
+      "icon": ""
+    },
+    {
+      "root_slug": "billetera",
+      "slug": "billetera",
+      "locale": "en",
+      "name": "Wallet",
+      "description": "Top-ups and transfers with the Dracma wallet.",
+      "position": null,
+      "icon": ""
+    },
+    {
+      "root_slug": "soporte-y-seguridad",
+      "slug": "soporte-y-seguridad",
+      "locale": "en",
+      "name": "Support and security",
+      "description": "Contact, verification and safe use of Dracma.",
+      "position": null,
+      "icon": ""
+    }
+  ],
+  "articles": [
+    {
+      "root_slug": "1796759347-cuanto-cuesta-la-tarjeta-virtual-0c9f61d4",
+      "slug": "1796759347-cuanto-cuesta-la-tarjeta-virtual-0c9f61d4",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Cuánto cuesta la tarjeta virtual y cuándo puedo activarla?",
+      "description": "Costo de emisión y activación de la tarjeta virtual Dracma.",
+      "content": "La tarjeta virtual Dracma cuesta **10 USD**. Puedes emitirla y activarla desde la plataforma. Revisa el costo que muestra la plataforma antes de confirmar.",
+      "position": 10,
+      "meta": {
+        "tags": [
+          "tarjetas",
+          "virtual",
+          "emisión",
+          "ventas"
+        ],
+        "title": "¿Cuánto cuesta la tarjeta virtual y cuándo puedo activarla?",
+        "description": "Costo de emisión y activación de la tarjeta virtual Dracma."
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "1796761657-en-cuanto-tiempo-llega-la-tarjeta-fisica-59f30349",
+      "slug": "1796761657-en-cuanto-tiempo-llega-la-tarjeta-fisica-59f30349",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Cuánto tarda en llegar la tarjeta física?",
+      "description": null,
+      "content": "La entrega de la tarjeta física es de 45 días laborables desde el despacho.",
+      "position": 20,
+      "meta": {
+        "title": "¿Cuánto tarda en llegar la tarjeta física?"
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "1796765803-cuales-son-los-limites-de-la-tarjeta-6f270255",
+      "slug": "1796765803-cuales-son-los-limites-de-la-tarjeta-6f270255",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Cuáles son los límites de la tarjeta?",
+      "description": null,
+      "content": "Límites de Gasto, Retiros en Cajeros (ATM) y Comisiones\n\n**Tabla A: Tarjetas Mastercard (Física y Virtual)**\n\nConcepto Operativo\tModalidad Física\tModalidad Virtual\n\nLímite por Transacción\t$20,000 USD\t$20,000 USD\n\nLímite de Gasto Diario\t$100,000 USD\t$100,000 USD\n\nLímite de Gasto Mensual\t$1,000,000 USD\t$1,000,000 USD\n\nLímite por Retiro ATM\t$2,000 USD\tNo aplicable\n\nLímite Diario de Retiro ATM\t$10,000 USD\tNo aplicable\n\nLímite Acumulado ATM\t$50,000 USD\tNo aplicable\n\nComisión por Retiro ATM\t4% + $0.99 USD (1er retiro gratis hasta $200 USD)\tNo aplicable\n\nRecargo Billeteras Digitales\tNo aplicable\tApple Pay: 0.15% | Google Pay: 0.10%\n\nTabla B: Tarjetas Visa (Física y Virtual)\n\nConcepto Operativo\tModalidad Física\tModalidad Virtual\n\nLímite por Transacción\t$20,000 USD\t$20,000 USD\n\nMáximo de Transacciones Diarias\t100 transacciones\t100 transacciones\n\nLímite de Gasto Diario\t$250,000 USD\t$250,000 USD\n\nLímite de Gasto Mensual\t$1,000,000 USD\t$1,000,000 USD\n\nLímite por Transacción ATM\t$1,500 USD\tNo aplicable\n\nLímite Diario ATM / Operaciones\t$1,500 USD (Máximo 6 retiros diarios)\tNo aplicable\n\nLímite Mensual ATM / Operaciones\t$15,000 USD\tNo aplicable\n\nComisión por Operación ATM\t2% (Mínimo $1.00 USD)\tNo aplicable\n\nRecargo Billeteras Digitales\tNo aplicable\tApple Pay: 0.15% | Google Pay: 0.10%",
+      "position": 30,
+      "meta": {
+        "tags": [],
+        "title": "",
+        "noindex": false,
+        "description": ""
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "cuanto-cuesta-la-tarjeta-fisica",
+      "slug": "cuanto-cuesta-la-tarjeta-fisica",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Cuánto cuesta la tarjeta física y para qué sirve?",
+      "description": "Precio de emisión y diferencias de uso frente a la tarjeta virtual.",
+      "content": "La tarjeta física Dracma cuesta **55 USD**. Está diseñada para compras presenciales y retiros en cajeros compatibles. Los retiros pueden tener límites y comisiones según la red de la tarjeta. La tarjeta virtual no permite retiros en cajeros.",
+      "position": 40,
+      "meta": {
+        "tags": [
+          "tarjetas",
+          "física",
+          "compras",
+          "cajeros",
+          "ventas"
+        ],
+        "title": "¿Cuánto cuesta la tarjeta física y para qué sirve?",
+        "description": "Precio de emisión y diferencias de uso frente a la tarjeta virtual."
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "como-funciona-la-billetera-dracma",
+      "slug": "como-funciona-la-billetera-dracma",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Qué es la billetera Dracma y cómo puedo recargarla?",
+      "description": "Formas de recargar el saldo y conectar una billetera Web3 externa.",
+      "content": "La billetera Dracma te permite cargar saldo. Dependiendo de las opciones disponibles en tu cuenta, puedes usar una pasarela local, una tarjeta de crédito o débito, una transferencia bancaria internacional o una billetera Web3 propia. Revisa en la plataforma los métodos disponibles y sus condiciones antes de recargar.",
+      "position": 10,
+      "meta": {
+        "tags": [
+          "billetera",
+          "wallet",
+          "recargas",
+          "ventas"
+        ],
+        "title": "¿Qué es la billetera Dracma y cómo puedo recargarla?",
+        "description": "Formas de recargar el saldo y conectar una billetera Web3 externa."
+      },
+      "category": {
+        "slug": "billetera",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "transferencias-sin-gas",
+      "slug": "transferencias-sin-gas",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Qué significa que una transferencia sea sin gas?",
+      "description": "Qué cubre el patrocinio de red y cómo reconocer una operación compatible.",
+      "content": "En las transferencias compatibles de **BNB, USDT y USDC** que Dracma indica como patrocinadas, Dracma cubre la tarifa de red de la operación. No necesitas mantener saldo del activo nativo solo para pagar ese gas. Esto no significa que cualquier red u operación esté cubierta, ni que se eliminen otras comisiones. Revisa las condiciones que muestra la plataforma antes de confirmar.",
+      "position": 20,
+      "meta": {
+        "tags": [
+          "billetera",
+          "gasless",
+          "BNB",
+          "USDT",
+          "USDC",
+          "ventas"
+        ],
+        "title": "¿Qué significa que una transferencia sea sin gas?",
+        "description": "Qué cubre el patrocinio de red y cómo reconocer una operación compatible."
+      },
+      "category": {
+        "slug": "billetera",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "contactar-soporte-dracma",
+      "slug": "contactar-soporte-dracma",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Cómo contacto con soporte de Dracma?",
+      "description": "Correo oficial, qué incluir en tu consulta y cómo dar seguimiento.",
+      "content": "Escríbenos a **[soporte@dracma.club](mailto:soporte@dracma.club)**. Incluye una breve descripción del problema y el texto del error sin datos sensibles. Si ya tienes un ticket por el mismo problema, responde en ese mismo hilo. Nunca envíes contraseñas, códigos de verificación, CVV, números completos de tarjeta, fotos de documentos ni selfies por correo o chat.\n\nSi todavía no tienes un caso, puedes [crear un ticket y elegir el asunto](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket).",
+      "position": 10,
+      "meta": {
+        "tags": [
+          "soporte",
+          "contacto",
+          "correo",
+          "seguridad"
+        ],
+        "title": "¿Cómo contacto con soporte de Dracma?",
+        "description": "Correo oficial, qué incluir en tu consulta y cómo dar seguimiento."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "no-llega-codigo-de-verificacion",
+      "slug": "no-llega-codigo-de-verificacion",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Qué hago si no llega mi código de verificación o no puedo ver el CVV?",
+      "description": "Cómo volver a solicitar el código y cuándo pedir ayuda.",
+      "content": "Si aparece la opción **Reenviar código**, úsala desde la plataforma. Si el código no llega o sigues sin poder acceder a las credenciales de la tarjeta, contacta con **[soporte@dracma.club](mailto:soporte@dracma.club)**. Indica en qué paso falla y qué aviso ves. No compartas el código de verificación ni el CVV: el equipo no los necesita para ayudarte.",
+      "position": 20,
+      "meta": {
+        "tags": [
+          "seguridad",
+          "OTP",
+          "CVV",
+          "soporte"
+        ],
+        "title": "¿Qué hago si no llega mi código de verificación o no puedo ver el CVV?",
+        "description": "Cómo volver a solicitar el código y cuándo pedir ayuda."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "disponibilidad-de-tarjetas-por-pais",
+      "slug": "disponibilidad-de-tarjetas-por-pais",
+      "locale": "es",
+      "status": "published",
+      "title": "¿En qué países están disponibles las tarjetas Visa de Dracma?",
+      "description": "Disponibilidad de Visa física y virtual: países permitidos, con limitaciones y no habilitados.",
+      "content": "Esta lista se aplica a **Visa física y virtual**. No garantiza la aprobación; Dracma revisa cada solicitud. Para otros productos, consulta [Mastercard y billetera Dracma](https://ayuda.dracma.club/hc/user-guide/articles/disponibilidad-mastercard-y-billetera).\n\n## Países y territorios permitidos\n\n- **América:** Antigua y Barbuda (AG), Argentina (AR), Bahamas (BS), Barbados (BB), Belice (BZ), Bolivia (BO), Brasil (BR), Chile (CL), Colombia (CO), Costa Rica (CR), Dominica (DM), Ecuador (EC), El Salvador (SV), Granada (GD), Guatemala (GT), Guyana (GY), Honduras (HN), Jamaica (JM), Panamá (PA), Paraguay (PY), Perú (PE), San Cristóbal y Nieves (KN), San Vicente y las Granadinas (VC), Santa Lucía (LC), Surinam (SR), Trinidad y Tobago (TT), Uruguay (UY).\n- **Europa:** Alemania (DE), Andorra (AD), Armenia (AM), Austria (AT), Azerbaiyán (AZ), Bélgica (BE), Chipre (CY), Ciudad del Vaticano (VA), Dinamarca (DK), Eslovaquia (SK), España (ES), Estonia (EE), Finlandia (FI), Francia (FR), Georgia (GE), Grecia (GR), Hungría (HU), Irlanda (IE), Islandia (IS), Italia (IT), Letonia (LV), Liechtenstein (LI), Lituania (LT), Luxemburgo (LU), Malta (MT), Moldavia (MD), Mónaco (MC), Noruega (NO), Países Bajos (NL), Polonia (PL), Portugal (PT), Reino Unido (GB), República Checa (CZ), Rumanía (RO), San Marino (SM), Suecia (SE), Suiza (CH).\n- **Asia y Medio Oriente:** Baréin (BH), Brunéi (BN), Camboya (KH), Catar (QA), Corea del Sur (KR), Emiratos Árabes Unidos (AE), Filipinas (PH), Japón (JP), Kazajistán (KZ), Kirguistán (KG), Kuwait (KW), Laos (LA), Malasia (MY), Mongolia (MN), Singapur (SG), Tailandia (TH), Taiwán (TW), Tayikistán (TJ), Timor Oriental (TL), Turkmenistán (TM), Uzbekistán (UZ), Vietnam (VN).\n- **África:** Angola (AO), Benín (BJ), Botsuana (BW), Burkina Faso (BF), Cabo Verde (CV), Camerún (CM), Chad (TD), Comoras (KM), Costa de Marfil (CI), Esuatini (SZ), Gabón (GA), Gambia (GM), Ghana (GH), Guinea (GN), Guinea Ecuatorial (GQ), Kenia (KE), Lesoto (LS), Liberia (LR), Madagascar (MG), Malaui (MW), Mauricio (MU), Mauritania (MR), Mozambique (MZ), Namibia (NA), Níger (NE), Nigeria (NG), República del Congo (CG), Ruanda (RW), Santo Tomé y Príncipe (ST), Senegal (SN), Seychelles (SC), Sierra Leona (SL), Sudáfrica (ZA), Tanzania (TZ), Togo (TG), Uganda (UG), Yibuti (DJ), Zambia (ZM).\n- **Oceanía:** Australia (AU), Fiyi (FJ), Islas Marshall (MH), Islas Salomón (SB), Kiribati (KI), Micronesia (FM), Nauru (NR), Palaos (PW), Papúa Nueva Guinea (PG), Samoa (WS), Tonga (TO), Tuvalu (TV), Vanuatu (VU).\n\n## Países y territorios permitidos con limitaciones\n\nLas solicitudes pueden requerir una revisión adicional y estar sujetas a límites específicos. Confirma las condiciones aplicables antes de pagar.\n\n- **América:** Canadá (CA), México (MX), Puerto Rico (PR).\n- **Asia y Medio Oriente:** Arabia Saudita (SA), Bután (BT), Israel (IL), Jordania (JO), Maldivas (MV), Omán (OM), Pakistán (PK).\n- **África:** Argelia (DZ), Egipto (EG), Túnez (TN).\n- **Oceanía:** Nueva Zelanda (NZ).\n\n## Países y territorios no habilitados\n\nPor regla general, no se admiten solicitudes de tarjeta desde estas ubicaciones.\n\n- **América:** Cuba (CU), Estados Unidos (US), Haití (HT), Nicaragua (NI), República Dominicana (DO), Venezuela (VE).\n- **Europa:** Albania (AL), Bielorrusia (BY), Bosnia y Herzegovina (BA), Bulgaria (BG), Croacia (HR), Eslovenia (SI), Kosovo (XK), Macedonia del Norte (MK), Montenegro (ME), Rusia (RU), Serbia (RS), Ucrania (UA).\n- **Asia y Medio Oriente:** Afganistán (AF), Bangladés (BD), China (CN), Corea del Norte (KP), Hong Kong (HK), India (IN), Indonesia (ID), Irak (IQ), Irán (IR), Líbano (LB), Myanmar (MM), Nepal (NP), Palestina (PS), Siria (SY), Sri Lanka (LK), Turquía (TR), Yemen (YE).\n- **África:** Burundi (BI), Eritrea (ER), Etiopía (ET), Guinea-Bisáu (GW), Libia (LY), Malí (ML), Marruecos (MA), República Centroafricana (CF), República Democrática del Congo (CD), Somalia (SO), Sudán (SD), Sudán del Sur (SS), Zimbabue (ZW).\n\nSi tu país no aparece o tienes dudas, [crea un ticket de soporte](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket) e indica tu país de residencia y el producto que te interesa. **No envíes documentos ni selfies por correo o chat.** Si ya enviaste la verificación, consulta [qué hacer si tu KYC está inválido o pendiente](https://ayuda.dracma.club/hc/user-guide/articles/kyc-invalido-o-pendiente).",
+      "position": 30,
+      "meta": {
+        "tags": [
+          "visa",
+          "países",
+          "verificación"
+        ],
+        "title": "¿En qué países están disponibles las tarjetas Visa de Dracma?",
+        "description": "Disponibilidad de Visa física y virtual: países permitidos, con limitaciones y no habilitados."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "crear-un-ticket",
+      "slug": "crear-un-ticket",
+      "locale": "es",
+      "status": "published",
+      "title": "Crear un ticket de soporte",
+      "description": "Elige un asunto y envía tu solicitud a soporte de Dracma.",
+      "content": "Si no encontraste la respuesta en el Centro de ayuda, [abre el formulario para crear un ticket](https://soporte.dracma.club/widget?website_token=rpuuwYn6BPMkNpenA1vibReo&locale=es). No necesitas abrir tu aplicación de correo.\n\n1. Escribe tu nombre y el correo donde quieres recibir respuesta.\n2. Elige un asunto: verificación de identidad (KYC), tarjeta virtual o física, entrega, billetera o recarga, acceso y códigos de verificación, u otro asunto.\n3. Describe el problema y envía el formulario. Tu solicitud se crea en Chatwoot; puedes seguirla en el chat que se abre al enviar.\n\nTambién puedes abrir el formulario desde la burbuja de soporte del Centro de ayuda. Si ya tienes un ticket por el mismo problema, continúa en el mismo chat o hilo de correo.\n\nNo adjuntes documentos, selfies ni datos de tarjetas. No compartas contraseñas ni códigos de verificación. Para dudas sobre verificación de identidad, consulta [KYC inválido o pendiente](https://ayuda.dracma.club/hc/user-guide/articles/kyc-invalido-o-pendiente).",
+      "position": 40,
+      "meta": {
+        "tags": [
+          "soporte",
+          "ticket",
+          "contacto"
+        ],
+        "title": "Crear un ticket de soporte",
+        "description": "Elige un asunto y envía tu solicitud a soporte de Dracma."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "kyc-invalido-o-pendiente",
+      "slug": "kyc-invalido-o-pendiente",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Qué hago si mi verificación de identidad (KYC) está inválida o pendiente?",
+      "description": "Cómo corregir una verificación inválida o dar seguimiento a una validación pendiente.",
+      "content": "### Si aparece «Inválido» o «Rechazado»\n\n1. Entra a la plataforma oficial de Dracma y revisa el aviso de la sección de verificación de identidad.\n2. Si ves la opción de volver a intentar, corrige lo que indica el aviso. Usa un documento vigente de un tipo que la plataforma acepte, con una imagen completa, legible y sin reflejos. Captura ambos lados solo si te los pide.\n3. Si la opción no aparece o el problema se repite, [crea un ticket de verificación de identidad](https://soporte.dracma.club/widget?website_token=rpuuwYn6BPMkNpenA1vibReo&locale=es). Dinos en qué paso te detuviste y copia el texto del error sin datos personales.\n\n### Si aparece «Pendiente» o «En revisión»\n\nNo vuelvas a cargar el documento a menos que la plataforma te lo pida. Si necesitas seguimiento, indícanos cuándo hiciste el último envío y qué estado ves. Si ya tienes un ticket, responde en el mismo hilo.\n\nEl equipo revisa el caso manualmente. Si la duda es sobre el país o el tipo de documento aceptado, consulta con soporte antes de reenviar. **Sube documentos y selfies únicamente en la plataforma de verificación de Dracma**, nunca por correo ni chat.",
+      "position": 50,
+      "meta": {
+        "tags": [
+          "soporte",
+          "kyc",
+          "verificación"
+        ],
+        "title": "¿Qué hago si mi verificación de identidad (KYC) está inválida o pendiente?",
+        "description": "Cómo corregir una verificación inválida o dar seguimiento a una validación pendiente."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "disponibilidad-mastercard-y-billetera",
+      "slug": "disponibilidad-mastercard-y-billetera",
+      "locale": "es",
+      "status": "published",
+      "title": "¿En qué países están disponibles Mastercard y la billetera Dracma?",
+      "description": "Restricciones territoriales de Mastercard y billetera, y excepción temporal para residentes cubanos en Miami.",
+      "content": "La lista de países de Visa no se aplica a Mastercard ni a la billetera Dracma. Para Mastercard (virtual y física) y la billetera, consulta las restricciones por residencia indicadas abajo. Fuera de esas ubicaciones, las solicitudes están sujetas a la revisión habitual de Dracma. No se envían tarjetas físicas a direcciones de Estados Unidos.\n\n## Excepción temporal para residentes cubanos en Miami\n\nPor ahora, las personas cubanas que residen en Miami, Florida, y tienen documentación estadounidense vigente aceptada por Dracma pueden solicitar una billetera y una Mastercard virtual, sujetas a revisión manual. La excepción no incluye Visa ni tarjetas físicas.\n\n## Países y territorios no habilitados para Mastercard y billetera\n\nAfganistán (AF), Albania (AL), Bielorrusia (BY), Bosnia y Herzegovina (BA), Bulgaria (BG), Burundi (BI), China (CN), Corea del Norte (KP), Croacia (HR), Cuba (CU), Eritrea (ER), Eslovenia (SI), Etiopía (ET), Hong Kong (HK), Irak (IQ), Irán (IR), Kosovo (XK), Líbano (LB), Libia (LY), Macedonia del Norte (MK), Malí (ML), Montenegro (ME), Myanmar (MM), Nicaragua (NI), Palestina (PS), República Centroafricana (CF), República Democrática del Congo (CD), Rusia (RU), Serbia (RS), Siria (SY), Somalia (SO), Sudán (SD), Sudán del Sur (SS), Turquía (TR), Ucrania (UA: solo Crimea, Donetsk y Lugansk), Venezuela (VE), Yemen (YE), Zimbabue (ZW).\n\nEsta es la lista operativa de Dracma; no es un listado oficial de sanciones. Si tienes dudas sobre tu residencia, el producto o el documento aceptado, [crea un ticket](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket). No envíes documentos personales por correo ni por chat.\n\nConsulta también [disponibilidad de Visa por país](https://ayuda.dracma.club/hc/user-guide/articles/disponibilidad-de-tarjetas-por-pais) y [los límites de Mastercard virtual](https://ayuda.dracma.club/hc/user-guide/articles/limites-y-comisiones-mastercard-virtual).",
+      "position": 60,
+      "meta": {
+        "tags": [
+          "mastercard",
+          "wallet",
+          "países",
+          "kyc"
+        ],
+        "title": "¿En qué países están disponibles Mastercard y la billetera Dracma?",
+        "description": "Restricciones territoriales de Mastercard y billetera, y excepción temporal para residentes cubanos en Miami."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "limites-y-comisiones-mastercard-virtual",
+      "slug": "limites-y-comisiones-mastercard-virtual",
+      "locale": "es",
+      "status": "published",
+      "title": "¿Cuáles son los límites y recargos de la Mastercard virtual?",
+      "description": "Límites de gasto, retiros en cajeros y recargos de Apple Pay y Google Pay.",
+      "content": "- **Por transacción:** 20.000 USD.\n- **Gasto diario:** 100.000 USD.\n- **Gasto mensual:** 1.000.000 USD.\n- **Retiros en cajeros:** no disponibles con la tarjeta virtual.\n- **Recargos para compras:** Apple Pay, 0,15 %; Google Pay, 0,10 %.\n\nEstas condiciones corresponden a la Mastercard virtual, no al saldo ni a las transferencias de la billetera. Consulta [disponibilidad por país](https://ayuda.dracma.club/hc/user-guide/articles/disponibilidad-mastercard-y-billetera).",
+      "position": 50,
+      "meta": {
+        "tags": [
+          "mastercard",
+          "virtual",
+          "límites",
+          "comisiones"
+        ],
+        "title": "¿Cuáles son los límites y recargos de la Mastercard virtual?",
+        "description": "Límites de gasto, retiros en cajeros y recargos de Apple Pay y Google Pay."
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "es"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "1796759347-cuanto-cuesta-la-tarjeta-virtual-0c9f61d4",
+      "slug": "virtual-card-cost-and-activation-en",
+      "locale": "en",
+      "status": "published",
+      "title": "How much does the virtual card cost and when can I activate it?",
+      "description": "Issuance and activation cost of the Dracma virtual card.",
+      "content": "The Dracma virtual card costs **10 USD**. You can issue and activate it from the platform. Review the cost shown in the platform before confirming.",
+      "position": 10,
+      "meta": {
+        "tags": [
+          "cards",
+          "virtual",
+          "issuance",
+          "sales"
+        ],
+        "title": "How much does the virtual card cost and when can I activate it?",
+        "noindex": false,
+        "description": "Issuance and activation cost of the Dracma virtual card."
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "1796761657-en-cuanto-tiempo-llega-la-tarjeta-fisica-59f30349",
+      "slug": "physical-card-delivery-time-en",
+      "locale": "en",
+      "status": "published",
+      "title": "How long does physical card delivery take?",
+      "description": "Delivery time for the Dracma physical card.",
+      "content": "Physical card delivery takes 45 business days from dispatch.",
+      "position": 20,
+      "meta": {
+        "tags": [
+          "cards",
+          "physical",
+          "delivery"
+        ],
+        "title": "How long does physical card delivery take?",
+        "noindex": false,
+        "description": "Delivery time for the Dracma physical card."
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "1796765803-cuales-son-los-limites-de-la-tarjeta-6f270255",
+      "slug": "card-limits-en",
+      "locale": "en",
+      "status": "published",
+      "title": "What are the card limits?",
+      "description": "Spending limits, ATM withdrawals and card fees.",
+      "content": "## Spending limits, ATM withdrawals and fees\n\n**Table A: Mastercard cards (physical and virtual)**\n\n| Item | Physical card | Virtual card |\n| --- | --- | --- |\n| Per-transaction limit | 20,000 USD | 20,000 USD |\n| Daily spending limit | 100,000 USD | 100,000 USD |\n| Monthly spending limit | 1,000,000 USD | 1,000,000 USD |\n| ATM withdrawal limit | 2,000 USD | Not available |\n| Daily ATM withdrawal limit | 10,000 USD | Not available |\n| Cumulative ATM limit | 50,000 USD | Not available |\n| ATM withdrawal fee | 4% + 0.99 USD (first withdrawal free up to 200 USD) | Not available |\n| Digital wallet fee | Not applicable | Apple Pay: 0.15% / Google Pay: 0.10% |\n\n**Table B: Visa cards (physical and virtual)**\n\n| Item | Physical card | Virtual card |\n| --- | --- | --- |\n| Per-transaction limit | 20,000 USD | 20,000 USD |\n| Maximum daily transactions | 100 transactions | 100 transactions |\n| Daily spending limit | 250,000 USD | 250,000 USD |\n| Monthly spending limit | 1,000,000 USD | 1,000,000 USD |\n| ATM transaction limit | 1,500 USD | Not available |\n| Daily ATM/operations limit | 1,500 USD (maximum 6 withdrawals per day) | Not available |\n| Monthly ATM/operations limit | 15,000 USD | Not available |\n| ATM operation fee | 2% (minimum 1.00 USD) | Not available |\n| Digital wallet fee | Not applicable | Apple Pay: 0.15% / Google Pay: 0.10% |\n\nReview the limits and fees shown in the platform before each operation.\n",
+      "position": 30,
+      "meta": {
+        "tags": [
+          "cards",
+          "limits",
+          "fees",
+          "visa",
+          "mastercard",
+          "atm"
+        ],
+        "title": "What are the card limits?",
+        "noindex": false,
+        "description": "Spending limits, ATM withdrawals and card fees."
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "cuanto-cuesta-la-tarjeta-fisica",
+      "slug": "physical-card-cost-and-use-en",
+      "locale": "en",
+      "status": "published",
+      "title": "How much does the physical card cost and what is it used for?",
+      "description": "Issuance price and usage differences from the virtual card.",
+      "content": "The Dracma physical card costs **55 USD**. It is designed for in-person purchases and eligible ATM withdrawals. Withdrawals may have limits and fees that depend on the card network. The virtual card does not support ATM withdrawals.",
+      "position": 40,
+      "meta": {
+        "tags": [
+          "cards",
+          "physical",
+          "purchases",
+          "atm",
+          "sales"
+        ],
+        "title": "How much does the physical card cost and what is it used for?",
+        "noindex": false,
+        "description": "Issuance price and usage differences from the virtual card."
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "como-funciona-la-billetera-dracma",
+      "slug": "dracma-wallet-overview-en",
+      "locale": "en",
+      "status": "published",
+      "title": "What is the Dracma wallet and how can I top it up?",
+      "description": "Ways to add balance and connect an external Web3 wallet.",
+      "content": "The Dracma wallet lets you load balance. Depending on the options available in your account, you can use a local payment gateway, a credit or debit card, an international bank transfer or your own Web3 wallet. Review the methods available in the platform and their terms before you top up.",
+      "position": 10,
+      "meta": {
+        "tags": [
+          "wallet",
+          "top-ups",
+          "sales"
+        ],
+        "title": "What is the Dracma wallet and how can I top it up?",
+        "noindex": false,
+        "description": "Ways to add balance and connect an external Web3 wallet."
+      },
+      "category": {
+        "slug": "billetera",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "transferencias-sin-gas",
+      "slug": "gasless-transfers-en",
+      "locale": "en",
+      "status": "published",
+      "title": "What does a gasless transfer mean?",
+      "description": "What network sponsorship covers and how to recognize a supported operation.",
+      "content": "For supported **BNB, USDT and USDC** transfers identified by Dracma as sponsored, Dracma covers the operation network fee. You do not need native-asset balance solely to pay that gas. This does not mean every network or operation is covered or that other fees are removed. Review the conditions shown in the platform before confirming.",
+      "position": 20,
+      "meta": {
+        "tags": [
+          "wallet",
+          "gasless",
+          "BNB",
+          "USDT",
+          "USDC",
+          "sales"
+        ],
+        "title": "What does a gasless transfer mean?",
+        "noindex": false,
+        "description": "What network sponsorship covers and how to recognize a supported operation."
+      },
+      "category": {
+        "slug": "billetera",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "contactar-soporte-dracma",
+      "slug": "contact-dracma-support-en",
+      "locale": "en",
+      "status": "published",
+      "title": "How can I contact Dracma support?",
+      "description": "Official email, what to include and how to follow up.",
+      "content": "Email **[soporte@dracma.club](mailto:soporte@dracma.club)**. Include a short description of the problem and the error text without sensitive data. If you already have a ticket for the same issue, reply in that thread. Never send passwords, verification codes, CVV numbers, full card numbers, document photos or selfies by email or chat.\n\nIf you do not have a case yet, you can [create a ticket and select a subject](https://ayuda.dracma.club/hc/user-guide/en/articles/create-support-ticket-en).",
+      "position": 10,
+      "meta": {
+        "tags": [
+          "support",
+          "contact",
+          "email",
+          "security"
+        ],
+        "title": "How can I contact Dracma support?",
+        "noindex": false,
+        "description": "Official email, what to include and how to follow up."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "no-llega-codigo-de-verificacion",
+      "slug": "verification-code-and-cvv-en",
+      "locale": "en",
+      "status": "published",
+      "title": "What should I do if my verification code does not arrive or I cannot see the CVV?",
+      "description": "How to request another code and when to ask for help.",
+      "content": "If the **Resend code** option appears, use it in the platform. If the code does not arrive or you still cannot access the card credentials, contact **[soporte@dracma.club](mailto:soporte@dracma.club)**. Tell us which step fails and what message you see. Do not share the verification code or CVV: the team does not need them to help you.",
+      "position": 20,
+      "meta": {
+        "tags": [
+          "security",
+          "OTP",
+          "CVV",
+          "support"
+        ],
+        "title": "What should I do if my verification code does not arrive or I cannot see the CVV?",
+        "noindex": false,
+        "description": "How to request another code and when to ask for help."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "disponibilidad-de-tarjetas-por-pais",
+      "slug": "visa-card-availability-by-country-en",
+      "locale": "en",
+      "status": "published",
+      "title": "In which countries are Dracma Visa cards available?",
+      "description": "Visa physical and virtual availability: allowed countries, restrictions and unavailable locations.",
+      "content": "This list applies to **Visa physical and virtual cards**. It does not guarantee approval; Dracma reviews each request. For other products, see [Mastercard and the Dracma wallet](https://ayuda.dracma.club/hc/user-guide/en/articles/mastercard-and-wallet-availability-en).\n\n## Allowed countries and territories\n\n- **Americas:** Antigua and Barbuda (AG), Argentina (AR), Bahamas (BS), Barbados (BB), Belize (BZ), Bolivia (BO), Brazil (BR), Chile (CL), Colombia (CO), Costa Rica (CR), Dominica (DM), Ecuador (EC), El Salvador (SV), Grenada (GD), Guatemala (GT), Guyana (GY), Honduras (HN), Jamaica (JM), Panama (PA), Paraguay (PY), Peru (PE), Saint Kitts and Nevis (KN), Saint Vincent and the Grenadines (VC), Saint Lucia (LC), Suriname (SR), Trinidad and Tobago (TT), Uruguay (UY).\n- **Europe:** Germany (DE), Andorra (AD), Armenia (AM), Austria (AT), Azerbaijan (AZ), Belgium (BE), Cyprus (CY), Vatican City (VA), Denmark (DK), Slovakia (SK), Spain (ES), Estonia (EE), Finland (FI), France (FR), Georgia (GE), Greece (GR), Hungary (HU), Ireland (IE), Iceland (IS), Italy (IT), Latvia (LV), Liechtenstein (LI), Lithuania (LT), Luxembourg (LU), Malta (MT), Moldova (MD), Monaco (MC), Norway (NO), Netherlands (NL), Poland (PL), Portugal (PT), United Kingdom (GB), Czech Republic (CZ), Romania (RO), San Marino (SM), Sweden (SE), Switzerland (CH).\n- **Asia and the Middle East:** Bahrain (BH), Brunei (BN), Cambodia (KH), Qatar (QA), South Korea (KR), United Arab Emirates (AE), Philippines (PH), Japan (JP), Kazakhstan (KZ), Kyrgyzstan (KG), Kuwait (KW), Laos (LA), Malaysia (MY), Mongolia (MN), Singapore (SG), Thailand (TH), Taiwan (TW), Tajikistan (TJ), Timor-Leste (TL), Turkmenistan (TM), Uzbekistan (UZ), Vietnam (VN).\n- **Africa:** Angola (AO), Benin (BJ), Botswana (BW), Burkina Faso (BF), Cape Verde (CV), Cameroon (CM), Chad (TD), Comoros (KM), Ivory Coast (CI), Eswatini (SZ), Gabon (GA), Gambia (GM), Ghana (GH), Guinea (GN), Equatorial Guinea (GQ), Kenya (KE), Lesotho (LS), Liberia (LR), Madagascar (MG), Malawi (MW), Mauritius (MU), Mauritania (MR), Mozambique (MZ), Namibia (NA), Niger (NE), Nigeria (NG), Republic of the Congo (CG), Rwanda (RW), São Tomé and Príncipe (ST), Senegal (SN), Seychelles (SC), Sierra Leone (SL), South Africa (ZA), Tanzania (TZ), Togo (TG), Uganda (UG), Djibouti (DJ), Zambia (ZM).\n- **Oceania:** Australia (AU), Fiji (FJ), Marshall Islands (MH), Solomon Islands (SB), Kiribati (KI), Micronesia (FM), Nauru (NR), Palau (PW), Papua New Guinea (PG), Samoa (WS), Tonga (TO), Tuvalu (TV), Vanuatu (VU).\n\n## Allowed countries and territories with restrictions\n\nRequests may require additional review and be subject to specific limits. Confirm the applicable conditions before paying.\n\n- **Americas:** Canada (CA), Mexico (MX), Puerto Rico (PR).\n- **Asia and the Middle East:** Saudi Arabia (SA), Bhutan (BT), Israel (IL), Jordan (JO), Maldives (MV), Oman (OM), Pakistan (PK).\n- **Africa:** Algeria (DZ), Egypt (EG), Tunisia (TN).\n- **Oceania:** New Zealand (NZ).\n\n## Unavailable countries and territories\n\nAs a general rule, card applications from these locations are not accepted.\n\n- **Americas:** Cuba (CU), United States (US), Haiti (HT), Nicaragua (NI), Dominican Republic (DO), Venezuela (VE).\n- **Europe:** Albania (AL), Belarus (BY), Bosnia and Herzegovina (BA), Bulgaria (BG), Croatia (HR), Slovenia (SI), Kosovo (XK), North Macedonia (MK), Montenegro (ME), Russia (RU), Serbia (RS), Ukraine (UA).\n- **Asia and the Middle East:** Afghanistan (AF), Bangladesh (BD), China (CN), North Korea (KP), Hong Kong (HK), India (IN), Indonesia (ID), Iraq (IQ), Iran (IR), Lebanon (LB), Myanmar (MM), Nepal (NP), Palestine (PS), Syria (SY), Sri Lanka (LK), Türkiye (TR), Yemen (YE).\n- **Africa:** Burundi (BI), Eritrea (ER), Ethiopia (ET), Guinea-Bissau (GW), Libya (LY), Mali (ML), Morocco (MA), Central African Republic (CF), Democratic Republic of the Congo (CD), Somalia (SO), Sudan (SD), South Sudan (SS), Zimbabwe (ZW).\n\nIf your country is not listed or you are unsure, [create a support ticket](https://ayuda.dracma.club/hc/user-guide/en/articles/create-support-ticket-en) and provide your country of residence and the product you are interested in. **Do not send documents or selfies by email or chat.** If you have already submitted verification, see [what to do if your KYC is invalid or pending](https://ayuda.dracma.club/hc/user-guide/en/articles/invalid-or-pending-kyc-en).\n",
+      "position": 30,
+      "meta": {
+        "tags": [
+          "visa",
+          "countries",
+          "verification"
+        ],
+        "title": "In which countries are Dracma Visa cards available?",
+        "noindex": false,
+        "description": "Visa physical and virtual availability: allowed countries, restrictions and unavailable locations."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "crear-un-ticket",
+      "slug": "create-support-ticket-en",
+      "locale": "en",
+      "status": "published",
+      "title": "Create a support ticket",
+      "description": "Choose a subject and send your request to Dracma support.",
+      "content": "If you could not find the answer in the Help Center, [open the ticket form](https://soporte.dracma.club/widget?website_token=rpuuwYn6BPMkNpenA1vibReo&locale=en). You do not need to open your email app.\n\n1. Enter your name and the email address where you want to receive a response.\n2. Choose a subject: identity verification (KYC), virtual or physical card, delivery, wallet or top-up, access and verification codes, or another subject.\n3. Describe the problem and submit the form. Your request is created in Chatwoot and you can follow it in the chat that opens after submission.\n\nYou can also open the form from the support bubble in the Help Center. If you already have a ticket for the same issue, continue in the same chat or email thread.\n\nDo not attach documents, selfies or card data. Do not share passwords or verification codes. For identity-verification questions, see [invalid or pending KYC](https://ayuda.dracma.club/hc/user-guide/en/articles/invalid-or-pending-kyc-en).",
+      "position": 40,
+      "meta": {
+        "tags": [
+          "support",
+          "ticket",
+          "contact"
+        ],
+        "title": "Create a support ticket",
+        "noindex": false,
+        "description": "Choose a subject and send your request to Dracma support."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "kyc-invalido-o-pendiente",
+      "slug": "invalid-or-pending-kyc-en",
+      "locale": "en",
+      "status": "published",
+      "title": "What should I do if my identity verification (KYC) is invalid or pending?",
+      "description": "How to correct invalid verification or follow up a pending review.",
+      "content": "### If it shows “Invalid” or “Rejected”\n\n1. Open the official Dracma platform and review the identity-verification notice.\n2. If the retry option appears, correct what the notice identifies. Use a current document of a type the platform accepts, with a complete, legible image without glare. Capture both sides only when asked.\n3. If the option does not appear or the problem repeats, [create an identity-verification ticket](https://soporte.dracma.club/widget?website_token=rpuuwYn6BPMkNpenA1vibReo&locale=en). Tell us which step stopped and copy the error text without personal data.\n\n### If it shows “Pending” or “In review”\n\nDo not upload the document again unless the platform asks. If you need follow-up, tell us when you submitted it and what status you see. If you already have a ticket, reply in the same thread.\n\nThe team reviews the case manually. If your question is about the accepted country or document type, contact support before resubmitting. **Upload documents and selfies only in Dracma's verification platform**, never by email or chat.",
+      "position": 50,
+      "meta": {
+        "tags": [
+          "support",
+          "kyc",
+          "verification"
+        ],
+        "title": "What should I do if my identity verification (KYC) is invalid or pending?",
+        "noindex": false,
+        "description": "How to correct invalid verification or follow up a pending review."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "disponibilidad-mastercard-y-billetera",
+      "slug": "mastercard-and-wallet-availability-en",
+      "locale": "en",
+      "status": "published",
+      "title": "In which countries are Mastercard and the Dracma wallet available?",
+      "description": "Territorial restrictions for Mastercard and the wallet, and the temporary exception for Cuban residents in Miami.",
+      "content": "The Visa country list does not apply to Mastercard or the Dracma wallet. For Mastercard (virtual and physical) and the wallet, review the residence restrictions below. Outside those locations, applications are subject to Dracma's standard review. Physical cards are not sent to addresses in the United States.\n\n## Temporary exception for Cuban residents in Miami\n\nFor now, Cuban citizens residing in Miami, Florida, with current US documentation accepted by Dracma may apply for a wallet and a virtual Mastercard, subject to manual review. The exception does not include Visa or physical cards.\n\n## Countries and territories unavailable for Mastercard and the wallet\n\nAfghanistan (AF), Albania (AL), Belarus (BY), Bosnia and Herzegovina (BA), Bulgaria (BG), Burundi (BI), China (CN), North Korea (KP), Croatia (HR), Cuba (CU), Eritrea (ER), Slovenia (SI), Ethiopia (ET), Hong Kong (HK), Iraq (IQ), Iran (IR), Kosovo (XK), Lebanon (LB), Libya (LY), North Macedonia (MK), Mali (ML), Montenegro (ME), Myanmar (MM), Nicaragua (NI), Palestine (PS), Central African Republic (CF), Democratic Republic of the Congo (CD), Russia (RU), Serbia (RS), Syria (SY), Somalia (SO), Sudan (SD), South Sudan (SS), Türkiye (TR), Ukraine (UA: Crimea, Donetsk and Luhansk only), Venezuela (VE), Yemen (YE), Zimbabwe (ZW).\n\nThis is Dracma's operational list; it is not an official sanctions list. If you are unsure about your residence, the product or the accepted document, [create a ticket](https://ayuda.dracma.club/hc/user-guide/en/articles/create-support-ticket-en). Do not send personal documents by email or chat.\n\nSee also [Visa availability by country](https://ayuda.dracma.club/hc/user-guide/en/articles/visa-card-availability-by-country-en) and [virtual Mastercard limits](https://ayuda.dracma.club/hc/user-guide/en/articles/virtual-mastercard-limits-and-fees-en).\n",
+      "position": 60,
+      "meta": {
+        "tags": [
+          "mastercard",
+          "wallet",
+          "countries",
+          "kyc"
+        ],
+        "title": "In which countries are Mastercard and the Dracma wallet available?",
+        "noindex": false,
+        "description": "Territorial restrictions for Mastercard and the wallet, and the temporary exception for Cuban residents in Miami."
+      },
+      "category": {
+        "slug": "soporte-y-seguridad",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    },
+    {
+      "root_slug": "limites-y-comisiones-mastercard-virtual",
+      "slug": "virtual-mastercard-limits-and-fees-en",
+      "locale": "en",
+      "status": "published",
+      "title": "What are the limits and fees for the virtual Mastercard?",
+      "description": "Spending limits, ATM withdrawals and Apple Pay and Google Pay fees.",
+      "content": "- **Per transaction:** 20,000 USD.\n- **Daily spending:** 100,000 USD.\n- **Monthly spending:** 1,000,000 USD.\n- **ATM withdrawals:** not available with the virtual card.\n- **Purchase fees:** Apple Pay 0.15%; Google Pay 0.10%.\n\nThese conditions apply to the virtual Mastercard, not to the wallet balance or transfers. See [availability by country](https://ayuda.dracma.club/hc/user-guide/en/articles/mastercard-and-wallet-availability-en).",
+      "position": 50,
+      "meta": {
+        "tags": [
+          "mastercard",
+          "virtual",
+          "limits",
+          "fees"
+        ],
+        "title": "What are the limits and fees for the virtual Mastercard?",
+        "noindex": false,
+        "description": "Spending limits, ATM withdrawals and Apple Pay and Google Pay fees."
+      },
+      "category": {
+        "slug": "tarjetas",
+        "locale": "en"
+      },
+      "author_email": "info@dracma.club"
+    }
+  ]
+}
