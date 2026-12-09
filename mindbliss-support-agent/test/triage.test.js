@@ -81,3 +81,17 @@ test('redacts private numbers without damaging help center article URLs', () => 
   assert.match(redacted, /Tarjeta \[numero-redactado\]/);
   assert.match(redacted, /articles\/1796759347-cuanto-cuesta-la-tarjeta-virtual/);
 });
+
+test('accepts natural support questions without punctuation', () => {
+  for (const text of [
+    'horario de atencion',
+    'como puedo contactar soporte',
+    'cuanto cuesta la tarjeta virtual',
+    'cuanto demora el envio de la tarjeta',
+    'en que paises esta disponible',
+    'como activo mi tarjeta'
+  ]) {
+    const triage = classifySupportText(text);
+    assert.equal(triage.support, true, text);
+  }
+});

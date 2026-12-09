@@ -179,13 +179,16 @@ export class WebhookProcessor {
     }
 
     const memoryResult = shouldPublicReply ? supportResult : { escalate: supportResult.escalate };
-    if (!media) await this.memory.store(payload, triage, memoryResult).catch(() => false);
+    const memoryStored = !media
+      ? await this.memory.store(payload, triage, memoryResult).catch(() => false)
+      : false;
     return {
       status: shouldPublicReply
         ? 'public_reply_created'
         : 'private_note_created',
       triage,
       routing,
+      memoryStored,
       ...(ticketId ? { ticketId } : {}),
     };
   }

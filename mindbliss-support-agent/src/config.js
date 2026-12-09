@@ -66,6 +66,12 @@ export function readConfig(env = process.env) {
       chunkMaxChars: intFrom(env.MEMORY_IMPORT_CHUNK_MAX_CHARS, 3000),
       dryRun: boolFrom(env.MEMORY_IMPORT_DRY_RUN, false)
     },
+    stress: {
+      enabled: boolFrom(env.STRESS_TEST_ENABLED, false),
+      token: env.STRESS_TEST_TOKEN || '',
+      maxQuestions: intFrom(env.STRESS_TEST_MAX_QUESTIONS, 50),
+      concurrency: intFrom(env.STRESS_TEST_CONCURRENCY, 2)
+    },
     knowledge: {
       enabled: boolFrom(env.KNOWLEDGE_COMMANDS_ENABLED, true),
       maxChars: intFrom(env.KNOWLEDGE_COMMAND_MAX_CHARS, 8000),
@@ -152,6 +158,7 @@ export function readConfig(env = process.env) {
   }
   if (cfg.memory.tenantId) cfg.memory.falkorEnabled = false;
   if (cfg.chatwoot.pilotInboxIds.length) cfg.resolutionMemory.includePrivate = false;
+  if (cfg.stress.concurrency > 4) cfg.stress.concurrency = 4;
   return cfg;
 }
 

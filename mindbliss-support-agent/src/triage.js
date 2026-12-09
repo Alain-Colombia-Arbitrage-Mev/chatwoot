@@ -62,6 +62,44 @@ const SUPPORT_GROUPS = {
   ],
 };
 
+const INFORMATIONAL_GROUPS = {
+  general: [
+    'ayuda',
+    'soporte',
+    'contacto',
+    'horario',
+    'atienden',
+    'atencion',
+    'funciona',
+    'funcionan',
+    'como',
+    'donde',
+    'cuando',
+    'cuanto',
+    'cuesta',
+    'costo',
+    'precio',
+    'tarda',
+    'demora',
+    'envio',
+    'entrega',
+    'llega',
+    'disponible',
+    'disponibilidad',
+    'pais',
+    'país',
+    'activar',
+    'activacion',
+    'activación',
+    'tutorial',
+    'limite',
+    'límite',
+    'recargo',
+    'beneficio',
+    'beneficios',
+  ],
+};
+
 const NON_SUPPORT_WORDS = [
   'publicidad',
   'promocion',
@@ -119,6 +157,13 @@ export function classifySupportText(text) {
       if (category === 'general') category = name;
     }
   }
+  // Questions without punctuation were being discarded before they reached
+  // approved knowledge. Treat explicit support/information vocabulary as a
+  // general inquiry while keeping the existing category priority.
+  const informational = INFORMATIONAL_GROUPS.general.some(word =>
+    normalized.includes(normalize(word))
+  );
+  if (positives === 0 && informational) positives = 1;
 
   if (negative && positives === 0) {
     return {

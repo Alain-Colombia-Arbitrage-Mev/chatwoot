@@ -4,6 +4,7 @@ import { getHeader, verifyChatwootSignature } from './security.js';
 import { WebhookProcessor } from './processor.js';
 import { ConversationImporter } from './conversationImporter.js';
 import { TicketManager, ValidationError } from './ticketManager.js';
+import { runStressCorpus } from './stressCorpus.js';
 
 const config = readConfig();
 const processor = new WebhookProcessor(config);
@@ -37,6 +38,10 @@ const server = http.createServer(async (req, res) => {
       const options = rawBody ? JSON.parse(rawBody) : {};
       const result = await importer.run(options);
       return json(res, result.errors.length > 0 ? 207 : 200, result);
+    }
+
+    if (req.method === 'POST' && req.url === '/stress/questions') {
+      return handleStressQuestions(req, res);
     }
 
     if (req.url.startsWith('/tickets')) {
@@ -91,6 +96,46 @@ function getBearerToken(headers) {
   if (auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
   if (getHeader(headers, 'x-mindbliss-ticket-token')) return getHeader(headers, 'x-mindbliss-ticket-token');
   return getHeader(headers, 'x-mindbliss-import-token');
+}
+
+async function handleStressQuestions(req, res) {
+  if (!config.stress.enabled || !config.stress.token) {
+    return json(res, 404, { error: 'not_found' });
+  }
+  if (getBearerToken(req.headers) !== config.stress.token) {
+    return json(res, 401, { error: 'invalid_stress_token' });
+  }
+  const rawBody = await readBody(req, config.maxBodyBytes);
+  const body = rawBody ? JSON.parse(rawBody) : {};
+  if (!Array.isArray(body.questions) || body.questions.length === 0) {
+    return json(res, 400, { error: 'questions_required' });
+  }
+  if (body.questions.length > config.stress.maxQuestions) {
+    return json(res, 400, { error: 'too_many_questions' });
+  }
+  const runId = cleanRunId(body.run_id) || new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
+  const result = await runStressCorpus({
+    questions: body.questions,
+    accountId: config.chatwoot.pilotAccountId,
+    inboxId: config.chatwoot.pilotInboxIds[0],
+    conversationId: Number(body.conversation_id || 990000000),
+    contactId: Number(body.contact_id || 990000001),
+    runId,
+    memory: processor.memory,
+    supportBrain: processor.supportBrain,
+    minRelevance: config.knowledge.chatMinRelevance,
+    tutorialOrigin: config.knowledge.tutorialOrigin,
+    concurrency: Number(body.concurrency || config.stress.concurrency)
+  });
+  return json(
+    res,
+    result.processed === result.requested && result.memoryStored === result.requested ? 200 : 207,
+    result
+  );
+}
+
+function cleanRunId(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : '';
 }
 
 async function handleTickets(req, res) {

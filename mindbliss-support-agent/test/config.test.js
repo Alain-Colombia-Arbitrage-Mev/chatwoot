@@ -240,3 +240,19 @@ test('tutorial origin must be HTTPS without credentials or an object path', () =
     assert.throws(() => readConfig({ ...env, SUPPORT_TUTORIAL_ORIGIN: origin }), /HTTPS origin/);
   }
 });
+
+test('keeps the stress endpoint disabled by default and bounds concurrency', () => {
+  const base = {
+    CHATWOOT_WEBHOOK_SECRET: 'webhook-secret',
+    CHATWOOT_API_ACCESS_TOKEN: 'chatwoot-token',
+    CHATWOOT_BASE_URL: 'http://rails:3000',
+    VP_SUPPORT_AI_URL: 'http://vp-support:9096',
+    VP_SUPPORT_AI_TOKEN: 'support-token',
+    MEMORY_ENABLED: 'false'
+  };
+  assert.equal(readConfig(base).stress.enabled, false);
+  const cfg = readConfig({ ...base, STRESS_TEST_ENABLED: 'true', STRESS_TEST_TOKEN: 'token', STRESS_TEST_CONCURRENCY: '20', STRESS_TEST_MAX_QUESTIONS: '75' });
+  assert.equal(cfg.stress.enabled, true);
+  assert.equal(cfg.stress.concurrency, 4);
+  assert.equal(cfg.stress.maxQuestions, 75);
+});

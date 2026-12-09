@@ -16,7 +16,10 @@ test('creates private note with labels and memory for support messages', async (
     related: async () => [
       { payload: { summary: 'Usuario tuvo OTP fallido antes' } },
     ],
-    store: async (...args) => calls.push(['store', ...args]),
+    store: async (...args) => {
+      calls.push(['store', ...args]);
+      return true;
+    },
   };
   const supportBrain = {
     ask: async () => ({
@@ -72,6 +75,7 @@ test('creates private note with labels and memory for support messages', async (
 
   assert.equal(result.status, 'private_note_created');
   assert.equal(result.ticketId, 15);
+  assert.equal(result.memoryStored, true);
   assert.ok(calls.find(call => call[0] === 'labels')[3].includes('mb_ticket_escalated'));
   assert.equal(
     calls.some(
