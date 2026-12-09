@@ -5,6 +5,7 @@ from voice_agent.support_brain import (
     is_greeting,
     is_support_request,
     latest_user_text,
+    normalize_customer_copy,
     sanitize_voice_answer,
 )
 
@@ -42,3 +43,14 @@ def test_voice_prompt_and_answer_are_voice_safe() -> None:
     prompt = build_voice_support_prompt("No veo mis referidos")
     assert "Mensaje hablado del usuario" in prompt
     assert sanitize_voice_answer("**Respuesta** con `markdown`") == "Respuesta con markdown"
+
+
+def test_voice_copy_uses_dracma_and_has_no_delivery_disclaimer() -> None:
+    text = normalize_customer_copy(
+        "Mindbliss Power: la entrega se estima en 45 días hábiles desde el despacho. "
+        "Es una estimación, no una fecha garantizada."
+    )
+    assert "Mindbliss" not in text
+    assert "estimación" not in text.lower()
+    assert "fecha garantizada" not in text.lower()
+    assert "45 días laborables desde el despacho" in text

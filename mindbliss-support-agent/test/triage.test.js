@@ -105,3 +105,23 @@ test('normalizes customer copy without legal or delivery disclaimers', () => {
   assert.match(normalized, /Dracma/);
   assert.match(normalized, /45 días laborables desde el despacho/);
 });
+
+
+test('keeps informational card questions out of sensitive payment triage', () => {
+  for (const text of [
+    'cuanto cuesta la tarjeta virtual',
+    'que beneficios tiene la tarjeta fisica',
+    'como activo mi tarjeta virtual',
+    'cuales son los limites de la tarjeta',
+    'puedo usar la tarjeta en colombia',
+    'quiero una tarjeta virtual'
+  ]) {
+    const triage = classifySupportText(text);
+    assert.equal(triage.category, 'general', text);
+    assert.equal(triage.priority, 'normal', text);
+  }
+  for (const text of ['mi tarjeta fue rechazada', 'tengo un cargo no reconocido', 'quiero solicitar un reembolso']) {
+    const triage = classifySupportText(text);
+    assert.equal(triage.category, 'payments', text);
+  }
+});

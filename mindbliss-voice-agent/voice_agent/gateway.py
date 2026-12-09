@@ -71,7 +71,7 @@ async def twilio_inbound(request: Request) -> Response:
             },
         )
     except Exception:
-        return xml_response(reject_twiml("Soporte Mindbliss no puede tomar la llamada en este momento."))
+        return xml_response(reject_twiml("Soporte Dracma no puede tomar la llamada en este momento."))
 
     return xml_response(
         connect_stream_twiml(

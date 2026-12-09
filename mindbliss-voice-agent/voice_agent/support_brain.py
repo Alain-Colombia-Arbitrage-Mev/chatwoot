@@ -73,7 +73,7 @@ NON_SUPPORT_KEYWORDS = {
 GREETING_WORDS = {"hola", "buenas", "buenos dias", "buenas tardes", "buenas noches"}
 
 VOICE_SYSTEM_HINT = """
-Responde para una llamada de voz de soporte de Mindbliss Power.
+Responde para una llamada de voz de soporte de Dracma.
 Usa espanol claro, corto y accionable. No prometas pagos, reembolsos,
 activaciones, cambios de arbol ni cambios de cuenta. No pidas contrasenas,
 codigos OTP completos, tarjetas ni claves. Si requiere validar identidad,
@@ -114,13 +114,13 @@ class SupportBrainResponder(FrameProcessor):
     async def _answer(self, question: str) -> SupportBrainResult:
         if is_greeting(question):
             return SupportBrainResult(
-                "Hola, soy soporte de Mindbliss Power. Cuentame si necesitas ayuda con OTP, "
+                "Hola, soy soporte de Dracma. Cuentame si necesitas ayuda con OTP, "
                 "telefono, pagos, reembolsos, arbol binario, referidos, retiros o tu cuenta."
             )
 
         if not is_support_request(question):
             return SupportBrainResult(
-                "Solo puedo atender solicitudes de soporte de Mindbliss Power. "
+                "Solo puedo atender solicitudes de soporte de Dracma. "
                 "Puedo ayudarte con OTP, telefono, pagos, arbol binario, referidos, retiros o cuenta.",
                 escalate=True,
             )
@@ -193,8 +193,24 @@ def build_voice_support_prompt(question: str) -> str:
     return clean_text(f"{VOICE_SYSTEM_HINT}\n\nMensaje hablado del usuario:\n{question}")
 
 
-def sanitize_voice_answer(value: Any) -> str:
+def normalize_customer_copy(value: Any) -> str:
     text = clean_text(value)
+    text = re.sub(r"\bMindbliss(?:\s+Power)?\b", "Dracma", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"(?i)\b45\s+d[ií]as?\s+(?:h[aá]biles|laborables)(?:\s+desde\s+el\s+despacho)?",
+        "45 días laborables desde el despacho",
+        text,
+    )
+    text = re.sub(
+        r"(?i)[^.!?]*(?:estimaci[oó]n|fecha\s+garantizada|sin\s+garant[ií]a|no\s+garantiz[^.!?]*)[^.!?]*[.!?]?",
+        " ",
+        text,
+    )
+    return clean_text(text)
+
+
+def sanitize_voice_answer(value: Any) -> str:
+    text = normalize_customer_copy(value)
     if not text:
         return "Necesito escalar tu caso a un agente humano para revisarlo correctamente."
     text = re.sub(r"[*_`#>]+", "", text)

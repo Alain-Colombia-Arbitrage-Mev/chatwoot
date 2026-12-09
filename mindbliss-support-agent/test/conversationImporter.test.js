@@ -58,7 +58,7 @@ test('imports support conversations into memory store', async () => {
       }),
       conversationMessages: async () => ({
         payload: [
-          { id: 11, content: 'Mi pago no activa el arbol binario', message_type: 'incoming', content_type: 'text', private: false }
+          { id: 11, content: 'Mi tarjeta fue rechazada y no puedo pagar', message_type: 'incoming', content_type: 'text', private: false }
         ]
       })
     },

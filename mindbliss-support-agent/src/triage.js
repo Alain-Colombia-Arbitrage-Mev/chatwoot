@@ -110,6 +110,8 @@ const NON_SUPPORT_WORDS = [
   'newsletter',
 ];
 
+const SENSITIVE_CARD_CASE = /\b(?:rechazad[oa]|bloquead[oa]|cargo|reembolso|devoluci[oó]n|chargeback|fraude|no\s+(?:me|puedo|funciona)|pendiente|invalida|inválida|perdida|perd[ií]da|robo|robada|reclamo)\b/i;
+
 const URGENT_WORDS = [
   'fraude',
   'hack',
@@ -185,12 +187,21 @@ export function classifySupportText(text) {
   const urgent = URGENT_WORDS.some(word =>
     normalized.includes(normalize(word))
   );
+  // Informational card questions (price, availability, activation, limits) are
+  // product knowledge, not payment incidents. Keep the latter sensitive so the
+  // grounded FAQ path can answer safely without exposing account operations.
+  const informationalCategory = category === 'payments' && !SENSITIVE_CARD_CASE.test(text);
   const priority = urgent
     ? 'urgent'
-    : category === 'payments' || category === 'auth'
+    : !informationalCategory && (category === 'payments' || category === 'auth')
       ? 'high'
       : 'normal';
-  return { support: true, category, priority, reason: `support:${category}` };
+  return {
+    support: true,
+    category: informationalCategory ? 'general' : category,
+    priority,
+    reason: informationalCategory ? 'support:product_information' : `support:${category}`,
+  };
 }
 
 export function buildSupportPrompt(payload, triage, relatedMemories = []) {
