@@ -11,6 +11,14 @@ test('recognizes generic card and wallet inquiries without reclassifying persona
   }
 });
 
+test('card delivery states the fixed working-day period without disclaimers', () => {
+  const delivery = cardKnowledge('tarjeta').find(({ payload }) =>
+    payload.kb_title.includes('tiempo llega')
+  );
+  assert.match(delivery.payload.kb_answer, /45 días laborables desde el despacho/);
+  assert.doesNotMatch(delivery.payload.kb_answer, /estimaci[oó]n|fecha garantizada|sin garant[ií]a/i);
+});
+
 test('card answers reference the official help center', () => {
   assert.deepEqual(cardKnowledge('wallet'), []);
   assert.equal(cardKnowledge('tarjeta').length, 2);

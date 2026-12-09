@@ -14,7 +14,7 @@ const CARD_FAQS = [
   {
     slug: '1796761657-en-cuanto-tiempo-llega-la-tarjeta-fisica-59f30349',
     title: '¿En cuánto tiempo llega la tarjeta física?',
-    answer: 'La entrega de la tarjeta física se estima en 45 días hábiles desde el despacho. Es una estimación, no una fecha garantizada.'
+    answer: 'La entrega de la tarjeta física es de 45 días laborables desde el despacho.'
   }
 ];
 
