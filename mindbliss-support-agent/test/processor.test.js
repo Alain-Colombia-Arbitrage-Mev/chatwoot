@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { WebhookProcessor } from '../src/processor.js';
+import { WebhookProcessor, buildHandoffAcknowledgement } from '../src/processor.js';
 
 test('creates private note with labels and memory for support messages', async () => {
   const calls = [];
@@ -381,20 +381,22 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
   assert.doesNotMatch(replies[0].content, /Pregunta: ¿Cuál es el horario/);
 
   processor.memory.approvedKnowledge = async () => { throw new Error('Qdrant unavailable'); };
-  assert.equal((await processor.process({ ...payload, id: 49, content: 'puedo cambiar el color de la app' })).status, 'private_note_created');
-  assert.match(replies[1].content, /revisar manualmente/);
+  assert.equal((await processor.process({ ...payload, id: 49, content: 'puedo cambiar el color de la app' })).status, 'public_reply_created');
+  assert.match(replies.at(-3).content, /equipo especializado/);
+  assert.match(replies.at(-2).content, /revisar manualmente/);
   assert.deepEqual(handoffs, [[3, 55]]);
   assert.deepEqual(lookups, [[3, 10]]);
   assert.deepEqual(assignments, [[3, 55, { assigneeId: 7 }]]);
 
   processor.supportBrain.selectChatKnowledge = async () => ({ payload: { content: 'Respuesta inventada' } });
   await processor.process({ ...payload, id: 50, content: 'puedo cambiar el color de la app' });
-  assert.doesNotMatch(replies[2].content, /Respuesta inventada/);
+  assert.doesNotMatch(replies.at(-3).content, /Respuesta inventada/);
   assert.deepEqual(handoffs, [[3, 55], [3, 55]]);
 
   processor.supportBrain.selectChatKnowledge = async () => { throw new Error('OpenRouter unavailable'); };
   await processor.process({ ...payload, id: 51, content: 'puedo cambiar el color de la app' });
-  assert.match(replies[3].content, /revisar manualmente/);
+  assert.match(replies.at(-3).content, /equipo especializado/);
+  assert.match(replies.at(-2).content, /revisar manualmente/);
   assert.equal(handoffs.length, 3);
 
   const card = await processor.process({ ...payload, id: 52, content: '¿Cuánto cuesta la tarjeta virtual?' });
@@ -511,7 +513,7 @@ test('answers general pending KYC timing without memory but escalates personal K
   assert.match(replies.at(-1).content, /soporte@dracma\.club/);
 
   const personal = await processor.process({ ...base, id: 902, content: 'Mi KYC sigue pendiente después de 48 horas' });
-  assert.equal(personal.status, 'private_note_created');
+  assert.equal(personal.status, 'public_reply_created');
   assert.equal(personal.triage.category, 'account');
   assert.match(replies.at(-1).content, /revisar manualmente/);
 });
@@ -831,6 +833,8 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
   };
   const first = await processor.process(payload);
   assert.deepEqual(first.crmTicket, { id: 91, displayId: 17, emailRecipient: 'soporte@dracma.club', emailSent: true });
+  assert.equal(first.status, 'public_reply_created');
+  assert.equal(first.publicAcknowledgement, true);
   assert.equal(ticketCalls.length, 1);
   assert.equal(ticketCalls[0].account_id, 3);
   assert.equal(ticketCalls[0].inbox_id, 4);
@@ -839,6 +843,9 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
   assert.match(ticketCalls[0].content, /cambiar el color/);
   assert.match(ticketCalls[0].note, /Conversacion origen: 80/);
   assert.ok(replies.some(message => message.privateMessage && /Ticket CRM creado automáticamente: #17/.test(message.content)));
+  const publicReply = replies.find(message => !message.privateMessage);
+  assert.match(publicReply.content, /equipo especializado/);
+  assert.match(publicReply.content, /ticket \*\*#17\*\*/);
   assert.equal(attributes.at(-1).support_crm_ticket_id, 91);
 
   existingTicket = true;
@@ -941,8 +948,11 @@ test('reports a CRM ticket failure while preserving the support handoff', async 
     conversation: { id: 81 },
     sender: { id: 12, name: 'Cliente' }
   });
-  assert.equal(result.status, 'private_note_created');
+  assert.equal(result.status, 'public_reply_created');
   assert.equal(result.crmTicketError, 'CRM unavailable');
+  const publicReply = replies.find(message => !message.privateMessage);
+  assert.match(publicReply.content, /Hemos registrado tu caso/);
+  assert.doesNotMatch(publicReply.content, /ticket \*\*#/);
   assert.ok(replies.some(message => message.privateMessage && /revisar manualmente/.test(message.content)));
 });
 
@@ -999,4 +1009,33 @@ test('help center widget inbox is served by the pilot and escalates to a ticket 
   assert.ok(notes.every(note => note.privateMessage));
 
   assert.deepEqual(await processor.process({ ...base, id: 4, inbox: { id: 2 }, content: 'Hola' }), { status: 'ignored', reason: 'outside_pilot_inbox' });
+});
+
+
+test('builds professional handoff acknowledgements with the real CRM ticket number', () => {
+  const spanish = buildHandoffAcknowledgement(
+    'Quisiera solicitar una revisión personalizada de un perfil empresarial internacional.',
+    { id: 91, displayId: 17 }
+  );
+  assert.match(spanish, /revisión operativa personalizada/);
+  assert.match(spanish, /equipo especializado/);
+  assert.match(spanish, /ticket \*\*#17\*\*/);
+  assert.match(spanish, /misma conversación/);
+
+  const english = buildHandoffAcknowledgement(
+    'I need a personalized review for an international business profile.',
+    { id: 92, displayId: 18 }
+  );
+  assert.match(english, /personalized operational review/);
+  assert.match(english, /specialized team/);
+  assert.match(english, /ticket \*\*#18\*\*/);
+
+  const fallback = buildHandoffAcknowledgement(
+    'Necesito una revisión personalizada.',
+    null,
+    'ticket service unavailable'
+  );
+  assert.match(fallback, /Hemos registrado tu caso/);
+  assert.doesNotMatch(fallback, /ticket \*\*#/);
+  assert.doesNotMatch(fallback, /ticket service unavailable/);
 });

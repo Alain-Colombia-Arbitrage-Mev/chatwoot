@@ -42,7 +42,7 @@ export function detectLanguage(content) {
   const text = normalizeIntentText(content);
   const spanish = /[¿¡áéíóúñ]|\b(?:que|como|cuanto|cuando|donde|cual|puedo|puede|quiero|necesito|soporte|tarjeta|tarjetas|billetera|recargo|envio|entrega|demora|tarda|cuenta|hola|gracias|por|para|mi|mis|una|un|el|la|los|las|de|en|es|son|hay|del)\b/.test(text);
   if (spanish) return 'es';
-  return /\b(?:what|how|when|where|which|who|why|is|are|can|could|do|does|my|card|cards|wallet|support|price|prices|pricing|cost|costs|fee|fees|delivery|pending|available|availability|limits?|benefits?|activate|activation|issue|rejected|declined|blocked|identity|kyc)\b/.test(text) ? 'en' : 'es';
+  return /\b(?:what|how|when|where|which|who|why|is|are|can|could|do|does|my|card|cards|wallet|support|price|prices|pricing|cost|costs|fee|fees|delivery|pending|available|availability|limits?|benefits?|activate|activation|issue|rejected|declined|blocked|identity|kyc|personalized|review|business|company|profile|international|specialist|specialized)\b/.test(text) ? 'en' : 'es';
 }
 
 export function isPriceQuestion(content) {

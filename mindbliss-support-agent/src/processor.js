@@ -56,6 +56,35 @@ function isSensitiveTriage(triage) {
   return triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category);
 }
 
+export function buildHandoffAcknowledgement(content, crmTicket, crmTicketError = '') {
+  const language = detectLanguage(content);
+  const ticketNumber = crmTicket?.displayId || crmTicket?.display_id || crmTicket?.id || '';
+  if (language === 'en') {
+    if (ticketNumber) {
+      return [
+        `Thank you for contacting Dracma Support. We received your request and confirmed that it requires a personalized operational review.`,
+        `We have sent your case to our specialized team and created ticket **#${ticketNumber}**.`,
+        `We will contact you through this same conversation to request any additional details needed for a complete review.`,
+      ].join('\n\n');
+    }
+    return [
+      `Thank you for contacting Dracma Support. Your request requires a personalized review by our specialized team.`,
+      `We have registered your case and will contact you through this same conversation as soon as the review begins.`,
+    ].join('\n\n');
+  }
+  if (ticketNumber) {
+    return [
+      `Gracias por comunicarte con el equipo de soporte de Dracma. Recibimos tu solicitud y confirmamos que requiere una revisión operativa personalizada.`,
+      `Hemos enviado tu caso a nuestro equipo especializado y generado el ticket **#${ticketNumber}**.`,
+      `Continuaremos por esta misma conversación y te solicitaremos cualquier dato adicional necesario para completar una revisión adecuada.`,
+    ].join('\n\n');
+  }
+  return [
+    `Gracias por comunicarte con el equipo de soporte de Dracma. Tu solicitud requiere una revisión personalizada por parte de nuestro equipo especializado.`,
+    `Hemos registrado tu caso. Continuaremos por esta misma conversación tan pronto como comience la revisión.`,
+  ].join('\n\n');
+}
+
 function deterministicReply(payload, triage) {
   if (isSensitiveTriage(triage)) return null;
 
@@ -257,6 +286,11 @@ export class WebhookProcessor {
         }));
       }
     }
+    const handoffAcknowledgement = unanswered
+      ? buildHandoffAcknowledgement(payload.content, crmTicket, crmTicketError)
+      : null;
+    const shouldSendHandoffAcknowledgement =
+      Boolean(handoffAcknowledgement) && this.config.chatwoot.publicReplies;
     if (shouldPublicReply && supportResult.direct === true) {
       const replyStart = startedAt();
       const replySourceId = `mb-ai-public-${payload.id}`;
@@ -322,15 +356,21 @@ export class WebhookProcessor {
         privateMessage: false,
         sourceId: `mb-ai-public-${payload.id}`,
       });
-    } else {
+    } else if (shouldSendHandoffAcknowledgement) {
       await this.chatwoot.createMessage(accountId, conversationId, {
-        content: note,
-        privateMessage: true,
-        sourceId: `mb-ai-note-${payload.id}`,
+        content: handoffAcknowledgement,
+        privateMessage: false,
+        sourceId: `mb-ai-handoff-${payload.id}`,
       });
     }
 
-    if (!media && supportResult.kind === 'unanswered' && shouldRecordUnanswered({ payload, supportResult, publicReply: shouldPublicReply })) {
+    await this.chatwoot.createMessage(accountId, conversationId, {
+      content: note,
+      privateMessage: true,
+      sourceId: `mb-ai-note-${payload.id}`,
+    });
+
+    if (!media && supportResult.kind === 'unanswered' && shouldRecordUnanswered({ payload, supportResult, publicReply: false })) {
       await this.chatwoot
         .addLabels(accountId, conversationId, [unansweredLabel(this.config.chatwoot.labelPrefix)])
         .catch(() => null);
@@ -348,18 +388,20 @@ export class WebhookProcessor {
         .catch(() => null);
     }
 
-    const memoryResult = shouldPublicReply ? supportResult : { escalate: supportResult.escalate };
+    const publicReplyCreated = shouldPublicReply || shouldSendHandoffAcknowledgement;
+    const memoryResult = publicReplyCreated ? supportResult : { escalate: supportResult.escalate };
     const memoryStoreStart = startedAt();
     const memoryStored = !media
       ? await this.memory.store(payload, triage, memoryResult).catch(() => false)
       : false;
     timings.memory_store_ms = elapsedSince(memoryStoreStart);
     timings.total_ms = elapsedSince(started);
-    this.logTiming(payload, timings, shouldPublicReply ? 'public_reply' : 'private_note');
+    this.logTiming(payload, timings, publicReplyCreated ? 'public_reply' : 'private_note');
     return {
-      status: shouldPublicReply
+      status: publicReplyCreated
         ? 'public_reply_created'
         : 'private_note_created',
+      ...(shouldSendHandoffAcknowledgement ? { publicAcknowledgement: true } : {}),
       triage,
       routing,
       memoryStored,
