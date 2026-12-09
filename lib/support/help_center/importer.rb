@@ -46,7 +46,7 @@ class Support::HelpCenter::Importer
       article.account_id = portal.account_id
       author = User.find_by(email: entry['author_email']) if entry['author_email'].present?
       article.author_id = author&.id || result[root_slug]&.author_id || root_author.id
-      article.associated_article_id = locale == portal.default_locale ? nil : root_article.id
+      article.associated_article_id = locale == portal.default_locale ? article.associated_article_id : root_article.id
       article.category_id = categories.fetch("#{entry.dig('category', 'slug')}:#{entry.dig('category', 'locale')}").id
       article.locale = locale
       article.title = entry.fetch('title')
