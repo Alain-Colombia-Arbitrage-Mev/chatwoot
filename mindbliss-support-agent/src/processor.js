@@ -1,3 +1,4 @@
+import { performance } from 'node:perf_hooks';
 import { ChatwootClient } from './chatwootClient.js';
 import { EmailSupportProcessor, isEmailWebhook } from './emailSupport.js';
 import {
@@ -33,6 +34,14 @@ import {
 
 const MEDIA_TYPES = new Map([['image', 'imagen'], ['audio', 'audio'], ['video', 'video']]);
 
+function startedAt() {
+  return performance.now();
+}
+
+function elapsedSince(start) {
+  return Math.max(0, Math.round(performance.now() - start));
+}
+
 function detectLanguage(content) {
   const text = cleanText(content).toLowerCase();
   return /\b(?:how much|price|card|cost|virtual card|physical card|do you|can i|where|what|when)\b/.test(text) ? 'en' : 'es';
@@ -42,6 +51,33 @@ function incomingMediaTypes(payload) {
   if (payload?.event !== 'message_created' || payload.private === true || payload.message_type !== 'incoming') return [];
   if (!Array.isArray(payload.attachments)) return [];
   return Array.from(new Set(payload.attachments.map(attachment => MEDIA_TYPES.get(attachment?.file_type)).filter(Boolean)));
+}
+
+function isSensitiveTriage(triage) {
+  return triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category);
+}
+
+function deterministicReply(payload, triage) {
+  if (isSensitiveTriage(triage)) return null;
+
+  let reply = null;
+  if (isPriceQuestion(payload.content)) {
+    const answer = priceAnswer(payload.content, detectLanguage(payload.content));
+    reply = answer
+      ? { answer, escalate: false, sources: [{ title: 'Precios oficiales de tarjetas Dracma' }] }
+      : null;
+  } else {
+    const publicFaq = matchPublicFaq(payload.content);
+    if (publicFaq) {
+      reply = {
+        answer: publicFaq.answer,
+        escalate: false,
+        sources: [{ title: publicFaq.title }]
+      };
+    }
+  }
+
+  return reply && { ...reply, direct: true };
 }
 
 export class WebhookProcessor {
@@ -66,6 +102,8 @@ export class WebhookProcessor {
   }
 
   async process(payload, deliveryId = '') {
+    const started = startedAt();
+    const timings = {};
     const { pilotAccountId, pilotInboxIds = [] } = this.config.chatwoot;
     const pilot = pilotInboxIds.length > 0;
     if (isEmailWebhook(payload)) return this.emailSupport.process(payload);
@@ -127,7 +165,7 @@ export class WebhookProcessor {
       return { status: 'duplicate' };
     }
 
-    const relatedMemories = media ? [] : await this.memory.related(payload).catch(() => []);
+    let relatedMemories = [];
     let supportResult;
     if (media) {
       supportResult = {
@@ -144,12 +182,64 @@ export class WebhookProcessor {
         sources: []
       };
     } else if (pilot) {
-      supportResult = await this.groundedChatReply(payload, triage, relatedMemories);
+      const replyStart = startedAt();
+      supportResult = deterministicReply(payload, triage);
+      if (!supportResult && isSensitiveTriage(triage)) {
+        supportResult = await this.groundedChatReply(payload, triage, []);
+      } else if (!supportResult) {
+        const memoryStart = startedAt();
+        const [memories, approved] = await Promise.all([
+          this.memory.related(payload).catch(() => []),
+          this.memory.approvedKnowledge(payload).catch(() => []),
+        ]);
+        relatedMemories = memories;
+        timings.memory_lookup_ms = elapsedSince(memoryStart);
+        supportResult = this.directShortlistReply(payload, triage, approved, relatedMemories)
+          || await this.groundedChatReply(payload, triage, relatedMemories, approved);
+      }
+      timings.reply_selection_ms = elapsedSince(replyStart);
     } else {
+      const relatedMemoriesStart = startedAt();
+      relatedMemories = await this.memory.related(payload).catch(() => []);
+      timings.memory_lookup_ms = elapsedSince(relatedMemoriesStart);
       supportResult = await this.supportBrain.ask(buildSupportPrompt(payload, triage, relatedMemories), payload.sender?.email);
     }
     const ticketId = supportResult.escalate && this.config.tickets?.enabled ? conversationId : undefined;
     const labels = this.labelsFor(triage, supportResult);
+    supportResult = {
+      ...supportResult,
+      answer: normalizeCustomerCopy(supportResult.answer),
+    };
+    const shouldPublicReply =
+      this.config.chatwoot.publicReplies && supportResult.escalate !== true;
+    if (shouldPublicReply && supportResult.direct === true) {
+      const replyStart = startedAt();
+      const replySourceId = `mb-ai-public-${payload.id}`;
+      await this.chatwoot.createMessage(accountId, conversationId, {
+        content: supportResult.answer,
+        privateMessage: false,
+        sourceId: replySourceId,
+      });
+      timings.public_reply_ms = elapsedSince(replyStart);
+      timings.total_ms = elapsedSince(started);
+      this.logTiming(payload, timings, 'fast_public_reply');
+      this.finishAfterPublicReply({
+        accountId,
+        conversationId,
+        payload,
+        triage,
+        supportResult,
+        labels,
+      });
+      return {
+        status: 'public_reply_created',
+        triage,
+        routing: null,
+        memoryStored: 'queued',
+        timing: timings,
+        ...(ticketId ? { ticketId } : {}),
+      };
+    }
     if (ticketId) {
       const prefix = this.config.tickets.labelPrefix;
       labels.push(prefix, `${prefix}_escalated`);
@@ -168,10 +258,6 @@ export class WebhookProcessor {
     const routing = !pilot || supportResult.escalate
       ? await this.routeConversation({ accountId, conversationId, payload, triage, supportResult, labels })
       : null;
-    supportResult = {
-      ...supportResult,
-      answer: normalizeCustomerCopy(supportResult.answer),
-    };
     const note = buildNote({
       notePrefix: this.config.chatwoot.notePrefix,
       supportResult,
@@ -181,8 +267,6 @@ export class WebhookProcessor {
       routingNote: routing ? buildRoutingNote(routing) : '',
     });
 
-    const shouldPublicReply =
-      this.config.chatwoot.publicReplies && supportResult.escalate !== true;
     if (shouldPublicReply) {
       await this.chatwoot.createMessage(accountId, conversationId, {
         content: normalizeCustomerCopy(supportResult.answer),
@@ -216,9 +300,13 @@ export class WebhookProcessor {
     }
 
     const memoryResult = shouldPublicReply ? supportResult : { escalate: supportResult.escalate };
+    const memoryStoreStart = startedAt();
     const memoryStored = !media
       ? await this.memory.store(payload, triage, memoryResult).catch(() => false)
       : false;
+    timings.memory_store_ms = elapsedSince(memoryStoreStart);
+    timings.total_ms = elapsedSince(started);
+    this.logTiming(payload, timings, shouldPublicReply ? 'public_reply' : 'private_note');
     return {
       status: shouldPublicReply
         ? 'public_reply_created'
@@ -226,44 +314,65 @@ export class WebhookProcessor {
       triage,
       routing,
       memoryStored,
+      timing: timings,
       ...(ticketId ? { ticketId } : {}),
     };
   }
 
-  async groundedChatReply(payload, triage, history) {
-    const escalation = { answer: 'No hay una respuesta aprobada para este caso; revisar manualmente.', escalate: true, sources: [], kind: 'unanswered' };
-    if (triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category)) return escalation;
+  finishAfterPublicReply(context) {
+    this.enrichAfterPublicReply(context).catch(() => {});
+  }
 
-    if (isPriceQuestion(payload.content)) {
-      const answer = priceAnswer(payload.content, detectLanguage(payload.content));
-      return answer
-        ? { answer, escalate: false, sources: [{ title: 'Precios oficiales de tarjetas Dracma' }] }
-        : escalation;
-    }
+  async enrichAfterPublicReply({
+    accountId,
+    conversationId,
+    payload,
+    triage,
+    supportResult,
+    labels,
+  }) {
+    const backgroundStart = startedAt();
+    const results = await Promise.allSettled([
+      this.chatwoot.addLabels(accountId, conversationId, labels),
+      this.chatwoot.setPriority(accountId, conversationId, triage.priority),
+      this.memory.store(payload, triage, supportResult),
+    ]);
+    this.logTiming(payload, {
+      background_enrichment_ms: elapsedSince(backgroundStart),
+      background_failures: results.filter(result => result.status === 'rejected').length,
+    }, 'background_enrichment');
+  }
 
-    const publicFaq = matchPublicFaq(payload.content);
-    if (publicFaq) {
-      return {
-        answer: publicFaq.answer,
-        escalate: false,
-        sources: [{ title: publicFaq.title }]
-      };
-    }
+  logTiming(payload, timings, outcome) {
+    if ([this.config.env, process.env.NODE_ENV].some(value => String(value || '').toLowerCase() === 'test')) return;
+    console.log(JSON.stringify({
+      level: 'info',
+      msg: 'support_message_timing',
+      outcome,
+      messageId: payload?.id,
+      conversationId: payload?.conversation?.id,
+      ...timings,
+    }));
+  }
 
-    const hits = await this.memory.approvedKnowledge(payload).catch(() => []);
+  directShortlistReply(payload, triage, hits, history) {
     const candidates = hits.filter(hit =>
       ['es', 'en'].includes(hit.payload?.kb_language) && hit.payload.kb_answer &&
       Number.isFinite(hit.rerank_score) && hit.rerank_score >= this.config.knowledge.chatMinRelevance
     ).filter(hit => triage.category !== 'sales' || hit.payload.kb_tags?.includes('ventas'));
-    if (triage.category === 'sales') candidates.push(...cardKnowledge(payload.content), ...publicFaqKnowledge(payload.content));
     const shortlist = candidates.slice(0, 5);
-    if (!shortlist.length) return escalation;
+    const match = shortlist.length === 1
+      ? shortlist[0]
+      : shortlist.find(hit => hit.payload.kb_title && history.some(memory =>
+          String(memory.payload?.summary || memory.payload?.content || '').includes(hit.payload.kb_title)
+        ));
+    return match ? this.replyFromKnowledge(match, payload, triage) : null;
+  }
 
-    const selected = await this.supportBrain.selectChatKnowledge(payload.content, shortlist, history).catch(() => null);
-    if (!shortlist.includes(selected)) return escalation;
+  replyFromKnowledge(selected, payload, triage) {
     const { kb_answer, kb_video_key, kb_title, kb_language } = selected.payload;
     const answer = normalizeCustomerCopy(redactPromptSensitiveText(kb_answer)).slice(0, 3000);
-    if (!answer) return escalation;
+    if (!answer) return null;
 
     const videoUrl = tutorialUrl(this.config.knowledge.tutorialOrigin, kb_video_key);
     const videoIntro = kb_language === 'en' ? 'Watch this' : 'Abre este';
@@ -276,8 +385,27 @@ export class WebhookProcessor {
           })}`
         : response,
       escalate: false,
+      direct: true,
       sources: kb_title ? [{ title: kb_title }] : []
     };
+  }
+
+  async groundedChatReply(payload, triage, history, approvedHits = null) {
+    const escalation = { answer: 'No hay una respuesta aprobada para este caso; revisar manualmente.', escalate: true, sources: [], kind: 'unanswered' };
+    if (triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category)) return escalation;
+
+    const hits = approvedHits || await this.memory.approvedKnowledge(payload).catch(() => []);
+    const candidates = hits.filter(hit =>
+      ['es', 'en'].includes(hit.payload?.kb_language) && hit.payload.kb_answer &&
+      Number.isFinite(hit.rerank_score) && hit.rerank_score >= this.config.knowledge.chatMinRelevance
+    ).filter(hit => triage.category !== 'sales' || hit.payload.kb_tags?.includes('ventas'));
+    if (triage.category === 'sales') candidates.push(...cardKnowledge(payload.content), ...publicFaqKnowledge(payload.content));
+    const shortlist = candidates.slice(0, 5);
+    if (!shortlist.length) return escalation;
+
+    const selected = await this.supportBrain.selectChatKnowledge(payload.content, shortlist, history).catch(() => null);
+    if (!shortlist.includes(selected)) return escalation;
+    return this.replyFromKnowledge(selected, payload, triage) || escalation;
   }
 
   async routeConversation({

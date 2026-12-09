@@ -47,6 +47,7 @@ test('creates private note with labels and memory for support messages', async (
   };
   const processor = new WebhookProcessor(
     {
+      env: 'test',
       tickets: { enabled: true, labelPrefix: 'mb_ticket' },
       chatwoot: {
         teamMap: { urgent: 9, high: 8 },
@@ -121,6 +122,7 @@ test('stores private kb command as account knowledge', async () => {
   };
   const processor = new WebhookProcessor(
     {
+      env: 'test',
       chatwoot: { labelPrefix: 'mb_ai' },
       knowledge: { enabled: true, maxChars: 8000 },
     },
@@ -187,6 +189,7 @@ test('stores resolved conversations in memory without asking support brain', asy
   };
   const processor = new WebhookProcessor(
     {
+      env: 'test',
       chatwoot: { labelPrefix: 'mb_ai' },
       resolutionMemory: {
         enabled: true,
@@ -232,6 +235,7 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
   const assignments = [];
   const lookups = [];
   const processor = new WebhookProcessor({
+    env: 'test',
     chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], notePrefix: 'Dracma', labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
     knowledge: { chatMinRelevance: 0.7, tutorialOrigin: 'https://tutoriales.example.com' },
     routing: {}
@@ -323,6 +327,7 @@ test('pilot rejects other inboxes and includes only relevant approved knowledge 
 test('answers price questions without FAQ reranking or model selection', async () => {
   const replies = [];
   const processor = new WebhookProcessor({
+    env: 'test',
     chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
     tickets: { enabled: true, labelPrefix: 'mb_ticket' },
     routing: { enabled: false },
@@ -340,7 +345,7 @@ test('answers price questions without FAQ reranking or model selection', async (
       ask: async () => assert.fail('price question must not use model-authored text')
     },
     memory: {
-      related: async () => [],
+      related: async () => assert.fail('price question must not depend on chat history'),
       approvedKnowledge: async () => assert.fail('price question must not depend on FAQ reranking'),
       store: async () => true
     }
@@ -367,10 +372,65 @@ test('answers price questions without FAQ reranking or model selection', async (
   }
 });
 
+test('direct public FAQ replies are sent before background enrichment completes', async () => {
+  const replies = [];
+  const labels = [];
+  let memoryStored = false;
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    routing: { enabled: false },
+    knowledge: { chatMinRelevance: 0.7 }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async (_account, _conversation, values) => {
+        labels.push(values);
+      },
+      setPriority: async () => {},
+      createMessage: async (_account, _conversation, message) => replies.push(message)
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => assert.fail('direct FAQ must not select model knowledge'),
+      ask: async () => assert.fail('direct FAQ must not use model-authored text')
+    },
+    memory: {
+      related: async () => [],
+      approvedKnowledge: async () => [],
+      store: async () => new Promise(resolve => {
+        setTimeout(() => {
+          memoryStored = true;
+          resolve(true);
+        }, 0);
+      })
+    }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    id: 301,
+    content: '¿En qué horario atienden?',
+    account: { id: 3 },
+    inbox: { id: 10 },
+    conversation: { id: 66 }
+  });
+
+  assert.equal(result.status, 'public_reply_created');
+  assert.equal(result.memoryStored, 'queued');
+  assert.equal(replies.length, 1);
+  assert.match(replies[0].content, /lunes a viernes/);
+  assert.equal(memoryStored, false);
+
+  while (memoryStored === false) await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(labels.length, 1);
+});
+
 test('card delivery time is escalated to a human without a public answer', async () => {
   const notes = [];
   const handoffs = [];
   const processor = new WebhookProcessor({
+    env: 'test',
     chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
     tickets: { enabled: true, labelPrefix: 'mb_ticket' },
     routing: { enabled: false },
@@ -419,6 +479,7 @@ test('pilot hands incoming images, audio and video to a human without sending me
   const handoffs = [];
   const labels = [];
   const processor = new WebhookProcessor({
+    env: 'test',
     chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
     tickets: { enabled: true, labelPrefix: 'mb_ticket' },
     routing: { enabled: false }
@@ -454,7 +515,7 @@ test('pilot hands incoming images, audio and video to a human without sending me
 
 test('an explicit email route handles mail independently of the widget pilot inbox', async () => {
   const payload = { account: { id: 3 }, inbox: { id: 2 }, content_type: 'incoming_email' };
-  const processor = new WebhookProcessor({ chatwoot: { pilotAccountId: 3, pilotInboxIds: [1] } }, {
+  const processor = new WebhookProcessor({ env: 'test', chatwoot: { pilotAccountId: 3, pilotInboxIds: [1] } }, {
     chatwoot: {}, memory: {}, supportBrain: {}, router: {},
     emailSupport: { process: async event => {
       assert.equal(event, payload);
@@ -470,6 +531,7 @@ test('help center widget inbox is served by the pilot and escalates to a ticket 
   const handoffs = [];
   const searches = [];
   const processor = new WebhookProcessor({
+    env: 'test',
     chatwoot: { pilotAccountId: 3, pilotInboxIds: [1, 3], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: false },
     knowledge: { chatMinRelevance: 0.7 },
     tickets: { enabled: true, labelPrefix: 'mb_ticket' },

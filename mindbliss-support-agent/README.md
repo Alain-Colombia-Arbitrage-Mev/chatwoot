@@ -133,6 +133,19 @@ with `#kb`. Relevant approved workspace FAQs are added to the prompt separately
 from the chat history. The pilot produces private drafts only and opens the
 conversation for human review if no FAQ qualifies or model generation fails.
 
+## Fast public replies and timing
+
+Deterministic card and public-FAQ answers are posted before memory enrichment,
+labels, priority updates and persistence. The optional Chatwoot work runs after
+the public message without delaying the next webhook. A single ordered spool
+still serializes customer messages, retries failed deliveries and drains new
+arrivals without waiting for the 500 ms safety interval.
+
+Runtime logs include `support_message_timing` events with
+`reply_selection_ms`, `public_reply_ms`, `total_ms` and
+`background_enrichment_ms`. Filter the support-agent logs by
+`support_message_timing` when investigating slow responses.
+
 ## Isolated chat memory
 
 Configure one bridge per AgentBot, with its dedicated webhook secret and API token:

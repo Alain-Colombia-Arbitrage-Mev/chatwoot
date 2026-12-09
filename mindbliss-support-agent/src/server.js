@@ -15,7 +15,23 @@ const importer = new ConversationImporter(config);
 const tickets = new TicketManager(config);
 const maintenance = new MaintenanceManager(config);
 const unansweredQuestions = new UnansweredQuestionCollector(config);
-const webhookInbox = new WebhookInbox({ file: config.chatwoot.webhookInboxFile });
+let webhookDrainScheduled = false;
+const drainWebhookInbox = async () => {
+  webhookDrainScheduled = false;
+  return webhookInbox.drain((payload, deliveryId) => processor.process(payload, deliveryId));
+};
+const scheduleWebhookDrain = () => {
+  if (webhookDrainScheduled || webhookInbox.running) return;
+  webhookDrainScheduled = true;
+  queueMicrotask(() => {
+    drainWebhookInbox().catch(error =>
+      console.error(JSON.stringify({ level: 'error', msg: 'webhook_queue_drain_failed', error: error.message })));
+  });
+};
+const webhookInbox = new WebhookInbox({
+  file: config.chatwoot.webhookInboxFile,
+  onAccepted: scheduleWebhookDrain,
+});
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -90,10 +106,10 @@ const server = http.createServer(async (req, res) => {
 server.listen(config.port, '0.0.0.0', () => {
   console.log(JSON.stringify({ level: 'info', msg: 'mindbliss_support_agent_ready', port: config.port }));
   setInterval(() => {
-    webhookInbox.drain((payload, deliveryId) => processor.process(payload, deliveryId))
+    drainWebhookInbox()
       .catch(error => console.error(JSON.stringify({ level: 'error', msg: 'webhook_queue_drain_failed', error: error.message })));
   }, 500).unref();
-  webhookInbox.drain((payload, deliveryId) => processor.process(payload, deliveryId)).catch(() => {});
+  drainWebhookInbox().catch(() => {});
 });
 
 function json(res, status, payload) {

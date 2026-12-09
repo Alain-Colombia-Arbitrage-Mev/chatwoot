@@ -43,7 +43,6 @@ test('does not lose webhooks appended while a batch is being processed', async (
     if (payload.id === 1) await queue.append({ id: 2 }, 'd2');
   });
   await draining;
-  await queue.drain(async payload => seen.push(payload.id));
   assert.deepEqual(seen, [1, 2]);
   assert.deepEqual(queue.pending(), []);
   fs.rmSync(dir, { recursive: true, force: true });
