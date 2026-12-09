@@ -132,14 +132,8 @@ describe('SupportTicketBoard maintenance actions', () => {
     );
   });
 
-  it('reports queued conversations when memory cleanup is incomplete', async () => {
-    testState.purgeConversations.mockResolvedValue({
-      data: {
-        conversations_queued: 3,
-        memories_purged: false,
-        memory_error: 'qdrant unavailable',
-      },
-    });
+  it('reports conversation deletion as queued', async () => {
+    testState.purgeConversations.mockResolvedValue({ status: 202 });
     const wrapper = mountBoard();
     wrapper.vm.maintenanceAction = 'purgeConversations';
     wrapper.vm.maintenanceDialogOpen = true;
@@ -155,7 +149,7 @@ describe('SupportTicketBoard maintenance actions', () => {
       'BORRAR CONVERSACIONES 2'
     );
     expect(testState.useAlert).toHaveBeenCalledWith(
-      'CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_PARTIAL'
+      'CHAT_LIST.TICKET_BOARD.MAINTENANCE.CONVERSATIONS_QUEUED'
     );
     expect(wrapper.emitted('refresh')).toHaveLength(1);
   });

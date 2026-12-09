@@ -136,6 +136,49 @@ test('syncs published articles across active portals and leaves manual knowledge
   assert.deepEqual(operations.indexed.options, { portalSlugs: null });
 });
 
+test('uses the temporary admin API token for conversation inventory and deletion', async () => {
+  const requests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), headers: new Headers(init.headers) });
+    const target = String(url);
+    if (target.includes('/conversations?') && target.includes('page=1')) {
+      return new Response(JSON.stringify({ data: { payload: [{ id: 44 }], meta: { all_count: 1 } } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const manager = new MaintenanceManager(
+      {
+        chatwoot: { baseUrl: 'http://web.railway.internal:3000', apiAccessToken: 'bot-token', timeoutMs: 1000 },
+        memory: {},
+        maintenance: { maxPages: 10, maxConversations: 100, maxArticles: 100 }
+      },
+      {
+        memory: {
+          vectorEnabled: () => true,
+          purgeChatMemory: async () => ({ deleted: true })
+        }
+      }
+    );
+
+    const result = await manager.purgeConversations({
+      account_id: 3,
+      confirm: purgeConfirmation(3),
+      chatwoot_api_token: 'admin-api-token'
+    });
+
+    assert.equal(result.conversations_queued, 1);
+    assert.equal(requests[0].headers.get('api_access_token'), 'admin-api-token');
+    assert.equal(requests[1].headers.get('api_access_token'), 'admin-api-token');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('uses the administrator session passed by Chatwoot for FAQ reads', async () => {
   const requests = [];
   const originalFetch = globalThis.fetch;

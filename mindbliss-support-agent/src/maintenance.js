@@ -10,12 +10,13 @@ export class MaintenanceManager {
 
   async purgeConversations(raw = {}) {
     const accountId = validatedAccountId(raw);
+    const apiToken = raw.chatwoot_api_token;
     requireConfirmation(raw, purgeConfirmation(accountId));
     if (!this.memory.vectorEnabled()) {
       throw new MaintenanceError('memory_not_configured', 503);
     }
 
-    const chatwoot = this.chatwootClient(raw);
+    const chatwoot = apiToken ? this.chatwootWithApiToken(apiToken) : this.chatwootClient(raw);
     const conversations = await this.listAllConversations(accountId, chatwoot);
     const failures = [];
     let queued = 0;

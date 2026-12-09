@@ -55,7 +55,7 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
              params: { portal_slug: 'guia-dracma' },
              headers: admin.create_new_auth_token,
              as: :json
-      end.to have_enqueued_job(SupportFaqSyncJob).with(account.id, admin.id, 'guia-dracma')
+      end.to have_enqueued_job(SupportMaintenanceJob).with(account.id, admin.id, 'faq_sync', nil, 'guia-dracma')
 
       expect(response).to have_http_status(:accepted)
       expect(response.parsed_body).to include(
@@ -76,13 +76,12 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
            headers: admin.create_new_auth_token,
            as: :json
 
-      expect(response).to have_http_status(:ok)
-      expect(HTTParty).to have_received(:post) do |_url, options|
-        expect(JSON.parse(options[:body])).to eq(
-          'account_id' => account.id,
-          'confirm' => "BORRAR CONVERSACIONES #{account.id}"
-        )
-      end
+      expect(response).to have_http_status(:accepted)
+      expect(response.parsed_body).to include(
+        'status' => 'queued',
+        'action' => 'conversations_purge'
+      )
+      expect(HTTParty).not_to have_received(:post)
     end
   end
 end

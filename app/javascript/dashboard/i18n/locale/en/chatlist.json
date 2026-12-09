@@ -99,7 +99,9 @@
         "CONVERSATIONS_SUCCESS": "{count} conversations queued for deletion. Their memory was cleared.",
         "PURGE_FAILED": "The maintenance action could not be completed.",
         "CONVERSATIONS_PARTIAL": "{count} conversations were queued for deletion, but their memory could not be cleared: {error}",
-        "SYNC_QUEUED": "FAQ update queued. The assistant will use the new knowledge when processing finishes."
+        "SYNC_QUEUED": "FAQ update queued. The assistant will use the new knowledge when processing finishes.",
+        "MEMORY_QUEUED": "Conversation memory cleanup queued. FAQ knowledge and conversations stay intact.",
+        "CONVERSATIONS_QUEUED": "Conversation deletion and memory cleanup queued. Monitor the worker logs for completion."
       }
     },
     "FILTER_ALL": "All",
