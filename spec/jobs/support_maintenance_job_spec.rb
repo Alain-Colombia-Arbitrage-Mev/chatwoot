@@ -15,8 +15,8 @@ RSpec.describe SupportMaintenanceJob, type: :job do
   end
 
   it 'runs FAQ synchronization for an administrator' do
-    access_token = instance_double(AccessToken, token: 'temporary-token', destroy: true)
-    allow(AccessToken).to receive(:where).and_return(instance_double(ActiveRecord::Relation, first_or_create!: [access_token, false]))
+    access_token = instance_double(AccessToken, token: 'temporary-token', destroy: true, new_record?: false)
+    allow(AccessToken).to receive(:find_or_initialize_by).and_return(access_token)
     service = instance_double(Support::FaqSyncService, perform: true)
     allow(Support::FaqSyncService).to receive(:new).and_return(service)
 

@@ -8,7 +8,9 @@ class SupportMaintenanceJob < ApplicationJob
     raise Pundit::NotAuthorizedError unless account_user.administrator?
     raise ArgumentError, 'unsupported maintenance action' unless %w[faq_sync memory_purge conversations_purge].include?(action)
 
-    access_token, created = AccessToken.where(owner: actor).first_or_create!
+    access_token = AccessToken.find_or_initialize_by(owner: actor)
+    created = access_token.new_record?
+    access_token.save! if created
 
     Support::FaqSyncService.new(account, actor, portal_slug, access_token).perform if action == 'faq_sync'
     if %w[memory_purge conversations_purge].include?(action)

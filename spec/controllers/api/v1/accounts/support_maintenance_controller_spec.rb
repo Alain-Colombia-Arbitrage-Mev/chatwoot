@@ -67,6 +67,18 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
   end
 
   describe 'POST /api/v1/accounts/{account.id}/support_maintenance/conversations_purge' do
+    it 'rejects an incorrect confirmation before enqueueing deletion' do
+      expect do
+        post "/api/v1/accounts/#{account.id}/support_maintenance/conversations_purge",
+             params: { confirm: 'BORRAR' },
+             headers: admin.create_new_auth_token,
+             as: :json
+      end.not_to have_enqueued_job(SupportMaintenanceJob)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'confirmation_mismatch')
+    end
+
     it 'forwards the exact typed confirmation and never accepts an account override' do
       post "/api/v1/accounts/#{account.id}/support_maintenance/conversations_purge",
            params: {
