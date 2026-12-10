@@ -128,6 +128,12 @@ export class ChatwootClient {
     );
   }
 
+  async publicConversationMessages(identifier, contactSourceId, conversationDisplayId) {
+    return this.request(
+      `/public/api/v1/inboxes/${encodeURIComponent(identifier)}/contacts/${encodeURIComponent(contactSourceId)}/conversations/${encodeURIComponent(conversationDisplayId)}/messages`
+    );
+  }
+
   async createConversation(accountId, {
     sourceId,
     inboxId,

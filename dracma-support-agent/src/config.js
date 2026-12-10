@@ -119,6 +119,7 @@ export function readConfig(env = process.env) {
       enabled: boolFrom(env.SITE_CHAT_ENABLED, true),
       accountId: intFrom(env.SITE_CHAT_ACCOUNT_ID || env.CHATWOOT_PILOT_ACCOUNT_ID, 0),
       inboxId: intFrom(env.SITE_CHAT_INBOX_ID, 0),
+      inboxIdentifier: String(env.SITE_CHAT_INBOX_IDENTIFIER || '').trim(),
       proxySecret: env.SITE_CHAT_PROXY_SECRET || '',
       minRelevance: numberFrom(env.SITE_CHAT_MIN_RELEVANCE, 0.7, { min: 0, max: 1 })
     },

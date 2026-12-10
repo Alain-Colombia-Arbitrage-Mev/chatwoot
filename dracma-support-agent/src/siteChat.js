@@ -42,11 +42,11 @@ export class SiteChat {
   }
 
   enabled() {
+    const adminConfigured = this.config?.accountId && this.config?.inboxId;
     return Boolean(
       this.config?.enabled &&
-      this.config.accountId &&
-      this.config.inboxId &&
-      this.config.proxySecret
+      this.config?.proxySecret &&
+      (this.config?.inboxIdentifier || adminConfigured)
     );
   }
 
@@ -70,33 +70,56 @@ export class SiteChat {
     if (!locale) return { status: 400, error: 'Idioma no disponible.' };
 
     const sessionToken = crypto.randomBytes(24).toString('base64url');
-    const contact = await this.chatwoot.createContact(this.config.accountId, {
-      inboxId: this.config.inboxId,
-      name: 'Visitante del sitio',
-      identifier: `site-chat-${sessionToken.slice(0, 18)}`,
-      customAttributes: { site_chat_locale: locale },
-    });
-    const conversation = await this.chatwoot.createConversation(this.config.accountId, {
-      inboxId: this.config.inboxId,
-      sourceId: `site-chat-${sessionToken.slice(0, 18)}`,
-      contactId: contact?.id,
-      content: 'Conversación iniciada desde el asistente del sitio web de Dracma.',
-      status: 'pending',
-    });
-    const conversationId = conversation?.id ?? conversation?.payload?.id;
+    const sourceId = `site-chat-${sessionToken.slice(0, 18)}`;
+    let conversationId;
+    let publicSession = false;
+
+    if (this.config.inboxIdentifier) {
+      await this.chatwoot.createPublicInboxContact(this.config.inboxIdentifier, {
+        sourceId,
+        name: 'Visitante del sitio',
+        identifier: sourceId,
+      });
+      const conversation = await this.chatwoot.createPublicConversation(
+        this.config.inboxIdentifier,
+        sourceId,
+        { subject: 'Chat del sitio web', category: 'site_chat' }
+      );
+      conversationId = conversation?.id ?? conversation?.payload?.id;
+      publicSession = true;
+    } else {
+      const contact = await this.chatwoot.createContact(this.config.accountId, {
+        inboxId: this.config.inboxId,
+        name: 'Visitante del sitio',
+        identifier: sourceId,
+        customAttributes: { site_chat_locale: locale },
+      });
+      const conversation = await this.chatwoot.createConversation(this.config.accountId, {
+        inboxId: this.config.inboxId,
+        sourceId,
+        contactId: contact?.id,
+        content: 'Conversación iniciada desde el asistente del sitio web de Dracma.',
+        status: 'pending',
+      });
+      conversationId = conversation?.id ?? conversation?.payload?.id;
+    }
     if (!conversationId) return { status: 502, error: 'No se pudo iniciar el chat.' };
 
     this.sessions.set(sessionToken, {
       conversationId,
+      contactSourceId: sourceId,
+      public: publicSession,
       locale,
       createdAt: Date.now(),
       seen: new Set(),
     });
-    await this.chatwoot.createMessage(this.config.accountId, conversationId, {
-      content: 'Chat iniciado desde dracma.club.',
-      privateMessage: true,
-      sourceId: `site-chat-open-${sessionToken.slice(0, 18)}`,
-    }).catch(() => null);
+    if (!publicSession) {
+      await this.chatwoot.createMessage(this.config.accountId, conversationId, {
+        content: 'Chat iniciado desde dracma.club.',
+        privateMessage: true,
+        sourceId: `site-chat-open-${sessionToken.slice(0, 18)}`,
+      }).catch(() => null);
+    }
     return { status: 200, body: { sessionToken, messages: [] } };
   }
 
@@ -106,8 +129,14 @@ export class SiteChat {
     const session = this.session(headers.authorization);
     if (!session) return { status: 401, error: 'Sesión no válida.' };
 
-    const { payload } = await this.chatwoot.conversationMessages(this.config.accountId, session.conversationId);
-    return { status: 200, body: { messages: publicMessages(payload).slice(-MAX_MESSAGES) } };
+    const rows = session.public
+      ? await this.chatwoot.publicConversationMessages(
+          this.config.inboxIdentifier,
+          session.contactSourceId,
+          session.conversationId
+        )
+      : (await this.chatwoot.conversationMessages(this.config.accountId, session.conversationId)).payload;
+    return { status: 200, body: { messages: publicMessages(rows).slice(-MAX_MESSAGES) } };
   }
 
   async postMessage(headers, body) {
@@ -122,16 +151,31 @@ export class SiteChat {
     const content = cleanText(body?.content).slice(0, MAX_CONTENT);
     if (!content) return { status: 400, error: 'Escribe una pregunta.' };
 
-    await this.chatwoot.createMessage(this.config.accountId, session.conversationId, {
-      content,
-      privateMessage: false,
-      sourceId: `site-chat-in-${hash(content + session.conversationId)}`,
-    });
+    if (session.public) {
+      await this.chatwoot.createPublicMessage(
+        this.config.inboxIdentifier,
+        session.contactSourceId,
+        session.conversationId,
+        content
+      );
+    } else {
+      await this.chatwoot.createMessage(this.config.accountId, session.conversationId, {
+        content,
+        privateMessage: false,
+        sourceId: `site-chat-in-${hash(content + session.conversationId)}`,
+      });
+    }
 
     const reply = await this.answer(content, session).catch(() => ESCALATION);
     const published = await this.publish(session, reply);
-    const { payload } = await this.chatwoot.conversationMessages(this.config.accountId, session.conversationId);
-    return { status: 200, body: { messages: publicMessages(payload).slice(-MAX_MESSAGES), reply: published } };
+    const rows = session.public
+      ? await this.chatwoot.publicConversationMessages(
+          this.config.inboxIdentifier,
+          session.contactSourceId,
+          session.conversationId
+        )
+      : (await this.chatwoot.conversationMessages(this.config.accountId, session.conversationId)).payload;
+    return { status: 200, body: { messages: publicMessages(rows).slice(-MAX_MESSAGES), reply: published } };
   }
 
   async answer(content, session) {

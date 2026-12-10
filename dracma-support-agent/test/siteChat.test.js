@@ -115,3 +115,63 @@ test('site chat answers deposit fee with 1% and never with card prices', async (
   assert.match(text, /1 %/);
   assert.doesNotMatch(text, /55 USD/);
 });
+
+test('site chat uses the public inbox API when SITE_CHAT_INBOX_IDENTIFIER is configured', async () => {
+  const calls = [];
+  const processor = new SiteChat({
+    siteChat: {
+      enabled: true,
+      accountId: 3,
+      inboxId: 3,
+      inboxIdentifier: 'public-inbox-1',
+      proxySecret: SECRET,
+      minRelevance: 0.7,
+    },
+    support: { provider: 'openrouter' },
+    memory: {},
+  }, {
+    chatwoot: {
+      createPublicInboxContact: async (identifier, options) => {
+        calls.push(['contact', identifier, options]);
+        return { source_id: options.sourceId };
+      },
+      createPublicConversation: async (identifier, sourceId, options) => {
+        calls.push(['conversation', identifier, sourceId, options]);
+        return { id: 77 };
+      },
+      createPublicMessage: async (identifier, sourceId, conversationId, content) => {
+        calls.push(['public-message', identifier, sourceId, conversationId, content]);
+        return {};
+      },
+      publicConversationMessages: async (identifier, sourceId, conversationId) => {
+        calls.push(['public-list', identifier, sourceId, conversationId]);
+        return [];
+      },
+      createMessage: async (accountId, conversationId, message) => {
+        calls.push(['admin-message', accountId, conversationId, message.content]);
+        return {};
+      },
+      addLabels: async () => null,
+      openConversation: async () => null,
+    },
+    memory: { approvedKnowledge: async () => [] },
+    supportBrain: { selectChatKnowledge: async () => null },
+  });
+
+  const session = await processor.createSession({ 'x-dracma-chat-proxy': SECRET, 'x-dracma-locale': 'es' });
+  assert.equal(session.status, 200);
+  assert.ok(calls.some(([kind]) => kind === 'contact'));
+  assert.ok(calls.some(([kind]) => kind === 'conversation'));
+  processor.sessions.set('session-token', {
+    conversationId: 77,
+    contactSourceId: calls.find(([kind]) => kind === 'contact')[2].sourceId,
+    public: true,
+    locale: 'es',
+    createdAt: Date.now(),
+    seen: new Set(),
+  });
+  const reply = await processor.postMessage(HEADERS, { content: 'Necesito ayuda con mi cuenta' });
+  assert.equal(reply.status, 200);
+  assert.ok(calls.some(([kind]) => kind === 'public-message'));
+  assert.ok(calls.some(([kind]) => kind === 'admin-message'));
+});
