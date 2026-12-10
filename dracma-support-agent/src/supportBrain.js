@@ -127,7 +127,8 @@ export class SupportBrain {
           'No ocultes que la física tarda 45 días laborables desde el despacho; úsalo como expectativa clara y ofrece la virtual si el cliente necesita empezar hoy.',
           'Si el cliente pide solo compras online o inmediatez, respeta esa necesidad y no insistas con la física; menciónala como siguiente paso.',
           'Usa contraste y prueba social solo si aparecen en las fuentes. No inventes escasez, urgencia, testimonios, aprobaciones ni garantías.',
-          'Estructura sugerida: gancho con el resultado deseado, dato concreto, límite reinterpretado como fit, CTA suave. Incluye recommended_product.'
+          'Estructura sugerida: gancho con el resultado deseado, dato concreto, límite reinterpretado como fit, CTA directo de un solo paso. Incluye recommended_product.',
+          'Si recomiendas la física, cierra con el enlace https://app.dracma.club y la ruta Tarjetas → Solicitar tarjetas. Si recomiendas la virtual, cierra con https://app.dracma.club y la ruta Tarjetas.'
         ]
       : [];
     const response = await this.fetchJson(cfg.chatUrl, {

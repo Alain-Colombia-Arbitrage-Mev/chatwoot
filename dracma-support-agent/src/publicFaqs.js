@@ -202,8 +202,8 @@ const FAQS = [
     matchEn: /\b(?:card|cards|virtual card|physical card)\b.*\b(?:price|prices|pricing|cost|costs|how much)\b|\b(?:price|prices|pricing|cost|costs|how much)\b.*\b(?:card|cards|virtual card|physical card)\b/,
     answer: 'La **tarjeta física Dracma cuesta 55 USD** y es la opción más completa: te permite comprar en establecimientos, retirar en cajeros compatibles y también pagar online. La **tarjeta virtual cuesta 10 USD** y es la forma más rápida de empezar a comprar en línea. La entrega física es de 45 días laborables desde el despacho. Si quieres una tarjeta para usarla en todo, la física es mi recomendación; si necesitas empezar hoy, la virtual te cubre lo digital.',
     answerEn: 'The **Dracma physical card costs 55 USD** and is the complete option: in-person purchases, eligible ATM withdrawals and online payments. The **virtual card costs 10 USD** and is the fastest way to start buying online. Physical delivery takes 45 business days from dispatch. If you want one card for everything, the physical card is my recommendation; if you need to start today, the virtual card covers your digital use.',
-    followup: '¿Buscas la tarjeta virtual o la tarjeta física?',
-    followupEn: 'Are you looking for the virtual card or the physical card?'
+    followup: '**Solicita la física aquí:** [app.dracma.club](https://app.dracma.club) → Tarjetas → Solicitar tarjetas. Si prefieres empezar online, también puedes emitir la virtual en el mismo lugar.',
+    followupEn: '**Request the physical card here:** [app.dracma.club](https://app.dracma.club) → Cards → Request cards. If you prefer to start online, you can also issue the virtual card there.'
   },
   {
     id: 'physical-card-request',
@@ -212,18 +212,18 @@ const FAQS = [
     matchEn: /\b(?:how|where|when|want|need|can|should)\b.*\b(?:request|order|get|obtain|apply)\b.*\b(?:physical|plastic)\b.*\b(?:card)\b|\b(?:physical|plastic)\b.*\b(?:card)\b.*\b(?:request|order|get|obtain|apply)\b/,
     answer: 'Pedir tu **tarjeta física Dracma** es sencillo y claro: ingresa a **app.dracma.club**, abre el menú **Tarjetas** y elige **Solicitar tarjetas**. Antes de confirmar verás el costo de **55 USD** y las condiciones; completa el pago y tu solicitud quedará registrada. Después del despacho, la tarjeta llega en **45 días laborables** a la dirección que indiques. Así tendrás una tarjeta física para compras presenciales y retiros en cajeros compatibles, con el respaldo de Dracma. Si quieres, te guío paso a paso para que tu solicitud quede bien registrada desde el primer intento.',
     answerEn: 'Requesting your **Dracma physical card** is simple: sign in to **app.dracma.club**, open **Cards**, and choose **Request cards**. You will see the **55 USD** cost and the terms before confirming; complete the payment and your request is registered. After dispatch, the card arrives in **45 business days** at the address you provide. You get a physical card for in-person purchases and eligible ATM withdrawals, backed by Dracma. I can guide you step by step so your request is registered correctly the first time.',
-    followup: '¿Quieres que te indique cómo revisar el estado de tu solicitud o tienes dudas antes de pagar?',
-    followupEn: 'Would you like help checking your request status, or do you have questions before paying?'
+    followup: '**Solicítala aquí:** [app.dracma.club](https://app.dracma.club) → Tarjetas → Solicitar tarjetas. Te guío paso a paso para dejar tu solicitud lista.',
+    followupEn: '**Request it here:** [app.dracma.club](https://app.dracma.club) → Cards → Request cards. I can guide you step by step to leave your application ready.'
   },
   {
     id: 'card-activation',
     title: 'Cómo activar o emitir una tarjeta',
     match: /\b(?:activar|activo|activacion|emitir|emito|solicitar|solicito|pedir|obtener|obtengo)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:activar|activacion|emitir|solicitar|pedir|obtener)\b/,
     matchEn: /\b(?:activate|activation|issue|issuing|request|requesting|get|obtain|apply for)\b.*\b(?:card)\b|\b(?:card)\b.*\b(?:activate|activation|issue|issuing|request|requesting|get|obtain|apply for)\b/,
-    answer: 'Puedes solicitar la tarjeta física desde app.dracma.club: abre Tarjetas, elige Solicitar tarjetas, revisa el costo de 55 USD y confirma. La física es la opción completa para compras presenciales, retiros en cajeros compatibles y uso online. Puedes emitir y activar la tarjeta virtual desde la misma interfaz de la plataforma Dracma al instante para compras digitales. Revisa siempre el costo y las condiciones antes de confirmar.',
+    answer: 'Puedes solicitar la tarjeta física desde app.dracma.club: abre Tarjetas, elige Solicitar tarjetas, revisa el costo de 55 USD y confirma. La física es la opción completa para compras presenciales, retiros en cajeros compatibles y uso online. Puedes emitir y activar la tarjeta virtual desde la plataforma Dracma al instante para compras digitales. Revisa siempre el costo y las condiciones antes de confirmar.',
     answerEn: 'You can request the physical card from app.dracma.club: open Cards, choose Request cards, review the 55 USD cost and confirm. The physical card is the complete option for in-person purchases, eligible ATM withdrawals and online use. If you need to start today, the virtual card is issued and activated instantly for digital purchases. Always review the cost and terms before confirming. You can issue and activate the card from the same interface.',
-    followup: 'Te acompaño a emitirla y activarla. ¿Deseas continuar ahora desde la plataforma?',
-    followupEn: 'I can guide you through issuing and activating it. Are you ready to continue in the platform?'
+    followup: '**Empieza aquí:** [app.dracma.club](https://app.dracma.club) → Tarjetas. Te acompaño a emitirla y activarla.',
+    followupEn: '**Start here:** [app.dracma.club](https://app.dracma.club) → Cards. I can guide you through issuing and activating it.'
   },
   {
     id: 'card-benefits',
@@ -232,8 +232,8 @@ const FAQS = [
     matchEn: /\b(?:benefits?|advantages?|what is it for|how does it work|difference|compare|use|choose|worth it|recommend|gain)\b.*\b(?:card|cards)\b|\b(?:card|cards)\b.*\b(?:benefits?|advantages?|for|use|choose|worth it|recommend|gain)\b/,
     answer: 'La tarjeta física es la opción más completa: suma compras presenciales y retiros en cajeros compatibles a los pagos en línea y suscripciones. La virtual es la forma más rápida de empezar en digital y no permite retiros. No es una limitación: es elegir la herramienta correcta para cada momento; si quieres una tarjeta para todo, la física es la recomendación. Confirma límites y condiciones en la plataforma antes de usarla.',
     answerEn: 'The physical card is the complete option: it supports online payments and subscriptions and adds in-person purchases and eligible ATM withdrawals. The virtual card is the fastest way to start online and does not support ATM withdrawals. That is not a drawback: it helps you choose the right tool for each moment; if you want one card for everything, the physical card is the recommendation. Confirm the terms and limits shown in the platform before use.',
-    followup: '¿La necesitas para compras digitales o también para retirar en cajeros?',
-    followupEn: 'Do you need it for digital purchases or also for ATM withdrawals?'
+    followup: '**Mi recomendación:** la física para usarla en todo. [Solicítala aquí](https://app.dracma.club) → Tarjetas → Solicitar tarjetas.',
+    followupEn: '**My recommendation:** the physical card for everything. [Request it here](https://app.dracma.club) → Cards → Request cards.'
   },
   {
     id: 'wallet-overview',
