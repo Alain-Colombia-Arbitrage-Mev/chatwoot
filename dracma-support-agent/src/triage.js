@@ -239,7 +239,7 @@ export function classifySupportText(text) {
     normalized.includes(normalize(word))
   );
   const authUrgent = category === 'auth' &&
-    /\b(?:otp|login|entrar|acceso|contrasena|password|codigo|token|verificacion|no puedo|bloquead|no me deja)\b/.test(text);
+    /\b(?:otp|login|entrar|acceso|contrasena|password|codigo|token|verificacion|no puedo|bloquead|no me deja)\b/.test(normalized);
   // Informational card questions (price, availability, activation, limits) are
   // product knowledge, not payment incidents. Keep the latter sensitive so the
   // grounded FAQ path can answer safely without exposing account operations.
