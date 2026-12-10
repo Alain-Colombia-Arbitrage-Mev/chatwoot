@@ -18,7 +18,7 @@ export function isLikelyCustomerQuestion(content) {
   return /\?|\b(?:como|donde|cuando|cuanto|cuánto|cual|que|qué|por que|porque|puedo|sirve|tiene|hay|cuesta|vale|precio|ayuda|necesito|quiero|hola|buenas|no puedo|no me|error|tarifa|limite|beneficio|kyc|verificacion|revision|pendiente|rechazad[oa]|saldo|activar|activacion|recarga|retiro|deposito)\b/.test(text);
 }
 
-export function unansweredLabel(prefix = 'mb_ai') {
+export function unansweredLabel(prefix = 'dracma_ai') {
   return `${prefix}_unanswered`;
 }
 

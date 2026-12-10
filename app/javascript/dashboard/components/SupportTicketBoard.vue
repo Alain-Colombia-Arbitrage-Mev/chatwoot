@@ -85,13 +85,23 @@ const maintenanceConfirmDisabled = computed(
     maintenanceConfirmation.value.trim() !==
       expectedMaintenanceConfirmation.value
 );
-const ESCALATION_LABELS = new Set(['mb_ticket_escalated', 'mb_ai_escalate']);
+const ESCALATION_LABELS = new Set([
+  'dracma_ticket_escalated',
+  'dracma_ai_escalate',
+  'mb_ticket_escalated',
+  'mb_ai_escalate',
+]);
 const ESCALATION_TRUE_ATTRIBUTES = [
   'support_escalated',
+  'dracma_escalated',
   'mb_escalated',
   'ai_escalate',
 ];
-const ESCALATION_FALSE_ATTRIBUTES = ['support_escalated', 'mb_escalated'];
+const ESCALATION_FALSE_ATTRIBUTES = [
+  'support_escalated',
+  'dracma_escalated',
+  'mb_escalated',
+];
 
 function ticketAssigneeId(ticket) {
   return Number(ticket.meta?.assignee?.id || ticket.assignee_id) || 0;

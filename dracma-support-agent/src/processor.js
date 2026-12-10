@@ -491,8 +491,8 @@ export class WebhookProcessor {
       category: ticketConfig.defaultCategory || 'sin_respuesta',
       priority: ticketConfig.defaultPriority || 'high',
       labels: [
-        `${ticketConfig.labelPrefix || 'mb_ticket'}_unanswered`,
-        `${ticketConfig.labelPrefix || 'mb_ticket'}_ai_handoff`,
+        `${ticketConfig.labelPrefix || 'dracma_ticket'}_unanswered`,
+        `${ticketConfig.labelPrefix || 'dracma_ticket'}_ai_handoff`,
       ],
       note: [
         `Ticket creado automaticamente porque el agente no encontro una respuesta aprobada.`,

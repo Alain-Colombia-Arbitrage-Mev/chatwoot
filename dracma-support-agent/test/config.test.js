@@ -56,7 +56,7 @@ test('allows local qdrant without api key when network is private', () => {
   assert.equal(cfg.resolutionMemory.includePrivate, false);
   assert.equal(cfg.resolutionMemory.maxMessages, 150);
   assert.equal(cfg.tickets.accountId, 0);
-  assert.equal(cfg.tickets.labelPrefix, 'mb_ticket');
+  assert.equal(cfg.tickets.labelPrefix, 'dracma_ticket');
 });
 
 test('configures ticket operations from dedicated env without making token boot-critical', () => {

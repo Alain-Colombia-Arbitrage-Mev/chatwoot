@@ -27,7 +27,7 @@ export function readConfig(env = process.env) {
       publicReplies: boolFrom(env.CHATWOOT_AI_PUBLIC_REPLIES, false),
       openOnEscalate: boolFrom(env.CHATWOOT_OPEN_ON_ESCALATE, true),
       teamMap: mapFrom(env.CHATWOOT_PRIORITY_TEAM_MAP || ''),
-      labelPrefix: env.CHATWOOT_AI_LABEL_PREFIX || 'mb_ai',
+      labelPrefix: env.CHATWOOT_AI_LABEL_PREFIX || 'dracma_ai',
       notePrefix: env.CHATWOOT_AI_NOTE_PREFIX || 'Dracma',
       forwardedProto: env.CHATWOOT_INTERNAL_FORWARDED_PROTO || 'https'
     },
@@ -105,7 +105,7 @@ export function readConfig(env = process.env) {
       emailRecipient: String(env.SUPPORT_TICKET_EMAIL_TO || 'soporte@dracma.club').trim().toLowerCase(),
       defaultPriority: env.SUPPORT_TICKET_DEFAULT_PRIORITY || 'high',
       defaultCategory: env.SUPPORT_TICKET_DEFAULT_CATEGORY || 'sin_respuesta',
-      labelPrefix: env.SUPPORT_TICKET_LABEL_PREFIX || 'mb_ticket',
+      labelPrefix: env.SUPPORT_TICKET_LABEL_PREFIX || 'dracma_ticket',
       maxContentChars: intFrom(env.SUPPORT_TICKET_MAX_CONTENT_CHARS, 8000)
     },
     maintenance: {

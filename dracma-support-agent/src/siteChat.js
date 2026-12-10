@@ -20,6 +20,7 @@ export const SITE_CHAT_QUESTIONS = [
   '¿Cuánto tarda en llegar la tarjeta física?',
   '¿Qué límites tiene la Mastercard virtual?',
   '¿En qué países están disponibles las tarjetas?',
+  '¿Cómo pido la tarjeta física?',
   '¿Cómo funciona la billetera Dracma?',
   '¿Qué hago si mi KYC está pendiente?',
 ];
