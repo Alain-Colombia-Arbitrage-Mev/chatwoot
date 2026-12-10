@@ -51,8 +51,8 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
 
 test('exports bilingual canonical FAQ memory with English question variants', () => {
   const documents = faqKnowledgeDocuments();
-  assert.equal(documents.length, 24);
-  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 72);
+  assert.equal(documents.length, 26);
+  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 78);
 
   for (const document of documents) {
     assert.ok(document.questions.length >= 3, document.id);
@@ -68,4 +68,11 @@ test('exports bilingual canonical FAQ memory with English question variants', ()
   assert.ok(englishKyc.questions.includes('What happens if my KYC says pending?'));
   assert.match(englishKyc.answer, /48 hours/);
   assert.match(englishKyc.answer, /soporte@dracma\.club/);
+
+  const physical = documents.find(doc => doc.id === 'public-faq:physical-card-request:es');
+  assert.ok(physical.questions.includes('¿Cómo pido la tarjeta física?'));
+  assert.match(physical.answer, /55 USD/);
+  assert.match(physical.answer, /45 días laborables/);
+  assert.match(physical.answer, /app\.dracma\.club/);
+  assert.match(physical.answer, /Tarjetas/);
 });

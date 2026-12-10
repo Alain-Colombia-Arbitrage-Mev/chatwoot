@@ -34,6 +34,20 @@ const FAQ_TEXT = {
       'How can I get a Dracma card?'
     ]
   },
+  'physical-card-request': {
+    titleEs: 'Cómo pedir la tarjeta física',
+    titleEn: 'How to request the physical card',
+    questionsEs: [
+      '¿Cómo pido la tarjeta física?',
+      '¿Dónde solicito la tarjeta física Dracma?',
+      '¿Qué necesito para pedir la tarjeta física?'
+    ],
+    questionsEn: [
+      'How do I request the physical card?',
+      'Where can I order the Dracma physical card?',
+      'What do I need to get the physical card?'
+    ]
+  },
   'card-benefits': {
     titleEs: 'Beneficios y uso de las tarjetas',
     titleEn: 'Card benefits and usage',
@@ -186,6 +200,16 @@ const FAQS = [
     answerEn: 'The **Dracma virtual card costs 10 USD** and is issued and activated from the platform. The **physical card costs 55 USD** and supports in-person purchases and eligible ATM withdrawals. The virtual card does not support ATM withdrawals. Physical delivery takes 45 business days from dispatch.',
     followup: '¿Buscas la tarjeta virtual o la tarjeta física?',
     followupEn: 'Are you looking for the virtual card or the physical card?'
+  },
+  {
+    id: 'physical-card-request',
+    title: 'Cómo pedir la tarjeta física',
+    match: /\b(?:como|donde|cuando|quiero|necesito|puedo|debo)\b.*\b(?:pedir|pido|solicitar|solicito|obtener|obtengo|comprar|compro|adquirir)\b.*\b(?:tarjeta|card)\b.*\b(?:fisica|presencial|plastica)\b|\b(?:tarjeta|card)\b.*\b(?:fisica|presencial|plastica)\b.*\b(?:pedir|pido|solicitar|solicito|obtener|obtengo|comprar|compro|adquirir)\b/,
+    matchEn: /\b(?:how|where|when|want|need|can|should)\b.*\b(?:request|order|get|obtain|apply)\b.*\b(?:physical|plastic)\b.*\b(?:card)\b|\b(?:physical|plastic)\b.*\b(?:card)\b.*\b(?:request|order|get|obtain|apply)\b/,
+    answer: 'Pedir tu **tarjeta física Dracma** es sencillo y claro: ingresa a **app.dracma.club**, abre el menú **Tarjetas** y elige **Solicitar tarjetas**. Antes de confirmar verás el costo de **55 USD** y las condiciones; completa el pago y tu solicitud quedará registrada. Después del despacho, la tarjeta llega en **45 días laborables** a la dirección que indiques. Así tendrás una tarjeta física para compras presenciales y retiros en cajeros compatibles, con el respaldo de Dracma. Si quieres, te guío paso a paso para que tu solicitud quede bien registrada desde el primer intento.',
+    answerEn: 'Requesting your **Dracma physical card** is simple: sign in to **app.dracma.club**, open **Cards**, and choose **Request cards**. You will see the **55 USD** cost and the terms before confirming; complete the payment and your request is registered. After dispatch, the card arrives in **45 business days** at the address you provide. You get a physical card for in-person purchases and eligible ATM withdrawals, backed by Dracma. I can guide you step by step so your request is registered correctly the first time.',
+    followup: '¿Quieres que te indique cómo revisar el estado de tu solicitud o tienes dudas antes de pagar?',
+    followupEn: 'Would you like help checking your request status, or do you have questions before paying?'
   },
   {
     id: 'card-activation',
