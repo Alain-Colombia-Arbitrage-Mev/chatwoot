@@ -9,7 +9,6 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextInput from 'dashboard/components-next/input/Input.vue';
-import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import SupportMaintenanceAPI from 'dashboard/api/supportMaintenance';
@@ -355,45 +354,6 @@ const unassignedCount = computed(
   () => props.tickets.filter(ticket => !ticketAssigneeId(ticket)).length
 );
 
-const summaryItems = computed(() => [
-  {
-    key: 'active',
-    label: t('CHAT_LIST.TICKET_BOARD.SUMMARY.ACTIVE'),
-    value: activeCasesCount.value,
-    icon: 'i-lucide-inbox',
-  },
-  {
-    key: 'pending',
-    label: t('CHAT_LIST.TICKET_BOARD.SUMMARY.PENDING'),
-    value: pendingCount.value,
-    icon: 'i-lucide-clock-3',
-  },
-  {
-    key: 'resolved',
-    label: t('CHAT_LIST.TICKET_BOARD.SUMMARY.RESOLVED'),
-    value: resolvedCount.value,
-    icon: 'i-lucide-circle-check',
-  },
-  {
-    key: 'not_resolutive',
-    label: t('CHAT_LIST.TICKET_BOARD.SUMMARY.NOT_RESOLUTIVE'),
-    value: notResolutiveCount.value,
-    icon: 'i-lucide-circle-help',
-  },
-  {
-    key: 'escalated',
-    label: t('CHAT_LIST.TICKET_BOARD.SUMMARY.ESCALATED'),
-    value: escalatedCount.value,
-    icon: 'i-lucide-triangle-alert',
-  },
-  {
-    key: 'unassigned',
-    label: t('CHAT_LIST.TICKET_BOARD.SUMMARY.UNASSIGNED'),
-    value: unassignedCount.value,
-    icon: 'i-lucide-user-round-x',
-  },
-]);
-
 function boardFilterValue(key) {
   switch (key) {
     case 'active':
@@ -450,6 +410,34 @@ const boardFilterItems = computed(() => [
     value: boardFilterValue('unassigned'),
   },
 ]);
+
+const PRIMARY_FILTER_KEYS = new Set(['all', 'active', 'pending', 'resolved']);
+const SECONDARY_FILTER_KEYS = new Set([
+  'not_resolutive',
+  'escalated',
+  'unassigned',
+]);
+const primaryBoardFilters = computed(() =>
+  boardFilterItems.value.filter(item => PRIMARY_FILTER_KEYS.has(item.key))
+);
+const secondaryBoardFilters = computed(() =>
+  boardFilterItems.value.filter(item => SECONDARY_FILTER_KEYS.has(item.key))
+);
+const selectedSecondaryFilter = computed(() =>
+  SECONDARY_FILTER_KEYS.has(activeBoardFilter.value)
+    ? activeBoardFilter.value
+    : ''
+);
+const secondaryFilterLabel = computed(() => {
+  const selected = secondaryBoardFilters.value.find(
+    item => item.key === activeBoardFilter.value
+  );
+  return selected?.label || t('CHAT_LIST.TICKET_BOARD.FILTERS.MORE');
+});
+
+function onSecondaryFilterChange(event) {
+  if (event.target.value) activeBoardFilter.value = event.target.value;
+}
 
 const visibleTickets = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
@@ -627,144 +615,218 @@ async function confirmMaintenance() {
 
 <template>
   <section class="flex flex-col flex-1 min-h-0 bg-n-surface-1">
-    <div class="px-3 py-3 border-y border-n-weak bg-n-surface-2">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-start min-w-0 gap-2">
+    <header class="flex-shrink-0 border-y border-n-weak bg-n-surface-2">
+      <div class="flex flex-wrap items-center gap-3 px-4 py-3">
+        <div
+          class="flex items-center min-w-0 gap-3 flex-1 basis-full sm:basis-0"
+        >
           <span
-            class="inline-flex items-center justify-center flex-shrink-0 rounded-lg size-8 bg-n-brand/10 text-n-brand"
+            class="inline-flex items-center justify-center flex-shrink-0 rounded-xl size-9 bg-n-brand/10 text-n-brand"
           >
-            <Icon icon="i-lucide-briefcase" class="size-4" />
+            <Icon icon="i-lucide-tickets" class="size-4" />
           </span>
           <div class="min-w-0">
-            <h2 class="m-0 text-sm font-semibold truncate text-n-slate-12">
-              {{ t('CHAT_LIST.TICKET_BOARD.CRM_TITLE') }}
-            </h2>
-            <p class="m-0 mt-0.5 text-xs leading-5 text-n-slate-11">
+            <div class="flex items-center min-w-0 gap-2">
+              <h2 class="m-0 text-base font-semibold truncate text-n-slate-12">
+                {{ t('CHAT_LIST.TICKET_BOARD.CRM_TITLE') }}
+              </h2>
+              <span
+                class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-n-alpha-2 text-xxs font-semibold text-n-slate-11"
+              >
+                {{ formatNumber(tickets.length) }}
+              </span>
+            </div>
+            <p class="m-0 mt-0.5 text-xs leading-5 truncate text-n-slate-11">
               {{ t('CHAT_LIST.TICKET_BOARD.SUBTITLE') }}
             </p>
           </div>
         </div>
-        <Button
-          size="xs"
-          color="slate"
-          variant="faded"
-          icon="i-lucide-refresh-cw"
-          :label="
-            isAllMode
-              ? t('CHAT_LIST.TICKET_BOARD.ALL_MODE')
-              : t('CHAT_LIST.TICKET_BOARD.SHOW_ALL')
-          "
-          :is-loading="isLoading && !tickets.length"
-          class="flex-shrink-0"
-          @click="emit('showAllTickets')"
-        />
-      </div>
 
-      <div class="grid grid-cols-2 gap-2 mt-3 xl:grid-cols-6">
-        <div
-          v-for="item in summaryItems"
-          :key="item.key"
-          class="min-w-0 p-2 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-1"
-        >
-          <div class="flex items-center gap-1.5 text-n-slate-11">
-            <Icon :icon="item.icon" class="flex-shrink-0 size-3.5" />
-            <span class="text-xxs font-medium uppercase truncate">
-              {{ item.label }}
-            </span>
-          </div>
-          <p class="m-0 mt-1 text-lg font-semibold text-n-slate-12">
-            {{ formatNumber(item.value) }}
-          </p>
+        <div class="flex items-center flex-wrap gap-2 max-sm:w-full">
+          <details v-if="isAdmin" class="relative">
+            <summary
+              class="inline-flex items-center h-8 gap-1.5 px-2.5 text-xs font-medium list-none rounded-lg cursor-pointer bg-n-alpha-black2 text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand [&::-webkit-details-marker]:hidden max-sm:w-full max-sm:justify-between"
+            >
+              <Icon icon="i-lucide-sliders-horizontal" class="size-4" />
+              {{ t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.TOOLS') }}
+              <Icon icon="i-lucide-chevron-down" class="size-3.5" />
+            </summary>
+            <div
+              class="absolute z-30 p-3 mt-2 border shadow-xl start-0 top-full w-[min(18rem,calc(100vw-2rem))] rounded-xl border-n-container bg-n-surface-2 shadow-n-md sm:start-auto sm:end-0"
+            >
+              <div class="flex flex-col gap-1.5">
+                <Button
+                  size="sm"
+                  color="teal"
+                  variant="ghost"
+                  justify="start"
+                  icon="i-lucide-book-open-check"
+                  :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_FAQS')"
+                  :is-loading="maintenanceLoading && !maintenanceDialogOpen"
+                  class="w-full"
+                  @click="syncFaqs"
+                />
+                <Button
+                  size="sm"
+                  color="slate"
+                  variant="ghost"
+                  justify="start"
+                  icon="i-lucide-message-circle-question-mark"
+                  :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED')"
+                  :is-loading="unansweredLoading"
+                  class="w-full"
+                  @click="loadUnansweredQuestions"
+                />
+              </div>
+              <div class="pt-2 mt-2 border-t border-n-weak">
+                <p
+                  class="m-0 mb-1 text-xxs font-semibold uppercase text-n-slate-10"
+                >
+                  {{ t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.DANGER_ZONE') }}
+                </p>
+                <Button
+                  size="sm"
+                  color="amber"
+                  variant="ghost"
+                  justify="start"
+                  icon="i-lucide-eraser"
+                  :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.PURGE_MEMORY')"
+                  :disabled="maintenanceLoading"
+                  class="w-full"
+                  @click="openMaintenanceDialog('purgeMemory')"
+                />
+                <Button
+                  size="sm"
+                  color="ruby"
+                  variant="ghost"
+                  justify="start"
+                  icon="i-lucide-trash-2"
+                  :label="
+                    t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.PURGE_CONVERSATIONS')
+                  "
+                  :disabled="maintenanceLoading"
+                  class="w-full"
+                  @click="openMaintenanceDialog('purgeConversations')"
+                />
+              </div>
+            </div>
+          </details>
+
+          <Button
+            size="sm"
+            color="slate"
+            variant="faded"
+            icon="i-lucide-refresh-cw"
+            :label="
+              isAllMode
+                ? t('CHAT_LIST.TICKET_BOARD.ALL_MODE')
+                : t('CHAT_LIST.TICKET_BOARD.SHOW_ALL')
+            "
+            :is-loading="isLoading && !tickets.length"
+            @click="emit('showAllTickets')"
+          />
         </div>
       </div>
 
       <div
-        class="flex flex-wrap items-center gap-1 mt-3"
-        role="tablist"
-        :aria-label="t('CHAT_LIST.TICKET_BOARD.FILTER_ARIA')"
+        class="flex flex-col gap-2 px-4 py-2 border-t border-n-weak xl:flex-row xl:items-center"
       >
-        <button
-          v-for="item in boardFilterItems"
-          :key="item.key"
-          type="button"
-          class="inline-flex items-center min-w-0 h-7 gap-1.5 px-2 text-xs font-medium transition-colors border-0 rounded-lg outline outline-1"
-          :class="
-            activeBoardFilter === item.key
-              ? 'bg-n-brand text-white outline-transparent'
-              : 'bg-n-alpha-black2 text-n-slate-11 outline-n-weak hover:bg-n-alpha-2'
-          "
-          role="tab"
-          :aria-selected="activeBoardFilter === item.key"
-          @click="activeBoardFilter = item.key"
+        <div
+          class="flex items-center min-w-0 gap-1 overflow-x-auto flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          :aria-label="t('CHAT_LIST.TICKET_BOARD.FILTER_ARIA')"
         >
-          <span class="truncate">{{ item.label }}</span>
-          <span
-            class="px-1.5 py-0.5 rounded-md text-xxs"
+          <button
+            v-for="item in primaryBoardFilters"
+            :key="item.key"
+            type="button"
+            class="inline-flex items-center flex-shrink-0 h-8 gap-1.5 px-2.5 text-xs font-medium transition-colors border-0 rounded-lg"
             :class="
               activeBoardFilter === item.key
-                ? 'bg-white/20 text-white'
-                : 'bg-n-slate-3 text-n-slate-11'
+                ? 'bg-n-brand/10 text-n-blue-11'
+                : 'bg-transparent text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12'
             "
+            role="tab"
+            :aria-selected="activeBoardFilter === item.key"
+            @click="activeBoardFilter = item.key"
           >
-            {{ formatNumber(item.value) }}
-          </span>
-        </button>
-      </div>
+            <span>{{ item.label }}</span>
+            <span
+              class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full text-xxs"
+              :class="
+                activeBoardFilter === item.key
+                  ? 'bg-n-brand/15 text-n-blue-11'
+                  : 'bg-n-alpha-2 text-n-slate-10'
+              "
+            >
+              {{ formatNumber(item.value) }}
+            </span>
+          </button>
 
-      <div v-if="isAdmin" class="flex flex-wrap gap-2 mt-3">
-        <Button
-          size="xs"
-          color="teal"
-          variant="faded"
-          icon="i-lucide-book-open-check"
-          :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.SYNC_FAQS')"
-          :is-loading="maintenanceLoading && !maintenanceDialogOpen"
-          @click="syncFaqs"
-        />
-        <Button
-          size="xs"
-          color="slate"
-          variant="faded"
-          icon="i-lucide-message-circle-question-mark"
-          :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED')"
-          :is-loading="unansweredLoading"
-          @click="loadUnansweredQuestions"
-        />
-        <Button
-          size="xs"
-          color="amber"
-          variant="faded"
-          icon="i-lucide-eraser"
-          :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.PURGE_MEMORY')"
-          :disabled="maintenanceLoading"
-          @click="openMaintenanceDialog('purgeMemory')"
-        />
-        <Button
-          size="xs"
-          color="ruby"
-          variant="faded"
-          icon="i-lucide-trash-2"
-          :label="t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.PURGE_CONVERSATIONS')"
-          :disabled="maintenanceLoading"
-          @click="openMaintenanceDialog('purgeConversations')"
-        />
+          <label class="relative flex-shrink-0 max-sm:pe-3">
+            <span class="sr-only">
+              {{ t('CHAT_LIST.TICKET_BOARD.FILTERS.MORE') }}
+            </span>
+            <select
+              class="h-8 min-w-32 max-sm:min-w-30 ps-2.5 pe-8 text-xs font-medium border-0 rounded-lg appearance-none bg-n-alpha-black2 text-n-slate-11 hover:bg-n-alpha-2"
+              :value="selectedSecondaryFilter"
+              @change="onSecondaryFilterChange"
+            >
+              <option value="" disabled hidden>
+                {{ secondaryFilterLabel }}
+              </option>
+              <option
+                v-for="item in secondaryBoardFilters"
+                :key="item.key"
+                :value="item.key"
+              >
+                {{
+                  t('CHAT_LIST.TICKET_BOARD.FILTERS.WITH_COUNT', {
+                    label: item.label,
+                    count: formatNumber(item.value),
+                  })
+                }}
+              </option>
+            </select>
+            <Icon
+              icon="i-lucide-chevron-down"
+              class="absolute pointer-events-none size-3.5 text-n-slate-10 end-2.5 top-1/2 -translate-y-1/2"
+            />
+          </label>
+        </div>
+
+        <NextInput
+          v-model="searchQuery"
+          type="search"
+          size="sm"
+          class="w-full xl:w-80"
+          custom-input-class="!ps-9"
+          :placeholder="t('CHAT_LIST.TICKET_BOARD.SEARCH_PLACEHOLDER')"
+        >
+          <template #prefix>
+            <Icon
+              icon="i-lucide-search"
+              class="absolute z-10 -translate-y-1/2 pointer-events-none size-4 text-n-slate-10 top-1/2 start-3"
+            />
+          </template>
+        </NextInput>
       </div>
 
       <div
         v-if="showUnansweredQuestions"
-        class="p-3 mt-3 border rounded-lg border-n-weak bg-n-alpha-1"
+        class="px-4 py-3 border-t border-n-weak bg-n-alpha-1"
       >
         <div class="flex items-center justify-between gap-2">
-          <p class="m-0 text-xs font-semibold uppercase text-n-slate-11">
+          <p class="m-0 text-xs font-semibold text-n-slate-12">
             {{ t('CHAT_LIST.TICKET_BOARD.MAINTENANCE.UNANSWERED_TITLE') }}
           </p>
           <button
             type="button"
-            class="p-1 border-0 rounded bg-transparent text-n-slate-11"
+            class="p-1 border-0 rounded bg-transparent text-n-slate-11 hover:bg-n-alpha-2"
             :aria-label="t('DIALOG.BUTTONS.CLOSE')"
             @click="showUnansweredQuestions = false"
           >
-            <Icon icon="i-lucide-x" class="size-3.5" />
+            <Icon icon="i-lucide-x" class="size-4" />
           </button>
         </div>
         <p
@@ -790,163 +852,124 @@ async function confirmMaintenance() {
           </li>
         </ul>
       </div>
+    </header>
 
-      <NextInput
-        v-model="searchQuery"
-        type="search"
-        size="sm"
-        class="mt-3"
-        custom-input-class="!ps-9"
-        :placeholder="t('CHAT_LIST.TICKET_BOARD.SEARCH_PLACEHOLDER')"
-      >
-        <template #prefix>
-          <Icon
-            icon="i-lucide-search"
-            class="absolute z-10 -translate-y-1/2 pointer-events-none size-4 text-n-slate-10 top-1/2 start-3"
-          />
-        </template>
-      </NextInput>
-
-      <div
-        v-if="selectedVisibleCount"
-        class="flex flex-wrap items-center justify-between gap-2 p-2 mt-3 border rounded-lg border-n-weak bg-n-alpha-1"
-        role="toolbar"
-        :aria-label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.TOOLBAR_ARIA')"
-      >
-        <p class="m-0 text-xs font-medium text-n-slate-12">
-          {{
-            t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.SELECTED', {
-              count: selectedVisibleCount,
-            })
-          }}
-        </p>
-        <div class="flex flex-wrap items-center gap-2">
-          <Button
-            size="xs"
-            color="teal"
-            variant="faded"
-            icon="i-lucide-circle-check"
-            :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLOSE')"
-            @click="requestBulkClose"
-          />
-          <Button
-            size="xs"
-            color="amber"
-            variant="faded"
-            icon="i-lucide-triangle-alert"
-            :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.ESCALATE')"
-            @click="requestBulkEscalation"
-          />
-          <Button
-            size="xs"
-            color="slate"
-            variant="ghost"
-            icon="i-lucide-x"
-            :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLEAR')"
-            @click="updateSelection([])"
-          />
-        </div>
+    <div
+      v-if="selectedVisibleCount"
+      class="flex flex-wrap items-center justify-between flex-shrink-0 gap-2 px-4 py-2 border-b border-n-weak bg-n-brand/5"
+      role="toolbar"
+      :aria-label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.TOOLBAR_ARIA')"
+    >
+      <p class="m-0 text-xs font-semibold text-n-slate-12">
+        {{
+          t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.SELECTED', {
+            count: selectedVisibleCount,
+          })
+        }}
+      </p>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <Button
+          size="xs"
+          color="teal"
+          variant="faded"
+          icon="i-lucide-circle-check"
+          :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLOSE')"
+          @click="requestBulkClose"
+        />
+        <Button
+          size="xs"
+          color="amber"
+          variant="faded"
+          icon="i-lucide-triangle-alert"
+          :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.ESCALATE')"
+          @click="requestBulkEscalation"
+        />
+        <Button
+          size="xs"
+          color="slate"
+          variant="ghost"
+          icon="i-lucide-x"
+          :label="t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.CLEAR')"
+          @click="updateSelection([])"
+        />
       </div>
     </div>
 
-    <div class="flex-1 min-h-0 overflow-auto">
-      <table class="min-w-[1110px] w-full border-separate border-spacing-0">
-        <thead class="sticky top-0 z-10 bg-n-surface-1">
-          <tr class="text-left border-b border-n-weak">
-            <th class="w-10 px-3 py-2" @click.stop>
-              <label
-                class="inline-flex items-center justify-center cursor-pointer"
-                :aria-label="
-                  t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.SELECT_ALL')
-                "
-              >
-                <Checkbox
-                  :model-value="allVisibleTicketsSelected"
-                  :indeterminate="someVisibleTicketsSelected"
-                  @change="toggleAllVisibleTickets($event.target.checked)"
-                />
-              </label>
-            </th>
-            <th
-              class="px-3 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.TICKET') }}
-            </th>
-            <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.STATUS') }}
-            </th>
-            <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.PRIORITY') }}
-            </th>
-            <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.ESCALATION') }}
-            </th>
-            <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.RESOLUTIVE') }}
-            </th>
-            <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.ENDED') }}
-            </th>
-            <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.RESPONSIBLE') }}
-            </th>
-            <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.TEAM') }}
-            </th>
-            <th
-              class="px-2 py-2 text-xxs font-semibold uppercase text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.COLUMNS.UPDATED') }}
-            </th>
-            <th class="px-3 py-2" />
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="isLoading && !tickets.length">
-            <td colspan="11" class="px-3 py-6 text-center text-n-slate-11">
-              <Spinner class="inline-block text-n-brand" />
-            </td>
-          </tr>
-          <tr v-else-if="!visibleTickets.length">
-            <td
-              colspan="11"
-              class="px-3 py-6 text-center text-sm text-n-slate-11"
-            >
-              {{ t('CHAT_LIST.TICKET_BOARD.EMPTY') }}
-            </td>
-          </tr>
-          <tr
-            v-for="ticket in visibleTickets"
-            :key="ticket.id"
-            class="group border-b cursor-pointer border-n-weak hover:bg-n-alpha-1"
-            :class="{ 'bg-n-amber-2': ticketNeedsRouting(ticket) }"
-            @click="emit('openTicket', ticket)"
+    <div
+      class="flex items-center justify-between flex-shrink-0 gap-3 px-4 py-2 border-b border-n-weak bg-n-surface-1"
+    >
+      <label
+        class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer text-n-slate-11"
+      >
+        <Checkbox
+          :model-value="allVisibleTicketsSelected"
+          :indeterminate="someVisibleTicketsSelected"
+          @change="toggleAllVisibleTickets($event.target.checked)"
+        />
+        {{ t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.SELECT_ALL') }}
+      </label>
+      <p class="m-0 text-xs text-n-slate-10">
+        {{
+          t('CHAT_LIST.TICKET_BOARD.VISIBLE_COUNT', {
+            count: visibleTickets.length,
+          })
+        }}
+      </p>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto">
+      <div
+        v-if="isLoading && !tickets.length"
+        class="flex items-center justify-center px-6 py-16"
+        role="status"
+      >
+        <Icon
+          icon="i-lucide-loader-circle"
+          class="size-6 text-n-brand animate-spin"
+        />
+        <span class="sr-only">{{ t('CHAT_LIST.LOADING') }}</span>
+      </div>
+
+      <div
+        v-else-if="!visibleTickets.length"
+        class="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center"
+      >
+        <span
+          class="inline-flex items-center justify-center rounded-xl size-10 bg-n-alpha-2 text-n-slate-10"
+        >
+          <Icon icon="i-lucide-inbox" class="size-5" />
+        </span>
+        <p class="m-0 text-sm font-medium text-n-slate-12">
+          {{ t('CHAT_LIST.TICKET_BOARD.EMPTY') }}
+        </p>
+        <p class="max-w-sm m-0 text-xs leading-5 text-n-slate-11">
+          {{ t('CHAT_LIST.TICKET_BOARD.EMPTY_HINT') }}
+        </p>
+      </div>
+
+      <ul v-else class="p-0 m-0 list-none">
+        <li
+          v-for="ticket in visibleTickets"
+          :key="ticket.id"
+          class="group border-b border-n-weak transition-colors cursor-pointer hover:bg-n-alpha-1 focus-within:bg-n-alpha-1"
+          :class="{
+            'bg-n-amber-2/70': ticketNeedsRouting(ticket),
+            'bg-n-brand/5': selectedTicketIdSet.has(ticket.id),
+          }"
+          @click="emit('openTicket', ticket)"
+        >
+          <div
+            class="grid items-start gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto]"
           >
-            <td
-              class="w-10 px-3 py-3 align-top border-b border-n-weak"
-              @click.stop
-            >
+            <div class="flex items-start min-w-0 gap-3">
               <label
-                class="inline-flex items-center justify-center mt-1 cursor-pointer"
+                class="inline-flex items-center justify-center flex-shrink-0 cursor-pointer mt-1.5"
                 :aria-label="
                   t('CHAT_LIST.TICKET_BOARD.BULK_SELECTION.SELECT_TICKET', {
                     ticketId: ticket.display_id || ticket.id,
                   })
                 "
+                @click.stop
               >
                 <Checkbox
                   :model-value="selectedTicketIdSet.has(ticket.id)"
@@ -955,46 +978,50 @@ async function confirmMaintenance() {
                   "
                 />
               </label>
-            </td>
-            <td class="px-3 py-3 align-top border-b border-n-weak">
-              <div class="flex items-start min-w-0 gap-2">
-                <span
-                  class="inline-flex items-center justify-center flex-shrink-0 min-w-8 h-7 px-1.5 mt-0.5 rounded-md bg-n-slate-3 text-xxs font-medium text-n-slate-11"
-                >
-                  {{ ticketIdLabel(ticket) }}
-                </span>
-                <div class="min-w-0">
-                  <p class="m-0 text-sm font-medium truncate text-n-slate-12">
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center min-w-0 gap-2">
+                  <p class="m-0 text-sm font-semibold truncate text-n-slate-12">
                     {{
                       ticketContact(ticket).name || t('CHAT_LIST.NO_CONTENT')
                     }}
                   </p>
-                  <p
-                    class="m-0 mt-0.5 text-xs leading-5 text-n-slate-11 line-clamp-2"
+                  <span
+                    class="inline-flex items-center flex-shrink-0 h-5 px-1.5 rounded-md bg-n-alpha-2 text-xxs font-medium text-n-slate-10"
                   >
-                    {{ ticketSubject(ticket) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1 mt-2">
-                    <span
-                      v-if="ticketInbox(ticket)?.name"
-                      class="px-1.5 py-0.5 rounded-md bg-n-slate-3 text-xxs text-n-slate-11"
-                    >
-                      {{ ticketInbox(ticket).name }}
-                    </span>
-                    <span
-                      v-for="label in ticketLabels(ticket)"
-                      :key="label"
-                      class="px-1.5 py-0.5 rounded-md bg-n-alpha-2 text-xxs text-n-slate-11"
-                    >
-                      {{ labelName(label) }}
-                    </span>
-                  </div>
+                    {{ ticketIdLabel(ticket) }}
+                  </span>
+                  <span
+                    v-if="ticketInbox(ticket)?.name"
+                    class="hidden min-w-0 text-xxs truncate sm:inline text-n-slate-10"
+                  >
+                    {{ ticketInbox(ticket).name }}
+                  </span>
+                </div>
+                <p
+                  class="m-0 mt-1 text-sm leading-5 truncate text-n-slate-11"
+                  :title="ticketSubject(ticket)"
+                >
+                  {{ ticketSubject(ticket) }}
+                </p>
+                <div class="flex flex-wrap gap-1 mt-1.5 empty:hidden">
+                  <span
+                    v-for="label in ticketLabels(ticket)"
+                    :key="label"
+                    class="px-1.5 py-0.5 rounded-md bg-n-alpha-2 text-xxs text-n-slate-10"
+                  >
+                    {{ labelName(label) }}
+                  </span>
                 </div>
               </div>
-            </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
+            </div>
+
+            <div
+              class="flex flex-wrap items-center gap-1.5 ms-7 md:ms-0 md:justify-end"
+              @click.stop
+            >
               <select
-                class="w-28 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
+                class="w-28 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12 hover:bg-n-alpha-1"
                 :value="ticket.status"
                 :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.STATUS')"
                 @change="onStatusChange(ticket, $event)"
@@ -1007,10 +1034,8 @@ async function confirmMaintenance() {
                   {{ statusLabel(status) }}
                 </option>
               </select>
-            </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
               <select
-                class="w-28 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
+                class="w-28 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12 hover:bg-n-alpha-1"
                 :value="ticket.priority || ''"
                 :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.PRIORITY')"
                 @change="onPriorityChange(ticket, $event)"
@@ -1023,71 +1048,8 @@ async function confirmMaintenance() {
                   {{ priorityLabel(priority) }}
                 </option>
               </select>
-            </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
-              <div class="flex flex-col items-start gap-2">
-                <span
-                  class="inline-flex items-center max-w-full gap-1.5 px-2 py-1 rounded-md text-xxs font-medium outline outline-1"
-                  :class="escalationBadgeClass(ticket)"
-                >
-                  <Icon
-                    :icon="escalationIcon(ticket)"
-                    class="flex-shrink-0 size-3"
-                  />
-                  <span class="truncate">{{ escalationLabel(ticket) }}</span>
-                </span>
-                <span
-                  v-if="ticketNeedsRouting(ticket)"
-                  class="inline-flex items-center max-w-full gap-1 px-2 py-0.5 rounded-md bg-n-ruby-3 text-xxs font-medium text-n-ruby-11"
-                >
-                  <Icon icon="i-lucide-route" class="flex-shrink-0 size-3" />
-                  <span class="truncate">
-                    {{ t('CHAT_LIST.TICKET_BOARD.ESCALATION.NEEDS_ROUTING') }}
-                  </span>
-                </span>
-                <Button
-                  v-if="!ticketIsEscalated(ticket)"
-                  size="xs"
-                  color="amber"
-                  variant="faded"
-                  icon="i-lucide-send"
-                  :label="t('CHAT_LIST.TICKET_BOARD.ESCALATION.ESCALATE')"
-                  @click.stop="onEscalationChange(ticket, true)"
-                />
-                <Button
-                  v-else
-                  size="xs"
-                  color="slate"
-                  variant="faded"
-                  icon="i-lucide-shield-check"
-                  :label="
-                    t('CHAT_LIST.TICKET_BOARD.ESCALATION.MARK_NOT_ESCALATED')
-                  "
-                  @click.stop="onEscalationChange(ticket, false)"
-                />
-              </div>
-            </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak">
-              <span
-                class="inline-flex items-center max-w-36 px-2 py-1 text-xs font-medium rounded-md"
-                :class="reviewBadgeClass(ticket, ticketIsResolutive(ticket))"
-              >
-                <span class="truncate">{{
-                  resolutionReviewLabel(ticket)
-                }}</span>
-              </span>
-            </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak">
-              <span
-                class="inline-flex items-center max-w-32 px-2 py-1 text-xs font-medium rounded-md"
-                :class="reviewBadgeClass(ticket, ticketHasEnded(ticket))"
-              >
-                <span class="truncate">{{ endedReviewLabel(ticket) }}</span>
-              </span>
-            </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
               <select
-                class="w-40 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
+                class="w-40 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12 hover:bg-n-alpha-1"
                 :value="ticketAssigneeId(ticket) || ''"
                 :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.RESPONSIBLE')"
                 @change="onAgentChange(ticket, $event)"
@@ -1103,50 +1065,97 @@ async function confirmMaintenance() {
                   {{ agent.name }}
                 </option>
               </select>
-            </td>
-            <td class="px-2 py-3 align-top border-b border-n-weak" @click.stop>
-              <select
-                class="w-36 h-8 px-2 text-xs border-0 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12"
-                :value="ticketTeamId(ticket) || ''"
-                :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.TEAM')"
-                @change="onTeamChange(ticket, $event)"
-              >
-                <option value="">
-                  {{ t('CHAT_LIST.TICKET_BOARD.NO_TEAM') }}
-                </option>
-                <option v-for="team in teams" :key="team.id" :value="team.id">
-                  {{ team.name }}
-                </option>
-              </select>
-            </td>
-            <td
-              class="px-2 py-3 text-xs align-top border-b whitespace-nowrap border-n-weak text-n-slate-11"
+            </div>
+          </div>
+
+          <div
+            class="flex flex-wrap items-center gap-1.5 px-4 pb-3 ps-14 text-xxs"
+            @click.stop
+          >
+            <span
+              class="inline-flex items-center gap-1 px-2 py-1 font-medium rounded-md outline outline-1"
+              :class="escalationBadgeClass(ticket)"
             >
-              <TimeAgo
-                :conversation-id="ticket.id"
-                :last-activity-timestamp="
-                  ticket.timestamp || ticket.last_activity_at
-                "
-                :created-at-timestamp="ticket.created_at"
+              <Icon
+                :icon="escalationIcon(ticket)"
+                class="flex-shrink-0 size-3"
               />
-            </td>
-            <td class="px-3 py-3 align-top border-b border-n-weak">
-              <Button
-                size="xs"
-                color="slate"
-                variant="ghost"
-                icon="i-lucide-panel-right-open"
-                :label="t('CHAT_LIST.TICKET_BOARD.OPEN')"
-                @click.stop="emit('openTicket', ticket)"
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              {{ escalationLabel(ticket) }}
+            </span>
+            <span
+              v-if="ticketNeedsRouting(ticket)"
+              class="inline-flex items-center gap-1 px-2 py-1 font-medium rounded-md bg-n-ruby-3 text-n-ruby-11"
+            >
+              <Icon icon="i-lucide-route" class="size-3" />
+              {{ t('CHAT_LIST.TICKET_BOARD.ESCALATION.NEEDS_ROUTING') }}
+            </span>
+            <span
+              class="inline-flex items-center px-2 py-1 font-medium rounded-md"
+              :class="reviewBadgeClass(ticket, ticketIsResolutive(ticket))"
+            >
+              {{ resolutionReviewLabel(ticket) }}
+            </span>
+            <span
+              class="inline-flex items-center px-2 py-1 font-medium rounded-md"
+              :class="reviewBadgeClass(ticket, ticketHasEnded(ticket))"
+            >
+              {{ endedReviewLabel(ticket) }}
+            </span>
+            <select
+              class="h-7 w-32 px-1.5 text-xxs border-0 rounded-md outline outline-1 outline-n-weak bg-n-alpha-black2 text-n-slate-11"
+              :value="ticketTeamId(ticket) || ''"
+              :aria-label="t('CHAT_LIST.TICKET_BOARD.COLUMNS.TEAM')"
+              @change="onTeamChange(ticket, $event)"
+            >
+              <option value="">
+                {{ t('CHAT_LIST.TICKET_BOARD.NO_TEAM') }}
+              </option>
+              <option v-for="team in teams" :key="team.id" :value="team.id">
+                {{ team.name }}
+              </option>
+            </select>
+            <TimeAgo
+              class="inline-flex items-center text-n-slate-10"
+              :conversation-id="ticket.id"
+              :last-activity-timestamp="
+                ticket.timestamp || ticket.last_activity_at
+              "
+              :created-at-timestamp="ticket.created_at"
+            />
+            <span class="flex-1" />
+            <Button
+              v-if="!ticketIsEscalated(ticket)"
+              size="xs"
+              color="amber"
+              variant="ghost"
+              icon="i-lucide-send"
+              :label="t('CHAT_LIST.TICKET_BOARD.ESCALATION.ESCALATE')"
+              @click.stop="onEscalationChange(ticket, true)"
+            />
+            <Button
+              v-else
+              size="xs"
+              color="slate"
+              variant="ghost"
+              icon="i-lucide-shield-check"
+              :label="t('CHAT_LIST.TICKET_BOARD.ESCALATION.MARK_NOT_ESCALATED')"
+              @click.stop="onEscalationChange(ticket, false)"
+            />
+            <Button
+              size="xs"
+              color="slate"
+              variant="ghost"
+              icon="i-lucide-panel-right-open"
+              :label="t('CHAT_LIST.TICKET_BOARD.OPEN')"
+              @click.stop="emit('openTicket', ticket)"
+            />
+          </div>
+        </li>
+      </ul>
     </div>
 
     <div
-      class="flex items-center justify-center flex-shrink-0 gap-3 px-3 py-3 border-t border-n-weak bg-n-surface-2"
+      class="flex items-center justify-center flex-shrink-0 gap-3 px-4 py-3 border-t border-n-weak bg-n-surface-2"
     >
       <Button
         v-if="!showEndOfListMessage"

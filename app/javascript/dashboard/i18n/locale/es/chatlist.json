@@ -50,7 +50,10 @@
         "NOT_RESOLUTIVE": "No resolutivos",
         "ESCALATED": "Escalados",
         "UNASSIGNED": "Sin responsable",
-        "ALL": "Todos"
+        "ALL": "Todos",
+        "MORE": "Más filtros",
+        "WITH_COUNT": "{label} ({count})",
+        "CLEAR": "Quitar filtro"
       },
       "SUMMARY": {
         "ALL": "Total",
@@ -85,7 +88,7 @@
       "BULK_SELECTION": {
         "TOOLBAR_ARIA": "Acciones para los tickets seleccionados",
         "SELECTED": "{count} seleccionados",
-        "SELECT_ALL": "Seleccionar todos los tickets visibles",
+        "SELECT_ALL": "Seleccionar visibles",
         "SELECT_TICKET": "Seleccionar ticket #{ticketId}",
         "CLEAR": "Limpiar selección",
         "CLOSE": "Cerrar seleccionados",
@@ -96,6 +99,36 @@
         "CLOSE_FAILED": "No se pudieron cerrar los tickets seleccionados.",
         "ESCALATE_FAILED": "No se pudieron escalar los tickets seleccionados.",
         "PARTIAL": "Se actualizaron {succeeded} tickets, fallaron {failed} y se omitieron {skipped} por falta de información obligatoria."
+      },
+      "EMPTY_HINT": "Prueba otro filtro o busca por cliente, asunto o responsable.",
+      "VISIBLE_COUNT": "{count} visibles",
+      "MAINTENANCE": {
+        "TOOLS": "Herramientas",
+        "DANGER_ZONE": "Acciones destructivas",
+        "SYNC_FAQS": "Actualizar FAQs",
+        "SYNC_SUCCESS": "FAQs actualizadas: {articles} artículos, {removed} entradas antiguas eliminadas.",
+        "SYNC_FAILED": "No se pudo actualizar el conocimiento de las FAQs.",
+        "PURGE_MEMORY": "Borrar memoria",
+        "PURGE_CONVERSATIONS": "Borrar conversaciones",
+        "MEMORY_DIALOG_TITLE": "Borrar la memoria de conversaciones",
+        "MEMORY_DIALOG_DESCRIPTION": "Esta acción elimina la memoria aprendida de las conversaciones de esta cuenta. Las FAQs y las conversaciones no se modifican.",
+        "CONVERSATIONS_DIALOG_TITLE": "Borrar todas las conversaciones",
+        "CONVERSATIONS_DIALOG_DESCRIPTION": "Esta acción programa permanentemente todas las conversaciones de esta cuenta para borrarse y elimina su memoria. Las FAQs no se modifican.",
+        "TYPE_TO_CONFIRM": "Escribe {phrase} para confirmar.",
+        "CONFIRMATION_LABEL": "Frase de confirmación",
+        "CONFIRM": "Continuar",
+        "MEMORY_SUCCESS": "Memoria de conversaciones borrada.",
+        "CONVERSATIONS_SUCCESS": "{count} conversaciones programadas para borrarse. Su memoria fue eliminada.",
+        "PURGE_FAILED": "No se pudo completar la acción de mantenimiento.",
+        "CONVERSATIONS_PARTIAL": "Se programaron {count} conversaciones para borrarse, pero no se pudo borrar su memoria: {error}",
+        "SYNC_QUEUED": "Actualización de FAQs en cola. El asistente usará el nuevo conocimiento al terminar el procesamiento.",
+        "MEMORY_QUEUED": "Limpieza de memoria en cola. Las FAQs y las conversaciones no se modifican.",
+        "CONVERSATIONS_QUEUED": "Borrado de conversaciones y limpieza de memoria en cola. Revisa los logs del worker para confirmar la finalización.",
+        "UNANSWERED": "Revisar sin respuesta",
+        "UNANSWERED_TITLE": "Preguntas que necesitan una respuesta aprobada",
+        "UNANSWERED_EMPTY": "No hay preguntas sin respuesta registradas.",
+        "UNANSWERED_FAILED": "No se pudieron cargar las preguntas sin respuesta.",
+        "UNANSWERED_COUNT": "{count} veces"
       }
     },
     "FILTER_ALL": "Todos",

@@ -83,9 +83,11 @@ const mountBoard = () =>
         },
         Icon: true,
         NextInput: {
+          inheritAttrs: false,
+          props: ['modelValue', 'type', 'placeholder'],
           emits: ['update:modelValue'],
           template:
-            '<input @input="$emit(\'update:modelValue\', $event.target.value)" />',
+            '<input :type="type" :placeholder="placeholder" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
         },
         Spinner: true,
         TimeAgo: true,
@@ -228,8 +230,27 @@ describe('SupportTicketBoard ticket selection', () => {
         )
     ).toBe(true);
     expect(
-      wrapper.findAll('tbody input[type="checkbox"]')[0].element.checked
+      wrapper.findAll('ul input[type="checkbox"]')[0].element.checked
     ).toBe(true);
+  });
+
+  it('filters the board through the secondary filter without changing ticket data', async () => {
+    const wrapper = mountBoard();
+    await wrapper.setProps({
+      tickets: [
+        {
+          ...tickets[0],
+          custom_attributes: { support_escalated: true },
+        },
+        tickets[1],
+      ],
+    });
+
+    await wrapper.find('select:not([aria-label])').setValue('escalated');
+
+    expect(wrapper.findAll('ul > li')).toHaveLength(1);
+    expect(wrapper.text()).toContain('Ana');
+    expect(wrapper.text()).not.toContain('Luis');
   });
 
   it('selects all visible tickets and clears the selection from the toolbar', async () => {

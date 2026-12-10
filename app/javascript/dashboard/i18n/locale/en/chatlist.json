@@ -50,7 +50,10 @@
         "NOT_RESOLUTIVE": "Not resolutive",
         "ESCALATED": "Escalated",
         "UNASSIGNED": "Unassigned",
-        "ALL": "All"
+        "ALL": "All",
+        "MORE": "More filters",
+        "WITH_COUNT": "{label} ({count})",
+        "CLEAR": "Clear filter"
       },
       "SUMMARY": {
         "ALL": "Total",
@@ -106,12 +109,14 @@
         "UNANSWERED_TITLE": "Questions that need an approved answer",
         "UNANSWERED_EMPTY": "No unanswered questions have been recorded.",
         "UNANSWERED_FAILED": "Could not load unanswered questions.",
-        "UNANSWERED_COUNT": "{count} times"
+        "UNANSWERED_COUNT": "{count} times",
+        "TOOLS": "Tools",
+        "DANGER_ZONE": "Destructive actions"
       },
       "BULK_SELECTION": {
         "TOOLBAR_ARIA": "Selected ticket actions",
         "SELECTED": "{count} selected",
-        "SELECT_ALL": "Select all visible tickets",
+        "SELECT_ALL": "Select all visible",
         "SELECT_TICKET": "Select ticket #{ticketId}",
         "CLEAR": "Clear selection",
         "CLOSE": "Close selected",
@@ -122,7 +127,9 @@
         "CLOSE_FAILED": "The selected tickets could not be closed.",
         "ESCALATE_FAILED": "The selected tickets could not be escalated.",
         "PARTIAL": "{succeeded} tickets updated, {failed} failed and {skipped} skipped because required information is missing."
-      }
+      },
+      "EMPTY_HINT": "Try another filter or search for a customer, subject or owner.",
+      "VISIBLE_COUNT": "{count} visible"
     },
     "FILTER_ALL": "All",
     "ASSIGNEE_TYPE_TABS": {
