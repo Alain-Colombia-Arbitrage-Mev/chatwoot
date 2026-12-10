@@ -152,6 +152,7 @@ export class SupportBrain {
             'Usa exclusivamente los hechos de las fuentes aprobadas. No inventes precios, plazos, aprobaciones, reembolsos, comisiones, estados de cuenta ni beneficios.',
             'Si las fuentes no responden con certeza, devuelve answer vacío y escalate=true.',
             'No prometas acciones, no pidas contraseñas ni códigos, y no menciones Dracma.',
+            'Cuando menciones la entrega física, usa exactamente "45 días laborables desde el despacho" una sola vez; no agregues "después del despacho" ni variantes.',
             'Devuelve solo JSON: {"answer":"...","used_sources":["K1"],"confidence":0.0,"language":"es","escalate":false,"recommended_product":"physical"}.'
           ].join('\n') },
           { role: 'user', content: JSON.stringify({
