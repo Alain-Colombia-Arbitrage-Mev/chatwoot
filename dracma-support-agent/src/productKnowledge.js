@@ -163,12 +163,12 @@ export function cardKnowledge(content) {
 export function salesFollowup(language, { activation = false } = {}) {
   if (language === 'en') {
     return activation
-      ? 'I can guide you through issuing and activating it. Are you ready to continue in the platform?'
-      : 'I can help you choose the right card. Do you need the virtual card or the physical card?';
+      ? 'I can guide you to issue and activate it from the platform, with the cost and terms clear before you confirm. Would you like to continue now?'
+      : 'The virtual card gives you speed for online purchases; the physical card opens in-person purchases and eligible ATM withdrawals. Which one fits the way you use your money?';
   }
   return activation
-    ? 'Te acompaño a emitirla y activarla. ¿Deseas continuar ahora desde la plataforma?'
-    : 'Te ayudo a elegir la tarjeta adecuada. ¿Buscas la tarjeta virtual o la tarjeta física?';
+    ? 'Te guío para emitirla y activarla desde la plataforma, con el costo y las condiciones claras antes de confirmar. ¿Deseas continuar ahora?'
+    : 'La virtual te da inmediatez para compras online; la física te abre compras presenciales y retiros en cajeros compatibles. ¿Cuál encaja mejor con tu forma de usar tu dinero?';
 }
 
 export function isActivationIntent(content) {

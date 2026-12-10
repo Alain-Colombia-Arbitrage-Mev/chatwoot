@@ -118,6 +118,15 @@ export class SupportBrain {
     this.lastComposeFailure = '';
     if (this.provider !== 'openrouter' || !Array.isArray(memories) || memories.length === 0) return null;
     const cfg = this.config.openRouter || {};
+    const salesGuidance = context?.sales
+      ? [
+          'Actúa como asesor de ventas consultivo de Dracma, no como un chatbot.',
+          'Aplica PNL ética y neuromarketing: lenguaje positivo, beneficio antes que característica, presuposición suave, claridad, reducción de fricción y un solo CTA.',
+          'Convierte cada límite en un criterio de elección: no lo ocultes; explica para quién es cada tarjeta y recomienda la alternativa que mejor encaje.',
+          'Usa contraste y prueba social solo si aparecen en las fuentes. No inventes escasez, urgencia, testimonios, aprobaciones ni garantías.',
+          'Estructura sugerida: gancho con el resultado deseado, dato concreto, límite reinterpretado como fit, CTA suave.'
+        ]
+      : [];
     const response = await this.fetchJson(cfg.chatUrl, {
       method: 'POST',
       timeoutMs: cfg.timeoutMs || this.config.timeoutMs,
@@ -135,6 +144,7 @@ export class SupportBrain {
             'Responde en el idioma del cliente. Máximo 5 frases y 700 caracteres.',
             'Abre con la respuesta o el resultado que el cliente necesita; luego da pasos concretos; cierra solo si hay un siguiente paso útil.',
             'Aplica StoryBrand y Made to Stick: simple, concreto, creíble, sin jerga ni dramatismo.',
+            ...salesGuidance,
             'Usa exclusivamente los hechos de las fuentes aprobadas. No inventes precios, plazos, aprobaciones, reembolsos, comisiones, estados de cuenta ni beneficios.',
             'Si las fuentes no responden con certeza, devuelve answer vacío y escalate=true.',
             'No prometas acciones, no pidas contraseñas ni códigos, y no menciones Dracma.',
@@ -143,6 +153,7 @@ export class SupportBrain {
           { role: 'user', content: JSON.stringify({
             question: redactPromptSensitiveText(context?.question || '').slice(0, 6000),
             language,
+            sales: Boolean(context?.sales),
             history: Array.isArray(context?.history)
               ? context.history.slice(0, 5).map(hit => redactPromptSensitiveText(hit.payload?.summary || hit.payload?.content || hit).slice(0, 700))
               : [],

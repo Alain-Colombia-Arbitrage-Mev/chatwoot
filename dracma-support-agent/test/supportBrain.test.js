@@ -157,17 +157,24 @@ test('escalates OpenRouter non-json responses instead of trusting free text', as
 
 test('composes a grounded answer only from approved sources and confidence threshold', async () => {
   let output = '{"answer":"Para pedir la tarjeta física entra a app.dracma.club, abre Tarjetas y elige Solicitar tarjetas.","used_sources":["K1"],"confidence":0.91,"language":"es","escalate":false}';
+  let firstCall = true;
   const brain = new SupportBrain({ provider: 'openrouter', openRouter: {
     apiKey: 'test', chatUrl: 'https://openrouter.ai/api/v1/chat/completions', model: 'test-model', maxAnswerChars: 700
   } }, { fetchJson: async (_url, request) => {
     assert.equal(request.body.temperature, 0.2);
     assert.deepEqual(request.body.response_format, { type: 'json_object' });
-    assert.match(request.body.messages[0].content, /StoryBrand/);
-    assert.match(request.body.messages[0].content, /No inventes precios/);
+    if (firstCall) {
+      firstCall = false;
+      assert.match(request.body.messages[0].content, /StoryBrand/);
+      assert.match(request.body.messages[0].content, /No inventes precios/);
+      assert.match(request.body.messages[0].content, /asesor de ventas/);
+      assert.match(request.body.messages[0].content, /PNL ética/);
+      assert.equal(JSON.parse(request.body.messages[1].content).sales, true);
+    }
     return { choices: [{ message: { content: output } }] };
   } });
   const knowledge = [{ payload: { kb_title: 'Solicitar tarjeta física', kb_answer: 'Entra a Tarjetas.', kb_language: 'es' } }];
-  const composed = await brain.composeKnowledgeAnswer({ question: '¿Cómo pido la tarjeta física?' }, knowledge, { minConfidence: 0.7 });
+  const composed = await brain.composeKnowledgeAnswer({ question: '¿Cómo pido la tarjeta física?', sales: true }, knowledge, { minConfidence: 0.7 });
   assert.ok(composed);
   assert.match(composed.answer, /app\.dracma\.club/);
   assert.deepEqual(composed.sources, [{ title: 'Solicitar tarjeta física' }]);

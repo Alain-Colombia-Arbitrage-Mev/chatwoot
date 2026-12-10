@@ -213,7 +213,7 @@ export class SiteChat {
     const language = selected.payload.kb_language || (session.locale === 'en' ? 'en' : 'es');
     const composed = typeof this.supportBrain.composeKnowledgeAnswer === 'function'
       ? await this.supportBrain.composeKnowledgeAnswer(
-          { question: content, history: [] },
+          { question: content, history: [], sales },
           shortlist,
           { language, minConfidence: 0.7 }
         ).catch(() => null)

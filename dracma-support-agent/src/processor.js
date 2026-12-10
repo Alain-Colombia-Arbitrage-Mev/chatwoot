@@ -668,7 +668,7 @@ export class WebhookProcessor {
     if (!shortlist.includes(selected)) return this.escalation(this.supportBrain.lastSelectionFailure || 'approved_knowledge_not_selected');
     const composed = this.config.knowledge.composeEnabled !== false && typeof this.supportBrain.composeKnowledgeAnswer === 'function'
       ? await this.supportBrain.composeKnowledgeAnswer(
-          { question: payload.content, history },
+          { question: payload.content, history, sales: triage.category === 'sales' || isProductInquiry(payload.content) },
           shortlist,
           { language: selected.payload.kb_language, minConfidence: this.config.knowledge.composeMinConfidence }
         ).catch(error => {

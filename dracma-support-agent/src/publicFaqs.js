@@ -54,12 +54,16 @@ const FAQ_TEXT = {
     questionsEs: [
       '¿Qué beneficios tienen las tarjetas Dracma?',
       '¿Cuál es la diferencia entre la tarjeta virtual y la física?',
-      '¿Para qué sirve cada tarjeta Dracma?'
+      '¿Para qué sirve cada tarjeta Dracma?',
+      '¿Por qué elegir la tarjeta Dracma?',
+      '¿Qué gano con la tarjeta Dracma?'
     ],
     questionsEn: [
       'What are the benefits of Dracma cards?',
       'What is the difference between the virtual and physical cards?',
-      'What can I use each Dracma card for?'
+      'What can I use each Dracma card for?',
+      'Why choose the Dracma card?',
+      'What do I gain with the Dracma card?'
     ]
   },
   'wallet-overview': {
@@ -196,8 +200,8 @@ const FAQS = [
     title: 'Tarjetas Dracma: opciones y precios',
     match: /(?!(?:.*\b(?:demora|tarda|entrega|envio|plazo)\b.*\b(?:tarjeta|tarjetas|card|cards)\b|.*\b(?:tarjeta|tarjetas|card|cards)\b.*\b(?:demora|tarda|entrega|envio|plazo)\b)).*\b(?:tarjeta|tarjetas|card|cards|virtual o fisica|diferencia entre|beneficios? de la tarjeta)\b.*\b(?:cuanto|precio|vale|sale|cobra|cost[oe]|price)\b|\b(?:cuanto|precio|vale|sale|cobra|cost[oe]|price)\b.*\b(?:tarjeta|tarjetas|card|cards)\b/,
     matchEn: /\b(?:card|cards|virtual card|physical card)\b.*\b(?:price|prices|pricing|cost|costs|how much)\b|\b(?:price|prices|pricing|cost|costs|how much)\b.*\b(?:card|cards|virtual card|physical card)\b/,
-    answer: 'La **tarjeta virtual Dracma cuesta 10 USD** y se emite y activa desde la plataforma. La **tarjeta física cuesta 55 USD**, sirve para compras presenciales y retiros en cajeros compatibles. La virtual no permite retiros en cajeros. La entrega física es de 45 días laborables desde el despacho.',
-    answerEn: 'The **Dracma virtual card costs 10 USD** and is issued and activated from the platform. The **physical card costs 55 USD** and supports in-person purchases and eligible ATM withdrawals. The virtual card does not support ATM withdrawals. Physical delivery takes 45 business days from dispatch.',
+    answer: 'La **tarjeta virtual Dracma cuesta 10 USD** y te da acceso inmediato a compras en línea, suscripciones y pagos digitales. La **tarjeta física cuesta 55 USD** y suma compras presenciales y retiros en cajeros compatibles; si tu prioridad es retirar efectivo, la física es la elección. La entrega física es de 45 días laborables desde el despacho. Elige la que mejor se adapte a cómo usas tu dinero.',
+    answerEn: 'The **Dracma virtual card costs 10 USD** and gives you immediate access to online purchases, subscriptions and digital payments. The **physical card costs 55 USD** and adds in-person purchases and eligible ATM withdrawals; if cash access matters most, the physical card is the right choice. Physical delivery takes 45 business days from dispatch. Choose the card that fits the way you use your money.',
     followup: '¿Buscas la tarjeta virtual o la tarjeta física?',
     followupEn: 'Are you looking for the virtual card or the physical card?'
   },
@@ -224,10 +228,10 @@ const FAQS = [
   {
     id: 'card-benefits',
     title: 'Beneficios y uso de las tarjetas',
-    match: /\b(?:beneficios?|ventajas?|para que sirve|como funciona|diferencia|comparar|puedo usar)\b.*\b(?:tarjeta|tarjetas|card)\b|\b(?:tarjeta|tarjetas|card)\b.*\b(?:beneficios?|ventajas?|para que sirve|como funciona|diferencia|comparar|usar)\b/,
-    matchEn: /\b(?:benefits?|advantages?|what is it for|how does it work|difference|compare|use)\b.*\b(?:card|cards)\b|\b(?:card|cards)\b.*\b(?:benefits?|advantages?|for|use)\b/,
-    answer: 'La tarjeta virtual permite pagos en línea y compras digitales. La tarjeta física añade compras presenciales y retiros en cajeros compatibles; la virtual no permite retiros en cajeros. Confirma las condiciones y límites que muestra la plataforma antes de usarla.',
-    answerEn: 'The virtual card supports online payments and digital purchases. The physical card adds in-person purchases and eligible ATM withdrawals; the virtual card does not support ATM withdrawals. Confirm the terms and limits shown in the platform before use.',
+    match: /\b(?:beneficios?|ventajas?|para que sirve|como funciona|diferencia|comparar|puedo usar|elegir|conviene|recomiendas|por que|gano|ganar|ganancia)\b.*\b(?:tarjeta|tarjetas|card)\b|\b(?:tarjeta|tarjetas|card)\b.*\b(?:beneficios?|ventajas?|para que sirve|como funciona|diferencia|comparar|usar|elegir|conviene|recomiendas)\b/,
+    matchEn: /\b(?:benefits?|advantages?|what is it for|how does it work|difference|compare|use|choose|worth it|recommend|gain)\b.*\b(?:card|cards)\b|\b(?:card|cards)\b.*\b(?:benefits?|advantages?|for|use|choose|worth it|recommend|gain)\b/,
+    answer: 'La tarjeta virtual es tu aliada para pagos en línea, suscripciones y compras digitales: la emites desde la plataforma y mantienes el control desde tu cuenta. La tarjeta física añade compras presenciales y retiros en cajeros compatibles; la virtual no permite retiros. No es una limitación: es la forma de elegir la herramienta correcta para cada momento. Confirma límites y condiciones en la plataforma antes de usarla.',
+    answerEn: 'The virtual card supports online payments, subscriptions and digital purchases: issue it from the platform and keep control from your account. The physical card adds in-person purchases and eligible ATM withdrawals; the virtual card does not support ATM withdrawals. That is not a drawback: it helps you choose the right tool for each moment. Confirm the terms and limits shown in the platform before use.',
     followup: '¿La necesitas para compras digitales o también para retirar en cajeros?',
     followupEn: 'Do you need it for digital purchases or also for ATM withdrawals?'
   },
@@ -266,8 +270,8 @@ const FAQS = [
     title: 'Límites y recargos',
     match: /\b(?:limite|limites|recargo|recargos|apple pay|google pay|comision|comisiones|cajero|cajeros|retirar|retiro|atm)\b.*\b(?:tarjeta|tarjetas|atm|cajero|cajeros)?\b/,
     matchEn: /\b(?:limit|limits|surcharge|surcharges|apple pay|google pay|fees?|atm|withdraw(?:al)?s?)\b/,
-    answer: 'Los límites dependen del producto y la red de la tarjeta. Las tarjetas virtuales no permiten retiros ATM; para retiros necesitas una tarjeta física compatible. Revisa el límite y la comisión exactos que muestra la plataforma antes de operar.',
-    answerEn: 'Limits depend on the card product and network. Virtual cards do not support ATM withdrawals; ATM withdrawals require a compatible physical card. Review the exact limit and fee shown in the platform before each transaction.',
+    answer: 'Los límites dependen del producto y la red de la tarjeta. La virtual está diseñada para compras digitales y no permite retiros ATM; si necesitas efectivo, la tarjeta física compatible es la opción correcta. Así cada tarjeta hace bien su trabajo. Revisa el límite y la comisión exactos que muestra la plataforma antes de operar.',
+    answerEn: 'Limits depend on the card product and network. The virtual card is built for digital purchases and does not support ATM withdrawals; if you need cash, the compatible physical card is the right choice. Each card is designed to do its job well. Review the exact limit and fee shown in the platform before each transaction.',
     followup: '¿Tu consulta es sobre una tarjeta virtual, física o un retiro en cajero?',
     followupEn: 'Is your question about a virtual card, a physical card, or an ATM withdrawal?'
   },
