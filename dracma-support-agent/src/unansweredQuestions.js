@@ -17,11 +17,12 @@ export class UnansweredQuestionCollector {
   async list({ accountId, limit = 100 } = {}) {
     const id = Number(accountId);
     if (!Number.isSafeInteger(id) || id <= 0) throw new Error('account_id must be a positive integer');
-    const conversations = await this.chatwoot.listConversationsByLabel(
-      id,
-      unansweredLabel(this.config.chatwoot.labelPrefix),
-      { maxPages: 100 }
-    );
+    const labels = new Set([unansweredLabel(this.config.chatwoot.labelPrefix)]);
+    if (this.config.chatwoot.labelPrefix === 'dracma_ai') labels.add(unansweredLabel('mb_ai'));
+    const conversations = [];
+    for (const label of labels) {
+      conversations.push(...await this.chatwoot.listConversationsByLabel(id, label, { maxPages: 100 }));
+    }
     const keys = new Map();
     for (const conversation of conversations.slice(0, Math.min(limit, 500))) {
       const { payload } = await this.chatwoot.conversationMessages(id, conversation.id);

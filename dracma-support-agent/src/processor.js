@@ -666,7 +666,31 @@ export class WebhookProcessor {
       return null;
     });
     if (!shortlist.includes(selected)) return this.escalation(this.supportBrain.lastSelectionFailure || 'approved_knowledge_not_selected');
+    const composed = this.config.knowledge.composeEnabled !== false && typeof this.supportBrain.composeKnowledgeAnswer === 'function'
+      ? await this.supportBrain.composeKnowledgeAnswer(
+          { question: payload.content, history },
+          shortlist,
+          { language: selected.payload.kb_language, minConfidence: this.config.knowledge.composeMinConfidence }
+        ).catch(error => {
+          console.warn(JSON.stringify({ level: 'warn', msg: 'support_compose_failed', conversationId: payload?.conversation?.id, messageId: payload?.id, error: error.message }));
+          return null;
+        })
+      : null;
+    if (composed && composed.answer) return this.replyFromComposition(composed, payload, triage);
     return this.replyFromKnowledge(selected, payload, triage) || this.escalation('approved_knowledge_empty');
+  }
+
+  replyFromComposition(composed, payload, triage) {
+    const commercial = triage.category === 'sales' || isProductInquiry(payload.content);
+    const answer = commercial
+      ? `${composed.answer}\n\n${salesFollowup(composed.language, { activation: isActivationIntent(payload.content) })}`
+      : composed.answer;
+    return {
+      answer: normalizeCustomerCopy(answer),
+      escalate: false,
+      direct: true,
+      sources: composed.sources
+    };
   }
 
   escalation(reason) {

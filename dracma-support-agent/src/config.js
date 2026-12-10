@@ -80,7 +80,9 @@ export function readConfig(env = process.env) {
       enabled: boolFrom(env.KNOWLEDGE_COMMANDS_ENABLED, true),
       maxChars: intFrom(env.KNOWLEDGE_COMMAND_MAX_CHARS, 8000),
       tutorialOrigin: httpsOriginFrom(env.SUPPORT_TUTORIAL_ORIGIN),
-      chatMinRelevance: numberFrom(env.CHAT_KNOWLEDGE_MIN_RELEVANCE, 0.7, { min: 0, max: 1 })
+      chatMinRelevance: numberFrom(env.CHAT_KNOWLEDGE_MIN_RELEVANCE, 0.7, { min: 0, max: 1 }),
+      composeEnabled: boolFrom(env.SUPPORT_COMPOSE_ENABLED, true),
+      composeMinConfidence: numberFrom(env.SUPPORT_COMPOSE_MIN_CONFIDENCE, 0.7, { min: 0, max: 1 })
     },
     emailSupport: {
       routes: emailRoutesFrom(env.EMAIL_SUPPORT_ROUTES || '[]'),

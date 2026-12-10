@@ -284,6 +284,9 @@ async function handleMaintenance(req, res) {
     if (req.url === '/maintenance/faq/sync') {
       return json(res, 200, await maintenance.syncFaqs(body));
     }
+    if (req.url === '/maintenance/faq/suggest') {
+      return json(res, 200, await suggestFaqs(body));
+    }
     return json(res, 404, { error: 'not_found' });
   } catch (error) {
     if (error instanceof SyntaxError) return json(res, 400, { error: 'invalid_json' });
@@ -291,6 +294,38 @@ async function handleMaintenance(req, res) {
     console.error(JSON.stringify({ level: 'error', msg: 'maintenance_request_failed', error: error.message }));
     return json(res, 502, { error: 'maintenance_operation_failed' });
   }
+}
+
+async function suggestFaqs(raw = {}) {
+  const accountId = Number(raw.account_id);
+  if (!Number.isSafeInteger(accountId) || accountId <= 0) {
+    throw new MaintenanceError('account_id_required', 400);
+  }
+  const limit = Math.min(Math.max(1, Number(raw.limit) || 10), 20);
+  const language = raw.language === 'en' ? 'en' : 'es';
+  const questions = await unansweredQuestions.list({ accountId, limit });
+  const suggestions = [];
+  for (const question of questions.slice(0, limit)) {
+    const hits = await processor.memory.approvedKnowledge({
+      content: question.question,
+      account: { id: accountId },
+      conversation: { id: question.conversation_id },
+      sender: {}
+    }).catch(() => []);
+    const draft = await processor.supportBrain.suggestFaq(question.question, hits, { language }).catch(error => {
+      console.warn(JSON.stringify({ level: 'warn', msg: 'faq_suggestion_failed', error: error.message }));
+      return null;
+    });
+    if (draft) {
+      suggestions.push({
+        ...draft,
+        source_key: question.key,
+        occurrences: question.count,
+        last_seen: question.last_seen
+      });
+    }
+  }
+  return { account_id: accountId, questions: questions.length, suggestions };
 }
 
 function maintenanceAuthError(req) {

@@ -210,6 +210,21 @@ export class SiteChat {
     const selected = await this.supportBrain.selectChatKnowledge(question, shortlist, []).catch(() => null);
     if (!shortlist.includes(selected)) return ESCALATION;
 
+    const language = selected.payload.kb_language || (session.locale === 'en' ? 'en' : 'es');
+    const composed = typeof this.supportBrain.composeKnowledgeAnswer === 'function'
+      ? await this.supportBrain.composeKnowledgeAnswer(
+          { question: content, history: [] },
+          shortlist,
+          { language, minConfidence: 0.7 }
+        ).catch(() => null)
+      : null;
+    if (composed?.answer) {
+      return {
+        answer: redactPromptSensitiveText(composed.answer).slice(0, 3000),
+        escalate: false,
+        sources: composed.sources,
+      };
+    }
     const answer = redactPromptSensitiveText(selected.payload.kb_answer).slice(0, 3000);
     if (!answer) return ESCALATION;
     return {

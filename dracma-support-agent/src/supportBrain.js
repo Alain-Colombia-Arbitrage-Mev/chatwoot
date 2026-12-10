@@ -114,6 +114,125 @@ export class SupportBrain {
     return languageMatches ? selected : null;
   }
 
+  async composeKnowledgeAnswer(context, memories, { language = 'es', minConfidence = 0.7 } = {}) {
+    this.lastComposeFailure = '';
+    if (this.provider !== 'openrouter' || !Array.isArray(memories) || memories.length === 0) return null;
+    const cfg = this.config.openRouter || {};
+    const response = await this.fetchJson(cfg.chatUrl, {
+      method: 'POST',
+      timeoutMs: cfg.timeoutMs || this.config.timeoutMs,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+      body: {
+        model: cfg.model,
+        provider: { data_collection: 'deny', require_parameters: true },
+        response_format: { type: 'json_object' },
+        reasoning: { effort: 'none' },
+        temperature: 0.2,
+        max_tokens: 700,
+        messages: [
+          { role: 'system', content: [
+            'Eres el redactor de soporte de Dracma. El cliente es el héroe; tú eres el guía.',
+            'Responde en el idioma del cliente. Máximo 5 frases y 700 caracteres.',
+            'Abre con la respuesta o el resultado que el cliente necesita; luego da pasos concretos; cierra solo si hay un siguiente paso útil.',
+            'Aplica StoryBrand y Made to Stick: simple, concreto, creíble, sin jerga ni dramatismo.',
+            'Usa exclusivamente los hechos de las fuentes aprobadas. No inventes precios, plazos, aprobaciones, reembolsos, comisiones, estados de cuenta ni beneficios.',
+            'Si las fuentes no responden con certeza, devuelve answer vacío y escalate=true.',
+            'No prometas acciones, no pidas contraseñas ni códigos, y no menciones Dracma.',
+            'Devuelve solo JSON: {"answer":"...","used_sources":["K1"],"confidence":0.0,"language":"es","escalate":false}.'
+          ].join('\n') },
+          { role: 'user', content: JSON.stringify({
+            question: redactPromptSensitiveText(context?.question || '').slice(0, 6000),
+            language,
+            history: Array.isArray(context?.history)
+              ? context.history.slice(0, 5).map(hit => redactPromptSensitiveText(hit.payload?.summary || hit.payload?.content || hit).slice(0, 700))
+              : [],
+            knowledge: memories.map((hit, index) => ({
+              source_id: `K${index + 1}`,
+              language: hit.payload?.kb_language,
+              content: redactPromptSensitiveText(hit.payload?.kb_answer || hit.payload?.content || hit.payload?.summary || '').slice(0, 3000)
+            }))
+          }) }
+        ]
+      }
+    });
+    const result = parseJsonEnvelope(contentFromOpenRouter(response));
+    if (!result || result.escalate === true) {
+      this.lastComposeFailure = 'compose_escalated';
+      return null;
+    }
+    const answer = cleanText(result.answer || '');
+    const confidence = Number(result.confidence);
+    if (!answer || !Number.isFinite(confidence) || confidence < minConfidence) {
+      this.lastComposeFailure = 'compose_low_confidence';
+      return null;
+    }
+    const used = Array.isArray(result.used_sources) ? result.used_sources : [];
+    const sources = used.map(id => {
+      const match = /^K([1-9]\d*)$/.exec(String(id));
+      return match ? memories[Number(match[1]) - 1] : null;
+    }).filter(Boolean);
+    if (!sources.length) {
+      this.lastComposeFailure = 'compose_source_not_found';
+      return null;
+    }
+    return {
+      answer: normalizeCustomerCopy(answer).slice(0, cfg.maxAnswerChars || 1800),
+      confidence,
+      language: result.language === 'en' ? 'en' : 'es',
+      sources: sources.map(hit => ({ title: hit.payload?.kb_title || '' })).filter(source => source.title),
+      usedSourceIds: used
+    };
+  }
+
+  async suggestFaq(question, memories, { language = 'es' } = {}) {
+    if (this.provider !== 'openrouter') return null;
+    const cfg = this.config.openRouter || {};
+    const response = await this.fetchJson(cfg.chatUrl, {
+      method: 'POST',
+      timeoutMs: cfg.timeoutMs || this.config.timeoutMs,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+      body: {
+        model: cfg.model,
+        provider: { data_collection: 'deny', require_parameters: true },
+        response_format: { type: 'json_object' },
+        reasoning: { effort: 'none' },
+        temperature: 0.3,
+        max_tokens: 700,
+        messages: [
+          { role: 'system', content: [
+            'Propón una FAQ para el centro de ayuda de Dracma a partir de una pregunta real de soporte.',
+            'Usa solo hechos de las fuentes aprobadas. Si no alcanzan, deja answer vacío y confidence 0.',
+            'Escribe en el idioma solicitado, con una respuesta concreta, breve y accionable.',
+            'No inventes precios, plazos, aprobaciones, reembolsos, comisiones ni estados de cuenta.',
+            'No publiques nada: esto es un borrador para revisión humana.',
+            'Devuelve solo JSON: {"title":"...","question":"...","answer":"...","tags":["..."],"confidence":0.0,"language":"es","needs_review":true}.'
+          ].join('\n') },
+          { role: 'user', content: JSON.stringify({
+            question: redactPromptSensitiveText(question).slice(0, 900),
+            language,
+            knowledge: (memories || []).slice(0, 5).map((hit, index) => ({
+              source_id: `K${index + 1}`,
+              content: redactPromptSensitiveText(hit.payload?.kb_answer || hit.payload?.content || hit.payload?.summary || '').slice(0, 2000)
+            }))
+          }) }
+        ]
+      }
+    });
+    const result = parseJsonEnvelope(contentFromOpenRouter(response));
+    if (!result) return null;
+    const answer = cleanText(result.answer || '').slice(0, 1200);
+    const confidence = Number(result.confidence);
+    return {
+      title: cleanText(result.title || question).slice(0, 160),
+      question: cleanText(result.question || question).slice(0, 300),
+      answer,
+      tags: Array.isArray(result.tags) ? result.tags.map(tag => cleanText(tag)).filter(Boolean).slice(0, 8) : [],
+      confidence: Number.isFinite(confidence) ? confidence : 0,
+      language: result.language === 'en' ? 'en' : 'es',
+      needs_review: true
+    };
+  }
+
   async askDracma(message, userEmail) {
     return this.fetchJson(`${this.config.url}/api/support/chat`, {
       method: 'POST',

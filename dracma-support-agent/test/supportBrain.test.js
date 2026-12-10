@@ -153,3 +153,44 @@ test('escalates OpenRouter non-json responses instead of trusting free text', as
   assert.equal(result.answer, 'No puedo confirmar el estado de cuenta sin validacion.');
   assert.deepEqual(result.sources, []);
 });
+
+
+test('composes a grounded answer only from approved sources and confidence threshold', async () => {
+  let output = '{"answer":"Para pedir la tarjeta física entra a app.dracma.club, abre Tarjetas y elige Solicitar tarjetas.","used_sources":["K1"],"confidence":0.91,"language":"es","escalate":false}';
+  const brain = new SupportBrain({ provider: 'openrouter', openRouter: {
+    apiKey: 'test', chatUrl: 'https://openrouter.ai/api/v1/chat/completions', model: 'test-model', maxAnswerChars: 700
+  } }, { fetchJson: async (_url, request) => {
+    assert.equal(request.body.temperature, 0.2);
+    assert.deepEqual(request.body.response_format, { type: 'json_object' });
+    assert.match(request.body.messages[0].content, /StoryBrand/);
+    assert.match(request.body.messages[0].content, /No inventes precios/);
+    return { choices: [{ message: { content: output } }] };
+  } });
+  const knowledge = [{ payload: { kb_title: 'Solicitar tarjeta física', kb_answer: 'Entra a Tarjetas.', kb_language: 'es' } }];
+  const composed = await brain.composeKnowledgeAnswer({ question: '¿Cómo pido la tarjeta física?' }, knowledge, { minConfidence: 0.7 });
+  assert.ok(composed);
+  assert.match(composed.answer, /app\.dracma\.club/);
+  assert.deepEqual(composed.sources, [{ title: 'Solicitar tarjeta física' }]);
+
+  output = '{"answer":"Respuesta inventada","used_sources":["K1"],"confidence":0.2,"language":"es","escalate":false}';
+  assert.equal(await brain.composeKnowledgeAnswer({ question: 'x' }, knowledge), null);
+  assert.equal(brain.lastComposeFailure, 'compose_low_confidence');
+
+  output = '{"answer":"","used_sources":[],"confidence":0.9,"language":"es","escalate":true}';
+  assert.equal(await brain.composeKnowledgeAnswer({ question: 'x' }, knowledge), null);
+  assert.equal(brain.lastComposeFailure, 'compose_escalated');
+});
+
+test('suggests a reviewable FAQ draft from approved memory', async () => {
+  const brain = new SupportBrain({ provider: 'openrouter', openRouter: {
+    apiKey: 'test', chatUrl: 'https://openrouter.ai/api/v1/chat/completions', model: 'test-model'
+  } }, { fetchJson: async (_url, request) => {
+    assert.match(request.body.messages[0].content, /borrador para revisión humana/);
+    return { choices: [{ message: { content: '{"title":"Cómo pedir la tarjeta física","question":"¿Cómo pido la tarjeta física?","answer":"Entra a app.dracma.club y elige Tarjetas.","tags":["tarjetas","solicitud"],"confidence":0.8,"language":"es","needs_review":true}' } }] };
+  } });
+  const draft = await brain.suggestFaq('¿Cómo pido la tarjeta física?', [{ payload: { kb_answer: 'Entra a app.dracma.club.' } }]);
+  assert.equal(draft.needs_review, true);
+  assert.equal(draft.title, 'Cómo pedir la tarjeta física');
+  assert.deepEqual(draft.tags, ['tarjetas', 'solicitud']);
+  assert.equal(draft.confidence, 0.8);
+});
