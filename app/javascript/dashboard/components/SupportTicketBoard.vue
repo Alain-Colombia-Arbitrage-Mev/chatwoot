@@ -135,6 +135,14 @@ function ticketLabels(ticket) {
     .slice(0, 3);
 }
 
+function ticketTrackingCode(ticket) {
+  return (
+    ticket.custom_attributes?.support_ticket_last_tracking_code ||
+    ticket.custom_attributes?.support_ticket_tracking_code ||
+    ''
+  );
+}
+
 function normalizedLabels(ticket) {
   return (ticket.labels || []).map(label => String(label).toLowerCase());
 }
@@ -1021,6 +1029,13 @@ async function confirmMaintenance() {
                     class="px-1.5 py-0.5 rounded-md bg-n-alpha-2 text-xxs text-n-slate-10"
                   >
                     {{ labelName(label) }}
+                  </span>
+                  <span
+                    v-if="ticketTrackingCode(ticket)"
+                    class="px-1.5 py-0.5 rounded-md bg-n-alpha-2 text-xxs font-mono text-n-slate-10"
+                    :title="ticketTrackingCode(ticket)"
+                  >
+                    {{ ticketTrackingCode(ticket) }}
                   </span>
                 </div>
               </div>
