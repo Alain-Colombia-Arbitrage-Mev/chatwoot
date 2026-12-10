@@ -169,7 +169,9 @@ test('composes a grounded answer only from approved sources and confidence thres
       assert.match(request.body.messages[0].content, /No inventes precios/);
       assert.match(request.body.messages[0].content, /asesor de ventas/);
       assert.match(request.body.messages[0].content, /PNL ética/);
+      assert.match(request.body.messages[0].content, /recomienda primero la tarjeta física/);
       assert.equal(JSON.parse(request.body.messages[1].content).sales, true);
+      assert.equal(JSON.parse(request.body.messages[1].content).preferPhysical, true);
     }
     return { choices: [{ message: { content: output } }] };
   } });
@@ -178,6 +180,7 @@ test('composes a grounded answer only from approved sources and confidence thres
   assert.ok(composed);
   assert.match(composed.answer, /app\.dracma\.club/);
   assert.deepEqual(composed.sources, [{ title: 'Solicitar tarjeta física' }]);
+  assert.equal(composed.recommendedProduct, 'physical');
 
   output = '{"answer":"Respuesta inventada","used_sources":["K1"],"confidence":0.2,"language":"es","escalate":false}';
   assert.equal(await brain.composeKnowledgeAnswer({ question: 'x' }, knowledge), null);

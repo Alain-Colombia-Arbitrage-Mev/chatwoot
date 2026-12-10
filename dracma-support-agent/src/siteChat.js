@@ -3,7 +3,7 @@ import { ChatwootClient } from './chatwootClient.js';
 import { MemoryStore } from './memoryStore.js';
 import { SupportBrain } from './supportBrain.js';
 import { classifySupportText, cleanText, redactPromptSensitiveText } from './triage.js';
-import { isPersonalCardIssue, isProductInquiry, productKnowledge } from './productKnowledge.js';
+import { isPersonalCardIssue, isProductInquiry, normalizeIntentText, productKnowledge } from './productKnowledge.js';
 
 const MAX_CONTENT = 2000;
 const MAX_MESSAGES = 200;
@@ -213,7 +213,7 @@ export class SiteChat {
     const language = selected.payload.kb_language || (session.locale === 'en' ? 'en' : 'es');
     const composed = typeof this.supportBrain.composeKnowledgeAnswer === 'function'
       ? await this.supportBrain.composeKnowledgeAnswer(
-          { question: content, history: [], sales },
+          { question: content, history: [], sales, preferPhysical: !/\b(?:virtual|virtuales|online|en linea|inmediat|rapido|hoy)\b/.test(normalizeIntentText(content)) },
           shortlist,
           { language, minConfidence: 0.7 }
         ).catch(() => null)

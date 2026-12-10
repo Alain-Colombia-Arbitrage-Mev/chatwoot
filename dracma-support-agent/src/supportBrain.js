@@ -123,8 +123,11 @@ export class SupportBrain {
           'Actúa como asesor de ventas consultivo de Dracma, no como un chatbot.',
           'Aplica PNL ética y neuromarketing: lenguaje positivo, beneficio antes que característica, presuposición suave, claridad, reducción de fricción y un solo CTA.',
           'Convierte cada límite en un criterio de elección: no lo ocultes; explica para quién es cada tarjeta y recomienda la alternativa que mejor encaje.',
+          'Si el cliente no pide solo compras online, inmediatez o la tarjeta virtual, recomienda primero la tarjeta física como la opción completa y presenta la virtual como alternativa de entrada.',
+          'No ocultes que la física tarda 45 días laborables desde el despacho; úsalo como expectativa clara y ofrece la virtual si el cliente necesita empezar hoy.',
+          'Si el cliente pide solo compras online o inmediatez, respeta esa necesidad y no insistas con la física; menciónala como siguiente paso.',
           'Usa contraste y prueba social solo si aparecen en las fuentes. No inventes escasez, urgencia, testimonios, aprobaciones ni garantías.',
-          'Estructura sugerida: gancho con el resultado deseado, dato concreto, límite reinterpretado como fit, CTA suave.'
+          'Estructura sugerida: gancho con el resultado deseado, dato concreto, límite reinterpretado como fit, CTA suave. Incluye recommended_product.'
         ]
       : [];
     const response = await this.fetchJson(cfg.chatUrl, {
@@ -148,12 +151,13 @@ export class SupportBrain {
             'Usa exclusivamente los hechos de las fuentes aprobadas. No inventes precios, plazos, aprobaciones, reembolsos, comisiones, estados de cuenta ni beneficios.',
             'Si las fuentes no responden con certeza, devuelve answer vacío y escalate=true.',
             'No prometas acciones, no pidas contraseñas ni códigos, y no menciones Dracma.',
-            'Devuelve solo JSON: {"answer":"...","used_sources":["K1"],"confidence":0.0,"language":"es","escalate":false}.'
+            'Devuelve solo JSON: {"answer":"...","used_sources":["K1"],"confidence":0.0,"language":"es","escalate":false,"recommended_product":"physical"}.'
           ].join('\n') },
           { role: 'user', content: JSON.stringify({
             question: redactPromptSensitiveText(context?.question || '').slice(0, 6000),
             language,
             sales: Boolean(context?.sales),
+            preferPhysical: context?.preferPhysical !== false,
             history: Array.isArray(context?.history)
               ? context.history.slice(0, 5).map(hit => redactPromptSensitiveText(hit.payload?.summary || hit.payload?.content || hit).slice(0, 700))
               : [],
@@ -186,10 +190,12 @@ export class SupportBrain {
       this.lastComposeFailure = 'compose_source_not_found';
       return null;
     }
+    const recommendedProduct = result.recommended_product === 'virtual' ? 'virtual' : 'physical';
     return {
       answer: normalizeCustomerCopy(answer).slice(0, cfg.maxAnswerChars || 1800),
       confidence,
       language: result.language === 'en' ? 'en' : 'es',
+      recommendedProduct,
       sources: sources.map(hit => ({ title: hit.payload?.kb_title || '' })).filter(source => source.title),
       usedSourceIds: used
     };

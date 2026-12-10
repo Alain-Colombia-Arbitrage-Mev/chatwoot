@@ -55,6 +55,8 @@ test('recognizes card issuance and activation as product intent', () => {
   }
   assert.match(salesFollowup('es', { activation: true }), /emitirla y activarla/i);
   assert.doesNotMatch(salesFollowup('es', { activation: true }), /estimaci[oó]n|garant[ií]a/i);
+  assert.match(salesFollowup('es', { product: 'physical' }), /opción completa/i);
+  assert.match(salesFollowup('es', { product: 'physical' }), /45 días laborables/);
 });
 
 test('answers the 1% wallet deposit fee without card prices', () => {

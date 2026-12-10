@@ -10,7 +10,7 @@ import {
   parseKnowledgeCommand,
   tutorialUrl,
 } from './knowledgeCommand.js';
-import { cardKnowledge, detectLanguage, isActivationIntent, isCardShippingQuestion, isPriceQuestion, isProductInquiry, priceAnswer, salesFollowup } from './productKnowledge.js';
+import { cardKnowledge, detectLanguage, isActivationIntent, isCardShippingQuestion, isPriceQuestion, isProductInquiry, normalizeIntentText, priceAnswer, salesFollowup } from './productKnowledge.js';
 import { matchPublicFaq, publicFaqKnowledge } from './publicFaqs.js';
 import { MemoryStore } from './memoryStore.js';
 import { buildUnansweredNote, shouldRecordUnanswered, unansweredLabel } from './answerLearning.js';
@@ -627,10 +627,12 @@ export class WebhookProcessor {
     const videoIntro = kb_language === 'en' ? 'Watch this' : 'Abre este';
     const response = videoUrl ? `${answer} ${videoIntro} [video tutorial](${videoUrl}).` : answer;
     const commercial = triage.category === 'sales' || isProductInquiry(payload.content);
+    const product = /físic|physical|atm|cajero|presencial/i.test(`${kb_title} ${kb_answer}`) ? 'physical' : 'virtual';
     return {
       answer: commercial
         ? `${response}\n\n${salesFollowup(kb_language, {
             activation: isActivationIntent(payload.content),
+            product,
           })}`
         : response,
       escalate: false,
@@ -666,9 +668,11 @@ export class WebhookProcessor {
       return null;
     });
     if (!shortlist.includes(selected)) return this.escalation(this.supportBrain.lastSelectionFailure || 'approved_knowledge_not_selected');
+    const salesIntent = triage.category === 'sales' || isProductInquiry(payload.content);
+    const prefersVirtual = /\b(?:virtual|virtuales|online|en linea|inmediat|rapido|hoy)\b/.test(normalizeIntentText(payload.content));
     const composed = this.config.knowledge.composeEnabled !== false && typeof this.supportBrain.composeKnowledgeAnswer === 'function'
       ? await this.supportBrain.composeKnowledgeAnswer(
-          { question: payload.content, history, sales: triage.category === 'sales' || isProductInquiry(payload.content) },
+          { question: payload.content, history, sales: salesIntent, preferPhysical: !prefersVirtual },
           shortlist,
           { language: selected.payload.kb_language, minConfidence: this.config.knowledge.composeMinConfidence }
         ).catch(error => {
@@ -683,7 +687,10 @@ export class WebhookProcessor {
   replyFromComposition(composed, payload, triage) {
     const commercial = triage.category === 'sales' || isProductInquiry(payload.content);
     const answer = commercial
-      ? `${composed.answer}\n\n${salesFollowup(composed.language, { activation: isActivationIntent(payload.content) })}`
+      ? `${composed.answer}\n\n${salesFollowup(composed.language, {
+          activation: isActivationIntent(payload.content),
+          product: composed.recommendedProduct || 'physical'
+        })}`
       : composed.answer;
     return {
       answer: normalizeCustomerCopy(answer),

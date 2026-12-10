@@ -160,7 +160,12 @@ export function cardKnowledge(content) {
   return [...virtualDocs, ...physicalDocs];
 }
 
-export function salesFollowup(language, { activation = false } = {}) {
+export function salesFollowup(language, { activation = false, product = 'virtual' } = {}) {
+  if (product === 'physical') {
+    return language === 'en'
+      ? 'The physical card is the complete option: in-person purchases, eligible ATM withdrawals and online use. Delivery takes 45 business days from dispatch. I can guide you to request it and leave your application ready, with the cost and terms clear before you confirm. Shall we continue?'
+      : 'La tarjeta física es la opción completa: compras presenciales, retiros en cajeros compatibles y también uso online. La entrega es de 45 días laborables desde el despacho. Te guío para solicitarla y dejar tu solicitud lista, con el costo y las condiciones claras antes de confirmar. ¿Continuamos?';
+  }
   if (language === 'en') {
     return activation
       ? 'I can guide you to issue and activate it from the platform, with the cost and terms clear before you confirm. Would you like to continue now?'
