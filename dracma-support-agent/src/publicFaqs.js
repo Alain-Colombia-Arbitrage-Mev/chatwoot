@@ -4,8 +4,52 @@ const HELP_CENTER = 'https://ayuda.dracma.club/hc/user-guide';
 
 const KYC_PENDING_MATCH = /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda|que hago si|verificacion)\b.*\bkyc\b.*\b(?:pendiente|verificacion)?\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b/;
 const KYC_PENDING_MATCH_EN = /\b(?:what happens if|what does it mean if|what should i do if|how long does|how long does it take|when will)\b.*\bkyc\b.*\b(?:pending|in review|verification)\b|\b(?:my )?kyc (?:says|shows|appears|is|has been) pending\b/;
+const DELIVERY_ISSUE_MATCH = /\b(?:no llega|no llego|no ha llegado|no recibi|no he recibido|pasaron|reporto|reportar|reclamo)\b/;
+const DELIVERY_ISSUE_MATCH_EN = /\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b/;
 
 const FAQ_TEXT = {
+  'both-cards': {
+    titleEs: 'Tarjeta virtual y física al mismo tiempo',
+    titleEn: 'Virtual and physical card together',
+    questionsEs: [
+      '¿Puedo tener la tarjeta virtual y la física al mismo tiempo?',
+      '¿Puedo pedir la tarjeta física si ya tengo la virtual?',
+      '¿Las dos tarjetas Dracma se complementan?'
+    ],
+    questionsEn: [
+      'Can I have the virtual and physical card at the same time?',
+      'Can I request the physical card if I already have the virtual one?',
+      'Do the two Dracma cards complement each other?'
+    ]
+  },
+  'international-use': {
+    titleEs: 'Uso de la tarjeta en el extranjero',
+    titleEn: 'Using the card abroad',
+    questionsEs: [
+      '¿Puedo usar la tarjeta física en el extranjero?',
+      '¿La tarjeta Dracma sirve para compras internacionales?',
+      '¿Puedo pagar en el exterior con mi tarjeta física?'
+    ],
+    questionsEn: [
+      'Can I use the physical card abroad?',
+      'Does the Dracma card work for international purchases?',
+      'Can I pay overseas with my physical card?'
+    ]
+  },
+  'physical-card-not-arrived': {
+    titleEs: 'Tarjeta física no recibida',
+    titleEn: 'Physical card not received',
+    questionsEs: [
+      '¿Qué pasa si mi tarjeta física no llega?',
+      '¿Cómo reporto una tarjeta física que no llegó?',
+      '¿Qué hago si pasaron los 45 días y no recibí la tarjeta?'
+    ],
+    questionsEn: [
+      'What happens if my physical card does not arrive?',
+      'How do I report a physical card that did not arrive?',
+      'What should I do if 45 business days passed and I have not received the card?'
+    ]
+  },
   'physical-card-value': {
     titleEs: '¿Vale la pena la tarjeta física?',
     titleEn: 'Is the physical card worth it?',
@@ -210,6 +254,36 @@ const FAQ_TEXT = {
 
 const FAQS = [
   {
+    id: 'both-cards',
+    title: 'Tarjeta virtual y física al mismo tiempo',
+    match: /(?:(?=.*\b(?:virtual)\b)(?=.*\b(?:fisica|physical)\b)(?=.*\b(?:tener|pedir|solicitar|puedo|complementan|ambas|dos|tengo|mismo|juntas|tambien)\b))|\b(?:dos|ambas) tarjetas?\b/,
+    matchEn: /(?:(?=.*\bvirtual\b)(?=.*\bphysical\b)(?=.*\b(?:have|request|get|both|same time|complement|two)\b))|\b(?:both|two)\b.*\bcards?\b/,
+    answer: 'Sí. La virtual y la física son complementarias: la virtual te permite comprar online y empezar hoy; la física te da presencia, retiros en cajeros compatibles y también pagos online. Puedes solicitar la física aunque ya tengas la virtual; cada una cubre un momento distinto. Si quieres una sola tarjeta para todo, la física es la recomendación. La entrega física es de 45 días laborables desde el despacho.',
+    answerEn: 'Yes. The virtual and physical cards complement each other: the virtual card lets you buy online and start today; the physical card gives you presence, eligible ATM withdrawals and online payments too. You can request the physical card even if you already have the virtual one; each covers a different moment. If you want one card for everything, the physical card is the recommendation. Physical delivery takes 45 business days from dispatch.',
+    followup: '**Solicita la física aquí:** [app.dracma.club](https://app.dracma.club) → Tarjetas → Solicitar tarjetas. Te guío paso a paso para sumarla a tu cuenta.',
+    followupEn: '**Request the physical card here:** [app.dracma.club](https://app.dracma.club) → Cards → Request cards. I can guide you step by step to add it to your account.'
+  },
+  {
+    id: 'international-use',
+    title: 'Uso de la tarjeta en el extranjero',
+    match: /\b(?:extranjero|exterior|internacional(?:es)?|fuera del pais|viaje|viajar|otro pais)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:extranjero|exterior|internacional(?:es)?|fuera del pais|viaje|viajar|otro pais)\b/,
+    matchEn: /\b(?:abroad|international|overseas|foreign|travel)\b.*\b(?:card)\b|\b(?:card)\b.*\b(?:abroad|international|overseas|foreign|travel)\b/,
+    answer: 'La tarjeta física Dracma está pensada para compras presenciales y retiros en cajeros compatibles; el uso internacional depende del país, del comercio y de las condiciones de la red. Antes de viajar, revisa en la plataforma la disponibilidad por país y las condiciones de uso internacional. Si tu destino no aparece o tienes una duda concreta, soporte puede confirmarlo contigo. Lleva siempre una alternativa de pago y no compartas datos completos de la tarjeta. Si quieres una tarjeta para viajar y usar en todo, la física es la opción más completa; la virtual cubre compras online.',
+    answerEn: 'The Dracma physical card is designed for in-person purchases and eligible ATM withdrawals; international use depends on the country, the merchant and the card network terms. Before traveling, review the country availability and international-use terms in the platform. If your destination is not listed or you have a specific doubt, support can confirm it with you. Always carry a backup payment method and never share full card details. If you want one card for travel and everyday use, the physical card is the complete option; the virtual card covers online purchases.',
+    followup: '**Revisa disponibilidad y solicita aquí:** [app.dracma.club](https://app.dracma.club) → Tarjetas → Solicitar tarjetas.',
+    followupEn: '**Review availability and request here:** [app.dracma.club](https://app.dracma.club) → Cards → Request cards.'
+  },
+  {
+    id: 'physical-card-not-arrived',
+    title: 'Tarjeta física no recibida',
+    match: /\b(?:no llega|no llego|no ha llegado|no recibi|no he recibido|pasaron|reporto|reportar|reclamo)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:no llega|no llego|no ha llegado|no recibi|no he recibido|pasaron|reporto|reportar|reclamo)\b/,
+    matchEn: /\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b.*\b(?:card)\b|\b(?:card)\b.*\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b/,
+    answer: 'Si ya pasaron 45 días laborables desde el despacho y no recibiste tu tarjeta física, escríbenos a **soporte@dracma.club** o abre un ticket con el número de solicitud y la dirección de entrega. Revisaremos el estado del envío contigo y te diremos el siguiente paso. No compartas datos completos de la tarjeta, códigos ni contraseñas. Si aún no han pasado los 45 días laborables, es normal que el envío siga en proceso.',
+    answerEn: 'If 45 business days have passed since dispatch and you have not received your physical card, email **soporte@dracma.club** or open a ticket with your request number and delivery address. We will review the shipment with you and tell you the next step. Never share full card details, codes or passwords. If 45 business days have not passed yet, it is normal for the shipment to still be in progress.',
+    followup: '**Abre tu ticket aquí:** [Centro de ayuda](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket) o escribe a soporte@dracma.club.',
+    followupEn: '**Open your ticket here:** [Help Center](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket) or email soporte@dracma.club.'
+  },
+  {
     id: 'physical-card-value',
     title: '¿Vale la pena la tarjeta física?',
     match: /\b(?:vale la pena|merece la pena|justifica|por que cuesta|por que vale|conviene pagar)\b.*\b(?:tarjeta|card)\b.*\b(?:55|fisica|physical)\b|\b(?:tarjeta|card)\b.*\b(?:fisica|physical)\b.*\b(?:55|justifica|vale la pena|merece la pena)\b/,
@@ -358,12 +432,14 @@ export function matchPublicFaq(content) {
   if (!text) return null;
   const language = detectLanguage(content);
   const safeKycStatusQuestion = (language === 'es' ? KYC_PENDING_MATCH : KYC_PENDING_MATCH_EN).test(text);
-  if (PERSONAL.test(text) && !safeKycStatusQuestion) return null;
+  const safeDeliveryIssue = (language === 'es' ? DELIVERY_ISSUE_MATCH : DELIVERY_ISSUE_MATCH_EN).test(text);
+  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeDeliveryIssue) return null;
   const genericHours = /\b(?:horario|atienden|atencion|en que horario|que dias|cuando hay|persona disponible|hours|business hours|support hours|when are you open|which days|speak with a support agent)\b/.test(text) &&
     !/\b(?:mi|mis|cuenta|caso|error|revision|my|account|case|error|review)\b/.test(text);
-  const countryQuestion = /\b(?:pais|paises|colombia|venezuela|estados unidos|desde|country|countries|usa|united states|availability)\b/.test(text);
+  const internationalUse = /\b(?:extranjero|exterior|internacional(?:es)?|fuera del pais|viaje|viajar|otro pais|abroad|international|overseas|foreign|travel)\b/.test(text);
+  const countryQuestion = /\b(?:pais|paises|colombia|venezuela|estados unidos|desde|country|countries|usa|united states|availability)\b/.test(text) && !internationalUse;
   const deliveryQuestion = /\b(?:demora|tarda|entrega|envio|llega|plazo|how long|when will|delivery|shipping|arrive)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:demora|tarda|entrega|envio|llega|plazo|delivery|shipping|arrive)\b/.test(text) &&
-    !/\b(?:precio|cuanto cuesta|price|cost)\b/.test(text);
+    !/\b(?:precio|cuanto cuesta|price|cost)\b/.test(text) && !safeDeliveryIssue;
   const faq = genericHours
     ? FAQS.find(item => item.id === 'support-hours')
     : deliveryQuestion

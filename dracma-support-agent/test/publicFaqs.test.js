@@ -51,8 +51,8 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
 
 test('exports bilingual canonical FAQ memory with English question variants', () => {
   const documents = faqKnowledgeDocuments();
-  assert.equal(documents.length, 28);
-  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 88);
+  assert.equal(documents.length, 34);
+  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 106);
 
   for (const document of documents) {
     assert.ok(document.questions.length >= 3, document.id);
@@ -82,4 +82,18 @@ test('exports bilingual canonical FAQ memory with English question variants', ()
   assert.match(value.answer, /10 USD/);
   assert.match(value.answer, /45 días laborables/);
   assert.match(value.answer, /app\.dracma\.club/);
+
+  const both = documents.find(doc => doc.id === 'public-faq:both-cards:es');
+  assert.ok(both.questions.includes('¿Puedo pedir la tarjeta física si ya tengo la virtual?'));
+  assert.match(both.answer, /complementarias/);
+  assert.match(both.answer, /Solicita la física/);
+
+  const abroad = documents.find(doc => doc.id === 'public-faq:international-use:es');
+  assert.ok(abroad.questions.includes('¿Puedo usar la tarjeta física en el extranjero?'));
+  assert.match(abroad.answer, /depende del país/);
+
+  const missing = documents.find(doc => doc.id === 'public-faq:physical-card-not-arrived:es');
+  assert.ok(missing.questions.includes('¿Qué pasa si mi tarjeta física no llega?'));
+  assert.match(missing.answer, /soporte@dracma\.club/);
+  assert.match(missing.answer, /45 días laborables/);
 });
