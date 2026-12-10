@@ -8,6 +8,20 @@ const DELIVERY_ISSUE_MATCH = /\b(?:no llega|no llego|no ha llegado|no recibi|no 
 const DELIVERY_ISSUE_MATCH_EN = /\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b/;
 
 const FAQ_TEXT = {
+  'virtual-to-physical-replacement': {
+    titleEs: 'Cambiar de virtual a física o pedir reemplazo',
+    titleEn: 'Switch to physical or request a replacement',
+    questionsEs: [
+      '¿Puedo cambiar de la tarjeta virtual a la física?',
+      '¿Puedo pedir un reemplazo de mi tarjeta física?',
+      '¿Qué hago si mi tarjeta física se perdió o llegó dañada?'
+    ],
+    questionsEn: [
+      'Can I switch from the virtual card to the physical card?',
+      'Can I request a replacement physical card?',
+      'What should I do if my physical card is lost or damaged?'
+    ]
+  },
   'both-cards': {
     titleEs: 'Tarjeta virtual y física al mismo tiempo',
     titleEn: 'Virtual and physical card together',
@@ -253,6 +267,16 @@ const FAQ_TEXT = {
 };
 
 const FAQS = [
+  {
+    id: 'virtual-to-physical-replacement',
+    title: 'Cambiar de virtual a física o pedir reemplazo',
+    match: /(?!(?:.*\b(?:ya tengo|si tengo|tengo la virtual)\b))(?:\b(?:cambiar|pasar|reemplaz\w*|reponer|reposici\w*|perdi\w*|perdid\w*|robar|robad\w*|dañad\w*|danad\w*|defectuos\w*)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:cambiar|pasar|reemplaz\w*|reponer|reposici\w*|perdi\w*|perdid\w*|robar|robad\w*|dañad\w*|danad\w*|defectuos\w*)\b|\b(?:virtual)\b.*\b(?:fisica)\b.*\b(?:cambiar|pasar|pedir|solicitar|reemplaz\w*)\b)/,
+    matchEn: /(?!(?:.*\b(?:already have|have the virtual|have virtual)\b))(?:\b(?:switch|change|replacement|replace|lost|stolen|damaged|defective)\b.*\b(?:card)\b|\b(?:card)\b.*\b(?:switch|change|replacement|replace|lost|stolen|damaged|defective)\b|\bvirtual\b.*\bphysical\b.*\b(?:switch|change|request|order|replacement)\b)/,
+    answer: 'Puedes pasar de la virtual a la física sin perder la virtual: no es un cambio obligatorio, es sumar la tarjeta completa. Solicita la física desde app.dracma.club → Tarjetas → Solicitar tarjetas, paga 55 USD y recíbela en 45 días laborables desde el despacho. La virtual sigue activa para compras online. Si lo que necesitas es un reemplazo porque la física se perdió, fue robada o llegó dañada, abre un ticket o escribe a soporte@dracma.club con tu número de solicitud y una descripción. El equipo revisa si aplica el reemplazo, el costo y el tiempo. Por seguridad, bloquea la tarjeta desde la plataforma si tienes esa opción y no compartas el número completo ni códigos.',
+    answerEn: 'You can move from the virtual card to the physical card without losing the virtual one: it is not a mandatory switch, it is adding the complete card. Request the physical card from app.dracma.club → Cards → Request cards, pay 55 USD and receive it in 45 business days from dispatch. The virtual card stays active for online purchases. If you need a replacement because the physical card was lost, stolen or arrived damaged, open a ticket or email soporte@dracma.club with your request number and a description. The team will review whether a replacement applies, the cost and the timing. For safety, block the card from the platform if that option is available and never share the full number or codes.',
+    followup: '**Solicita la física o abre tu ticket aquí:** [app.dracma.club](https://app.dracma.club) → Tarjetas → Solicitar tarjetas · [Centro de ayuda](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket).',
+    followupEn: '**Request the physical card or open your ticket here:** [app.dracma.club](https://app.dracma.club) → Cards → Request cards · [Help Center](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket).'
+  },
   {
     id: 'both-cards',
     title: 'Tarjeta virtual y física al mismo tiempo',
