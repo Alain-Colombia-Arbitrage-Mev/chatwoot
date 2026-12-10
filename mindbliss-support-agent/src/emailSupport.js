@@ -135,14 +135,18 @@ export class EmailSupportProcessor {
   }
 
   async assignSupport(route, conversationId, conversation) {
-    const members = await this.readChatwoot.listTeamMembers(route.accountId, route.teamId);
-    const eligible = members.filter(member => member.confirmed === true && member.role === 'agent');
+    const members = await this.readChatwoot.listAssignableAgents(route.accountId, route.inboxId);
+    const eligible = members.filter(member =>
+      member.confirmed === true && !['AgentBot', null, undefined].includes(member.assignee_type)
+    );
     const currentId = conversation.meta?.assignee_type === 'User' ? conversation.meta.assignee?.id : null;
     if (currentId && !eligible.some(member => Number(member.id) === Number(currentId))) {
       // Preserve an existing human assignment; do not move a case away from its owner.
       return;
     }
-    await this.chatwoot.assignTeam(route.accountId, conversationId, route.teamId);
+    if (route.teamId) {
+      await this.chatwoot.assignTeam(route.accountId, conversationId, route.teamId);
+    }
     if (!currentId && eligible.length) {
       const agent = eligible.find(member => member.availability_status === 'online') || eligible[0];
       await this.chatwoot.assignConversation(route.accountId, conversationId, { assigneeId: agent.id });

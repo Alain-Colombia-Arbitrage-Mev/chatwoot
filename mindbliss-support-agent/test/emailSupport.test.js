@@ -17,10 +17,11 @@ function fixture() {
     getInbox: async () => inbox,
     getConversation: async () => conversation,
     recentMessages: async () => [...messages],
-    listTeamMembers: async () => [
-      { id: 2, role: 'administrator', confirmed: true },
-      { id: 6, role: 'agent', confirmed: false },
-      { id: 5, role: 'agent', confirmed: true, availability_status: 'online' }
+    listAssignableAgents: async () => [
+      { id: 2, role: 'administrator', confirmed: true, assignee_type: 'User' },
+      { id: 6, role: 'agent', confirmed: false, assignee_type: 'User' },
+      { id: 5, role: 'agent', confirmed: true, availability_status: 'online', assignee_type: 'User' },
+      { id: 1, name: 'AgentBot', confirmed: true, assignee_type: 'AgentBot' }
     ],
     assignTeam: async (...args) => calls.push(['team', ...args]),
     assignConversation: async (...args) => calls.push(['assign', ...args]),
@@ -223,4 +224,16 @@ test('email reads and delivery use separate Chatwoot credentials', () => {
 
   assert.equal(processor.chatwoot.token, 'bot-token');
   assert.equal(processor.readChatwoot.token, 'administrator-token');
+});
+
+
+test('email routing works before a team exists and never assigns an AgentBot as a human', async () => {
+  const f = fixture();
+  f.processor.config.routes[0].teamId = null;
+
+  const result = await f.processor.process(f.payload);
+
+  assert.equal(result.status, 'email_knowledge_replied');
+  assert.equal(f.calls.some(call => call[0] === 'team'), false);
+  assert.deepEqual(f.calls.find(call => call[0] === 'assign').slice(1), [2, 12, { assigneeId: 5 }]);
 });

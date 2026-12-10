@@ -243,15 +243,16 @@ function emailRoutesFrom(value) {
   if (!Array.isArray(routes)) throw new Error('EMAIL_SUPPORT_ROUTES must be an array');
   const seen = new Set();
   return routes.map(route => {
-    const ids = ['accountId', 'inboxId', 'teamId', 'botId'];
-    if (!route || ids.some(key => !Number.isSafeInteger(route[key]) || route[key] <= 0) ||
+    const requiredIds = ['accountId', 'inboxId', 'botId'];
+    if (!route || requiredIds.some(key => !Number.isSafeInteger(route[key]) || route[key] <= 0) ||
+        (route.teamId != null && (!Number.isSafeInteger(route.teamId) || route.teamId <= 0)) ||
         typeof route.companyName !== 'string' || !route.companyName.trim()) {
-      throw new Error('Each EMAIL_SUPPORT_ROUTES entry needs accountId, inboxId, teamId, botId and companyName');
+      throw new Error('Each EMAIL_SUPPORT_ROUTES entry needs accountId, inboxId, botId, companyName and an optional teamId');
     }
     const key = `${route.accountId}:${route.inboxId}`;
     if (seen.has(key)) throw new Error('Duplicate EMAIL_SUPPORT_ROUTES inbox');
     seen.add(key);
-    return { ...Object.fromEntries(ids.map(id => [id, route[id]])), companyName: route.companyName.trim().slice(0, 120) };
+    return { accountId: route.accountId, inboxId: route.inboxId, teamId: route.teamId || null, botId: route.botId, companyName: route.companyName.trim().slice(0, 120) };
   });
 }
 

@@ -276,3 +276,21 @@ test('keeps the stress endpoint disabled by default and bounds concurrency', () 
   assert.equal(cfg.stress.concurrency, 4);
   assert.equal(cfg.stress.maxQuestions, 75);
 });
+
+
+test('email routes may omit teamId when the account has no teams', () => {
+  const env = {
+    CHATWOOT_WEBHOOK_SECRET: 'webhook-secret',
+    CHATWOOT_API_ACCESS_TOKEN: 'api-token',
+    SUPPORT_AI_PROVIDER: 'openrouter',
+    OPENROUTER_API_KEY: 'llm-token',
+    MEMORY_ENABLED: 'false',
+    EMAIL_SUPPORT_ROUTES: JSON.stringify([
+      { accountId: 3, inboxId: 2, botId: 2, companyName: 'Dracma' }
+    ])
+  };
+
+  assert.deepEqual(readConfig(env).emailSupport.routes, [
+    { accountId: 3, inboxId: 2, teamId: null, botId: 2, companyName: 'Dracma' }
+  ]);
+});
