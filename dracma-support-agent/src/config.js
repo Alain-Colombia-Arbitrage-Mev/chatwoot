@@ -1,9 +1,9 @@
 const TRUE_VALUES = new Set(['1', 'true', 'yes', 'y', 'on', 'enabled']);
 const FALSE_VALUES = new Set(['0', 'false', 'no', 'n', 'off', 'disabled']);
-const SUPPORT_AI_PROVIDERS = new Set(['mindbliss', 'openrouter']);
+const SUPPORT_AI_PROVIDERS = new Set(['dracma', 'openrouter']);
 
 export function readConfig(env = process.env) {
-  const supportProvider = String(env.SUPPORT_AI_PROVIDER || 'mindbliss').trim().toLowerCase();
+  const supportProvider = String(env.SUPPORT_AI_PROVIDER || 'dracma').trim().toLowerCase();
   const sharedOpenRouterApiKey = env.OPENROUTER_API_KEY || '';
   const openRouterChatApiKey = env.OPENROUTER_CHAT_API_KEY || sharedOpenRouterApiKey;
   const openRouterMemoryApiKey = env.OPENROUTER_MEMORY_API_KEY || sharedOpenRouterApiKey || env.OPENROUTER_CHAT_API_KEY || '';
@@ -19,6 +19,7 @@ export function readConfig(env = process.env) {
       apiAccessToken: env.CHATWOOT_API_ACCESS_TOKEN || '',
       timeoutMs: intFrom(env.CHATWOOT_API_TIMEOUT_MS, 15000),
       pilotAccountId: intFrom(env.CHATWOOT_PILOT_ACCOUNT_ID, 0),
+      pilotInboxIds: idListFrom(env.CHATWOOT_PILOT_INBOX_IDS || env.CHATWOOT_PILOT_INBOX_ID),
       pilotInboxId: intFrom(env.CHATWOOT_PILOT_INBOX_ID, 0),
       publicReplies: boolFrom(env.CHATWOOT_AI_PUBLIC_REPLIES, false),
       openOnEscalate: boolFrom(env.CHATWOOT_OPEN_ON_ESCALATE, true),
@@ -74,6 +75,7 @@ export function readConfig(env = process.env) {
     },
     emailSupport: {
       routes: emailRoutesFrom(env.EMAIL_SUPPORT_ROUTES || '[]'),
+      publicReplies: boolFrom(env.EMAIL_SUPPORT_PUBLIC_REPLIES, false),
       minRelevance: numberFrom(env.EMAIL_SUPPORT_MIN_RELEVANCE, 0.7, { min: 0, max: 1 })
     },
     resolutionMemory: {
@@ -89,6 +91,13 @@ export function readConfig(env = process.env) {
       inboxId: intFrom(env.SUPPORT_TICKET_INBOX_ID, 0),
       labelPrefix: env.SUPPORT_TICKET_LABEL_PREFIX || 'mb_ticket',
       maxContentChars: intFrom(env.SUPPORT_TICKET_MAX_CONTENT_CHARS, 8000)
+    },
+    siteChat: {
+      enabled: boolFrom(env.SITE_CHAT_ENABLED, true),
+      accountId: intFrom(env.SITE_CHAT_ACCOUNT_ID || env.CHATWOOT_PILOT_ACCOUNT_ID, 0),
+      inboxId: intFrom(env.SITE_CHAT_INBOX_ID, 0),
+      proxySecret: env.SITE_CHAT_PROXY_SECRET || '',
+      minRelevance: numberFrom(env.SITE_CHAT_MIN_RELEVANCE, 0.7, { min: 0, max: 1 })
     },
     memory: {
       enabled: boolFrom(env.MEMORY_ENABLED, true),
@@ -113,11 +122,16 @@ export function readConfig(env = process.env) {
     }
   };
 
-  const pilotIds = [env.CHATWOOT_PILOT_ACCOUNT_ID, env.CHATWOOT_PILOT_INBOX_ID];
-  if (pilotIds.some(value => value !== undefined) && !pilotIds.every(value => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)))) {
-    throw new Error('CHATWOOT_PILOT_ACCOUNT_ID and CHATWOOT_PILOT_INBOX_ID must both be positive integers');
+  const positiveId = value => /^[1-9]\d*$/.test(String(value ?? '')) && Number.isSafeInteger(Number(value));
+  const pilotConfigured = [env.CHATWOOT_PILOT_ACCOUNT_ID, env.CHATWOOT_PILOT_INBOX_ID, env.CHATWOOT_PILOT_INBOX_IDS]
+    .some(value => value !== undefined);
+  if (pilotConfigured && (!positiveId(env.CHATWOOT_PILOT_ACCOUNT_ID) || !cfg.chatwoot.pilotInboxIds.length)) {
+    throw new Error('CHATWOOT_PILOT_ACCOUNT_ID and CHATWOOT_PILOT_INBOX_ID or CHATWOOT_PILOT_INBOX_IDS must be positive integers');
   }
-  if (cfg.chatwoot.pilotInboxId && (!cfg.memory.enabled || !cfg.memory.tenantId || !cfg.memory.rerankEnabled || supportProvider !== 'openrouter')) {
+  if (cfg.chatwoot.pilotInboxIds.length && cfg.chatwoot.pilotInboxId && !cfg.chatwoot.pilotInboxIds.includes(cfg.chatwoot.pilotInboxId)) {
+    cfg.chatwoot.pilotInboxIds.push(cfg.chatwoot.pilotInboxId);
+  }
+  if (cfg.chatwoot.pilotInboxIds.length && (!cfg.memory.enabled || !cfg.memory.tenantId || !cfg.memory.rerankEnabled || supportProvider !== 'openrouter')) {
     throw new Error('Chat pilot requires OpenRouter and isolated Qdrant memory with reranking');
   }
 
@@ -128,7 +142,7 @@ export function readConfig(env = process.env) {
   if (!secretPresent(cfg.webhookSecret)) missing.push('CHATWOOT_WEBHOOK_SECRET');
   if (!cfg.chatwoot.baseUrl) missing.push('CHATWOOT_BASE_URL');
   if (!secretPresent(cfg.chatwoot.apiAccessToken)) missing.push('CHATWOOT_API_ACCESS_TOKEN');
-  if (cfg.support.provider === 'mindbliss') {
+  if (cfg.support.provider === 'dracma') {
     if (!cfg.support.url) missing.push('VP_SUPPORT_AI_URL');
     if (!secretPresent(cfg.support.token)) missing.push('VP_SUPPORT_AI_TOKEN');
   }
@@ -151,7 +165,7 @@ export function readConfig(env = process.env) {
     throw new Error(`Missing required env vars: ${missing.join(', ')}`);
   }
   if (cfg.memory.tenantId) cfg.memory.falkorEnabled = false;
-  if (cfg.chatwoot.pilotInboxId) cfg.resolutionMemory.includePrivate = false;
+  if (cfg.chatwoot.pilotInboxIds.length) cfg.resolutionMemory.includePrivate = false;
   return cfg;
 }
 
@@ -204,6 +218,13 @@ function listFrom(value) {
     .split(',')
     .map(part => part.trim().toLowerCase())
     .filter(Boolean)));
+}
+
+function idListFrom(value) {
+  return Array.from(new Set(String(value || '')
+    .split(',')
+    .map(part => Number(part.trim()))
+    .filter(id => Number.isSafeInteger(id) && id > 0)));
 }
 
 function emailRoutesFrom(value) {

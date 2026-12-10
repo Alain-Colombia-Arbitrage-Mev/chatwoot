@@ -27,8 +27,8 @@ test('rejects placeholder secrets instead of booting half-configured', () => {
         VP_SUPPORT_AI_TOKEN: 'CHANGE_ME',
         MEMORY_ENABLED: 'true',
         OPENROUTER_API_KEY: 'CHANGE_ME',
-        QDRANT_URL: 'http://mindbliss-qdrant:6333',
-        FALKORDB_URL: 'redis://mindbliss-falkordb:6379',
+        QDRANT_URL: 'http://dracma-qdrant:6333',
+        FALKORDB_URL: 'redis://dracma-falkordb:6379',
       }),
     /Missing required env vars/
   );
@@ -43,14 +43,14 @@ test('allows local qdrant without api key when network is private', () => {
     VP_SUPPORT_AI_TOKEN: 'support-token',
     MEMORY_ENABLED: 'true',
     OPENROUTER_API_KEY: 'openrouter-token',
-    QDRANT_URL: 'http://mindbliss-qdrant:6333',
+    QDRANT_URL: 'http://dracma-qdrant:6333',
     QDRANT_API_KEY: '',
     FALKORDB_ENABLED: 'true',
-    FALKORDB_URL: 'redis://mindbliss-falkordb:6379',
+    FALKORDB_URL: 'redis://dracma-falkordb:6379',
   });
 
   assert.equal(cfg.memory.qdrantApiKey, '');
-  assert.equal(cfg.memory.qdrantUrl, 'http://mindbliss-qdrant:6333');
+  assert.equal(cfg.memory.qdrantUrl, 'http://dracma-qdrant:6333');
   assert.equal(cfg.resolutionMemory.enabled, true);
   assert.equal(cfg.resolutionMemory.includePrivate, false);
   assert.equal(cfg.resolutionMemory.maxMessages, 150);
@@ -111,7 +111,7 @@ test('configures OpenRouter support brain without legacy VP service', () => {
     SUPPORT_AI_PROVIDER: 'openrouter',
     OPENROUTER_API_KEY: 'openrouter-token',
     OPENROUTER_CHAT_MODEL: 'upstage/solar-pro4',
-    OPENROUTER_HTTP_REFERER: 'https://soporte.mindblisspower.com',
+    OPENROUTER_HTTP_REFERER: 'https://soporte.dracma.club',
     MEMORY_ENABLED: 'false',
   });
 
@@ -125,7 +125,7 @@ test('configures OpenRouter support brain without legacy VP service', () => {
   assert.equal(cfg.support.openRouter.model, 'upstage/solar-pro4');
   assert.equal(
     cfg.support.openRouter.referer,
-    'https://soporte.mindblisspower.com'
+    'https://soporte.dracma.club'
   );
   assert.equal(cfg.support.openRouter.maxTokens, 700);
   assert.equal(cfg.support.openRouter.temperature, 0.2);
@@ -226,6 +226,20 @@ test('pilot requires an explicit account and inbox and excludes private resoluti
   assert.equal(support.openRouter.model, 'nvidia/nemotron-3.5-lightning');
   assert.equal(readConfig({ ...env, CHATWOOT_PILOT_INBOX_ID: '10', OPENROUTER_CHAT_MODEL: 'upstage/solar-pro4' }).support.openRouter.model, 'upstage/solar-pro4');
   assert.equal(resolutionMemory.includePrivate, false);
+});
+
+test('pilot accepts several inboxes from CHATWOOT_PILOT_INBOX_IDS', () => {
+  const fixture = 'test-value';
+  const env = { CHATWOOT_WEBHOOK_SECRET: fixture, CHATWOOT_API_ACCESS_TOKEN: fixture, OPENROUTER_API_KEY: fixture,
+    SUPPORT_AI_PROVIDER: 'openrouter', QDRANT_URL: 'http://qdrant:6333',
+    CHATWOOT_MEMORY_TENANT_ID: 'installation-a', CHATWOOT_MEMORY_BOT_ID: '7',
+    CHATWOOT_PILOT_ACCOUNT_ID: '3', CHATWOOT_PILOT_INBOX_IDS: '1, 3,3' };
+
+  const { chatwoot } = readConfig(env);
+  assert.deepEqual(chatwoot.pilotInboxIds, [1, 3]);
+  assert.deepEqual(readConfig({ ...env, CHATWOOT_PILOT_INBOX_IDS: '1,abc,0' }).chatwoot.pilotInboxIds, [1]);
+  assert.deepEqual(readConfig({ ...env, CHATWOOT_PILOT_INBOX_IDS: '1', CHATWOOT_PILOT_INBOX_ID: '3' }).chatwoot.pilotInboxIds, [1, 3]);
+  assert.deepEqual(readConfig({ ...env, CHATWOOT_PILOT_INBOX_IDS: '3', CHATWOOT_PILOT_INBOX_ID: '1' }).chatwoot.pilotInboxIds, [3, 1]);
 });
 
 

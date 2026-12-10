@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EmailSupportProcessor, isEmailWebhook } from '../src/emailSupport.js';
 
-function fixture() {
+function fixture(config = { publicReplies: true }) {
   const calls = [];
   const route = { accountId: 2, inboxId: 3, teamId: 1, botId: 1, companyName: 'Company Two' };
   const incoming = {
     id: 77, message_type: 0, private: false, content: 'Como doy seguimiento a mi solicitud?',
-    content_attributes: { email: { auto_reply: false, from: ['customer@example.com'] } }
+    content_attributes: { email: { subject: 'Soporte: seguimiento', auto_reply: false, from: ['customer@example.com'] } }
   };
   const conversation = { id: 12, inbox_id: 3, status: 'pending', custom_attributes: {}, meta: { assignee_type: 'AgentBot', assignee: { id: 1 } } };
   const messages = [incoming];
@@ -36,7 +36,7 @@ function fixture() {
   };
   const memory = { approvedKnowledge: async () => knowledge };
   const supportBrain = { selectEmailKnowledge: async (_query, hits) => hits[0] || null };
-  const processor = new EmailSupportProcessor({ routes: [route] }, { chatwoot, memory, supportBrain, tickets: { enabled: true, labelPrefix: 'mb_ticket' } });
+  const processor = new EmailSupportProcessor({ routes: [route], ...config }, { chatwoot, memory, supportBrain, tickets: { enabled: true, labelPrefix: 'mb_ticket' } });
   const payload = { event: 'message_created', id: 77, message_type: 'incoming', private: false,
     content_type: 'incoming_email', account: { id: 2 }, inbox: { id: 3 }, conversation: { id: 12, channel: 'Channel::Email' } };
   return { processor, payload, calls, messages, incoming, conversation, knowledge, chatwoot, memory, supportBrain };
@@ -163,4 +163,36 @@ test('email status events stay out of automatic resolution training', () => {
   assert.equal(isEmailWebhook({ event: 'conversation_resolved', channel: 'Channel::Email' }), true);
   assert.equal(isEmailWebhook({ event: 'message_created', conversation: { channel: 'Channel::Email' } }), true);
   assert.equal(isEmailWebhook({ content_type: 'text', conversation: { channel: 'Channel::WebWidget' } }), false);
+});
+
+
+test('an ayuda subject alone triggers a private draft and assigns the existing case', async () => {
+  const f = fixture({});
+  f.incoming.content = '';
+  f.incoming.content_attributes.email.subject = 'Re: ¡Ayuda! Estado de mi solicitud';
+  f.knowledge[0].payload.kb_answer = 'Usa este mismo hilo.';
+  let query;
+  f.memory.approvedKnowledge = async payload => { query = payload.content; return f.knowledge; };
+  assert.equal((await f.processor.process(f.payload)).status, 'email_draft_created');
+  assert.match(query, /Ayuda/);
+  assert.match(f.calls.find(c => c[0] === 'message')[1].content, /Usa este mismo hilo/);
+  assert.doesNotMatch(f.calls.find(c => c[0] === 'message')[1].content, /Responde al mismo correo e incluye/);
+  assert.ok(f.calls.some(c => c[0] === 'assign'));
+  assert.ok(f.calls.filter(c => c[0] === 'message').every(c => c[1].privateMessage));
+  assert.equal((await f.processor.process(f.payload)).reason, 'awaiting_human');
+});
+
+test('leaves other subjects to the native inbox without bot side effects', async () => {
+  const f = fixture();
+  f.incoming.content_attributes.email.subject = 'Newsletter mensual';
+  assert.equal((await f.processor.process(f.payload)).reason, 'not_support_subject');
+  assert.equal(f.calls.length, 0);
+});
+
+test('uses the native conversation subject fallback for sensitive mail', async () => {
+  const f = fixture();
+  delete f.incoming.content_attributes.email.subject;
+  f.conversation.additional_attributes = { mail_subject: 'Soporte: cargo no reconocido' };
+  f.incoming.content = '';
+  assert.equal((await f.processor.process(f.payload)).reason, 'sensitive_case');
 });

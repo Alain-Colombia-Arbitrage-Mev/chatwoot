@@ -1,8 +1,8 @@
 # Email support agent
 
-Incoming email still uses Chatwoot's native SES ingress and Email inbox. The agent
-does not read another mailbox or change MX records. Replies are native outgoing
-messages, delivered through the company's Email channel, not a separate mail API.
+Incoming email uses Chatwoot's native Email inbox. Dracma uses Spacemail IMAP
+for intake and Resend SMTP for outgoing replies. The agent does not connect
+to mail servers directly or change MX records.
 
 ## Enable one company
 
@@ -10,15 +10,16 @@ messages, delivered through the company's Email channel, not a separate mail API
    sender-domain ownership. Add support agents to that company's inbox and team.
 2. Attach the existing webhook AgentBot to the Email inbox. Its webhook secret
    must match the bridge; never expose tokens in source or command output.
-   Include `deployment/nginx_mindbliss_support_webhook.conf` inside the TLS server
+   Include `deployment/nginx_dracma_support_webhook.conf` inside the TLS server
    block and use `https://<chatwoot-host>/webhooks/chatwoot` as the outgoing URL.
    Recent Chatwoot versions reject Docker-private webhook targets through
    SafeFetch. Keep that SSRF protection enabled; do not allow all private networks.
    Set Chatwoot's `WEBHOOK_TIMEOUT` to 90 seconds for retrieval/model latency.
-3. In `/opt/chatwoot/source/.env.mindbliss-support-agent`, add an explicit route:
+3. In `/opt/chatwoot/source/.env.dracma-support-agent`, add an explicit route:
 
 ```dotenv
 EMAIL_SUPPORT_ROUTES='[{"accountId":2,"inboxId":3,"teamId":1,"botId":1,"companyName":"Dracma"}]'
+EMAIL_SUPPORT_PUBLIC_REPLIES=false
 EMAIL_SUPPORT_MIN_RELEVANCE=0.7
 ```
 
@@ -34,7 +35,11 @@ not explicitly listed receives no automatic email response from this bridge.
 
 ## Response policy
 
-- One automated public reply per conversation. Later messages remain for humans.
+- Subjects containing `ayuda`, `soporte`, `help`, or `support` trigger automation.
+  Other subjects remain in the native inbox.
+- One private draft per conversation by default. Enable
+  `EMAIL_SUPPORT_PUBLIC_REPLIES` explicitly to send an automatic public reply.
+  Later messages remain for humans.
 - If a human has already replied, the bot does not interrupt. The state is checked
   again after retrieval/model execution, including newer incoming messages.
 - Auto replies, missing native email metadata, no-reply senders and marketing
@@ -44,7 +49,7 @@ not explicitly listed receives no automatic email response from this bridge.
 - Qdrant and FalkorDB retrieve only account-scoped approved knowledge for email.
   The reranker is mandatory, even with one candidate. A relevance failure or an
   unavailable service falls back to the acknowledgement.
-- Solar Pro 4 selects a document ID. Its generated prose is never sent. The reply
+- The configured OpenRouter model selects a document ID. Its generated prose is never sent. The reply
   contains the approved source text with a fixed receipt and handoff footer.
 - Messages are attributed to the configured AgentBot. The human owner is selected
   from confirmed team members with role `agent`, preferring online members.

@@ -1,4 +1,4 @@
-# Mindbliss Support Agent
+# Dracma Support Agent
 
 Bridge between Chatwoot and AI support agents for Dracma.
 
@@ -24,8 +24,8 @@ SUPPORT_AI_PROVIDER=openrouter
 OPENROUTER_API_KEY=...
 OPENROUTER_CHAT_URL=https://openrouter.ai/api/v1/chat/completions
 OPENROUTER_CHAT_MODEL=upstage/solar-pro4
-OPENROUTER_HTTP_REFERER=https://soporte.mindblisspower.com
-OPENROUTER_APP_TITLE=Mindbliss Chatwoot Support Agent
+OPENROUTER_HTTP_REFERER=https://soporte.dracma.club
+OPENROUTER_APP_TITLE=Dracma Chatwoot Support Agent
 OPENROUTER_CHAT_TIMEOUT_MS=90000
 OPENROUTER_CHAT_MAX_TOKENS=700
 OPENROUTER_CHAT_TEMPERATURE=0.2
@@ -40,7 +40,7 @@ OpenRouter is a stable hash, not the contact email.
 The legacy provider still works when needed:
 
 ```env
-SUPPORT_AI_PROVIDER=mindbliss
+SUPPORT_AI_PROVIDER=dracma
 VP_SUPPORT_AI_URL=http://mindbrain-vp-support:9096
 VP_SUPPORT_AI_TOKEN=...
 ```
@@ -74,7 +74,7 @@ escalation notification service.
 ## Local test
 
 ```bash
-cd mindbliss-support-agent
+cd dracma-support-agent
 npm test
 ```
 
@@ -83,14 +83,14 @@ npm test
 Run the bridge only on the support EC2:
 
 ```bash
-docker compose -f docker-compose.production.yaml -f docker-compose.mindbliss-support.yaml up -d mindbliss-support-agent
+docker compose -f docker-compose.production.yaml -f docker-compose.dracma-support.yaml up -d dracma-support-agent
 ```
 
 The compose overlay joins Chatwoot's default network and the support-only `ai-memory_default`
 network. On soporte, Qdrant, FalkorDB, `vp-support` and `vp-kb-indexer` live in `/opt/ai-memory`;
 the bridge reaches memory services as `http://mindbrain-qdrant:6333` and
 `redis://:<FALKORDB_PASSWORD>@mindbrain-falkordb:6379` inside that private Docker network.
-`vp-support` is only required when `SUPPORT_AI_PROVIDER=mindbliss`.
+`vp-support` is only required when `SUPPORT_AI_PROVIDER=dracma`.
 
 Chatwoot's own `REDIS_URL` is separate and should stay pointed at Chatwoot Redis
 (`redis:6379`) for Rails/Sidekiq. Do not reuse it for FalkorDB memory; FalkorDB
@@ -164,9 +164,9 @@ can consume paid OpenRouter/Cohere requests.
 Provision the AgentBot inside the Chatwoot Rails container:
 
 ```bash
-MINDBLISS_AGENT_ACCOUNT_ID=2 \
-MINDBLISS_AGENT_INBOX_IDS=all \
-bundle exec rails runner deployment/mindbliss_support_agent_setup.rb
+DRACMA_AGENT_ACCOUNT_ID=2 \
+DRACMA_AGENT_INBOX_IDS=all \
+bundle exec rails runner deployment/dracma_support_agent_setup.rb
 ```
 
 ## Ticket operations
@@ -241,8 +241,8 @@ support chunks. It does not write them to conversational memory because the
 historical API does not establish the identity of the receiving bot:
 
 ```bash
-docker compose -f docker-compose.production.yaml -f docker-compose.mindbliss-support.yaml exec \
-  mindbliss-support-agent node src/importConversations.js \
+docker compose -f docker-compose.production.yaml -f docker-compose.dracma-support.yaml exec \
+  dracma-support-agent node src/importConversations.js \
   --account-id 2 \
   --max-conversations 10 \
   --dry-run

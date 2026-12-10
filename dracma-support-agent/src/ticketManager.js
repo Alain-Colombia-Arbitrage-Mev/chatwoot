@@ -5,7 +5,7 @@ const STATUSES = new Set(['all', 'open', 'resolved', 'pending', 'snoozed']);
 const CREATE_STATUSES = new Set(['open', 'resolved', 'pending', 'snoozed']);
 const ASSIGNEE_TYPES = new Set(['me', 'unassigned', 'all', 'assigned']);
 const PRIORITIES = new Set(['normal', 'low', 'medium', 'high', 'urgent']);
-const RESOLUTION_REVIEW_SOURCE = 'mindbliss_ticket_manager';
+const RESOLUTION_REVIEW_SOURCE = 'dracma_ticket_manager';
 const RESOLUTION_REASON_LIMIT = 500;
 
 export class ValidationError extends Error {
@@ -38,7 +38,7 @@ export class TicketManager {
     const assigneeId = await this.resolveAssigneeId(input.accountId, input.assigneeId, input.assigneeEmail);
     const contact = await this.resolveContact(input);
     const sourceId = input.sourceId || sourceIdFor(contact, input.inboxId) || input.contact.email ||
-      input.contact.phoneNumber || input.contact.identifier || `mindbliss-ticket-${Date.now()}`;
+      input.contact.phoneNumber || input.contact.identifier || `dracma-ticket-${Date.now()}`;
 
     const conversation = await this.chatwoot.createConversation(input.accountId, {
       sourceId,

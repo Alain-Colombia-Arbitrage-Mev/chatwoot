@@ -1,6 +1,7 @@
 import { classifySupportText, cleanText, redactPromptSensitiveText } from './triage.js';
 
 const AUTOMATION_KEY = 'email_support';
+const SUPPORT_SUBJECT = /\b(?:ayuda|soporte|help|support)\b/i;
 const SENSITIVE_CATEGORIES = new Set(['auth', 'payments', 'tree', 'account', 'withdrawals']);
 
 export function isEmailWebhook(payload) {
@@ -10,7 +11,7 @@ export function isEmailWebhook(payload) {
 
 export class EmailSupportProcessor {
   constructor(config = {}, { chatwoot, memory, supportBrain, tickets } = {}) {
-    this.config = { routes: [], minRelevance: 0.7, ...config };
+    this.config = { routes: [], minRelevance: 0.7, publicReplies: false, ...config };
     this.chatwoot = chatwoot;
     this.memory = memory;
     this.supportBrain = supportBrain;
@@ -60,14 +61,17 @@ export class EmailSupportProcessor {
     if (conversation.first_reply_created_at) return ignored('human_already_responded');
     const publicMessages = messages.filter(isPublicOutgoing);
     if (publicMessages.some(message => !message.content_attributes?.[AUTOMATION_KEY])) return ignored('human_already_responded');
-    const sent = publicMessages.find(message => message.content_attributes?.[AUTOMATION_KEY]);
+    const sent = messages.find(message => message.content_attributes?.[AUTOMATION_KEY]);
     if (conversation.custom_attributes?.email_support_processed_id) return ignored('awaiting_human');
     if (sent) {
       await this.finishHandoff(route, conversationId, sent.content_attributes[AUTOMATION_KEY]);
       return { status: 'email_handoff_recovered' };
     }
 
-    const content = cleanText(email.text_content?.reply || email.text_content?.full || incoming.content).slice(0, 6000);
+    const subject = cleanText(email.subject || conversation.additional_attributes?.mail_subject);
+    if (!SUPPORT_SUBJECT.test(subject)) return ignored('not_support_subject');
+    const body = cleanText(email.text_content?.reply || email.text_content?.full || incoming.content);
+    const content = [subject, body].filter(Boolean).join('\n').slice(0, 6000);
     const triage = classifySupportText(content);
     if (triage.reason === 'filtered_non_support') return ignored('bulk_or_marketing_email');
     let selected = null;
@@ -95,18 +99,20 @@ export class EmailSupportProcessor {
       return ignored('conversation_changed');
     }
 
-    const metadata = { incoming_message_id: payload.id, kind: selected ? 'knowledge' : 'acknowledgement', reason };
+    const { publicReplies } = this.config;
+    const metadata = { incoming_message_id: payload.id, kind: selected ? 'knowledge' : 'acknowledgement', reason, public: publicReplies };
     await this.chatwoot.setPriority(route.accountId, conversationId, triage.priority);
     await this.chatwoot.openConversation(route.accountId, conversationId);
     await this.assignSupport(route, conversationId, live);
     await this.chatwoot.createMessage(route.accountId, conversationId, {
       content: buildEmailReply(route.companyName, conversationId, selected),
-      privateMessage: false,
+      privateMessage: !publicReplies,
       botId: route.botId,
       // Chatwoot skips channel delivery when source_id is already populated.
       contentAttributes: { [AUTOMATION_KEY]: metadata }
     });
     await this.finishHandoff(route, conversationId, metadata);
+    if (!publicReplies) return { status: 'email_draft_created', reason };
     return { status: selected ? 'email_knowledge_replied' : 'email_acknowledged', reason };
   }
 
@@ -129,7 +135,7 @@ export class EmailSupportProcessor {
     const marker = `MB-EMAIL-ID: ${metadata.incoming_message_id}`;
     if (!await this.chatwoot.hasNoteMarker(route.accountId, conversationId, marker)) {
       await this.chatwoot.createMessage(route.accountId, conversationId, {
-        content: `Correo recibido. Respuesta automatica: ${metadata.kind}. Motivo: ${metadata.reason}. Pendiente de revision humana; no marcar como resuelto sin validar el resultado.\n${marker}`,
+        content: `Correo recibido. ${metadata.public === false ? 'Borrador privado' : 'Respuesta automática'}: ${metadata.kind}. Motivo: ${metadata.reason}. Pendiente de revision humana; no marcar como resuelto sin validar el resultado.\n${marker}`,
         privateMessage: true,
         botId: route.botId,
         sourceId: `mb-email-note-${route.accountId}-${metadata.incoming_message_id}`
@@ -149,7 +155,7 @@ export class EmailSupportProcessor {
 }
 
 export function buildEmailReply(companyName, conversationId, selected) {
-  const approved = selected ? redactPromptSensitiveText(selected.payload.content || selected.payload.summary).slice(0, 3000) : '';
+  const approved = selected ? redactPromptSensitiveText(selected.payload.kb_answer || selected.payload.content || selected.payload.summary).slice(0, 3000) : '';
   return [
     `Hola, gracias por escribir al soporte de ${companyName}. Recibimos tu correo y registramos el caso #${conversationId}.`,
     approved || 'Tu solicitud quedo en la bandeja de soporte para que un agente la revise.',

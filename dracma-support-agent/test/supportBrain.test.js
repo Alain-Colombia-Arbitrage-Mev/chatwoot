@@ -45,10 +45,10 @@ test('chat selector sends Nemotron the scoped history and only returns the selec
   assert.equal(await brain.selectChatKnowledge('Saturday?', [faq], []), null);
 });
 
-test('calls legacy Mindbliss support brain with service token', async () => {
+test('calls legacy Dracma support brain with service token', async () => {
   const calls = [];
   const brain = new SupportBrain({
-    provider: 'mindbliss',
+    provider: 'dracma',
     url: 'http://mindbrain-vp-support:9096',
     token: 'support-token',
     timeoutMs: 1234
@@ -77,8 +77,8 @@ test('calls OpenRouter with solar-pro4 and parses strict support json', async ()
       apiKey: 'or-key',
       chatUrl: 'https://openrouter.ai/api/v1/chat/completions',
       model: 'upstage/solar-pro4',
-      referer: 'https://soporte.mindblisspower.com',
-      appTitle: 'Mindbliss Chatwoot Support Agent',
+      referer: 'https://soporte.dracma.club',
+      appTitle: 'Dracma Chatwoot Support Agent',
       timeoutMs: 90000,
       maxTokens: 700,
       temperature: 0.2,
@@ -105,8 +105,8 @@ test('calls OpenRouter with solar-pro4 and parses strict support json', async ()
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.timeoutMs, 90000);
   assert.equal(request.options.headers.Authorization, 'Bearer or-key');
-  assert.equal(request.options.headers['HTTP-Referer'], 'https://soporte.mindblisspower.com');
-  assert.equal(request.options.headers['X-OpenRouter-Title'], 'Mindbliss Chatwoot Support Agent');
+  assert.equal(request.options.headers['HTTP-Referer'], 'https://soporte.dracma.club');
+  assert.equal(request.options.headers['X-OpenRouter-Title'], 'Dracma Chatwoot Support Agent');
   assert.equal(request.options.body.model, 'upstage/solar-pro4');
   assert.deepEqual(request.options.body.provider, { data_collection: 'deny' });
   assert.equal(request.options.body.messages[0].role, 'system');

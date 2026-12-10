@@ -1,6 +1,6 @@
 import { cleanText } from './triage.js';
 
-const ROUTING_SOURCE = 'mindbliss_conversation_router';
+const ROUTING_SOURCE = 'dracma_conversation_router';
 const SUPPORT_ROUTE_REASON_LIMIT = 500;
 
 export class ConversationRouter {

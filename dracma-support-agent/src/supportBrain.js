@@ -21,7 +21,7 @@ const FALSE_VALUES = new Set(['0', 'false', 'no', 'n', 'off']);
 export class SupportBrain {
   constructor(config, deps = {}) {
     this.config = config || {};
-    this.provider = this.config.provider || 'mindbliss';
+    this.provider = this.config.provider || 'dracma';
     this.fetchJson = deps.fetchJson || defaultFetchJson;
   }
 
@@ -29,7 +29,7 @@ export class SupportBrain {
     if (this.provider === 'openrouter') {
       return this.askOpenRouter(message, userEmail);
     }
-    return this.askMindbliss(message, userEmail);
+    return this.askDracma(message, userEmail);
   }
 
   async selectEmailKnowledge(message, memories, companyName) {
@@ -88,14 +88,14 @@ export class SupportBrain {
       : null;
   }
 
-  async askMindbliss(message, userEmail) {
+  async askDracma(message, userEmail) {
     return this.fetchJson(`${this.config.url}/api/support/chat`, {
       method: 'POST',
       timeoutMs: this.config.timeoutMs,
       headers: {
         'Content-Type': 'application/json',
         'X-VP-Service-Token': this.config.token,
-        'X-VP-User-Email': userEmail || 'chatwoot-support@mindblisspower.local',
+        'X-VP-User-Email': userEmail || 'chatwoot-support@dracma.local',
       },
       body: { message },
     });
