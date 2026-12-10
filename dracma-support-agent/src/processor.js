@@ -628,8 +628,9 @@ export class WebhookProcessor {
     const response = videoUrl ? `${answer} ${videoIntro} [video tutorial](${videoUrl}).` : answer;
     const commercial = triage.category === 'sales' || isProductInquiry(payload.content);
     const product = /físic|physical|atm|cajero|presencial/i.test(`${kb_title} ${kb_answer}`) ? 'physical' : 'virtual';
+    const hasCta = /app\.dracma\.club/i.test(response);
     return {
-      answer: commercial
+      answer: commercial && !hasCta
         ? `${response}\n\n${salesFollowup(kb_language, {
             activation: isActivationIntent(payload.content),
             product,
@@ -686,7 +687,8 @@ export class WebhookProcessor {
 
   replyFromComposition(composed, payload, triage) {
     const commercial = triage.category === 'sales' || isProductInquiry(payload.content);
-    const answer = commercial
+    const hasCta = /app\.dracma\.club/i.test(composed.answer);
+    const answer = commercial && !hasCta
       ? `${composed.answer}\n\n${salesFollowup(composed.language, {
           activation: isActivationIntent(payload.content),
           product: composed.recommendedProduct || 'physical'
