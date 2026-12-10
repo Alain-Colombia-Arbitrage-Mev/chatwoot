@@ -25,6 +25,8 @@ class Imap::ImapMailbox
       create_message
       add_attachments_to_message
     end
+
+    Support::EmailTicketService.new(message: @message).perform if @message.present?
   end
 
   private

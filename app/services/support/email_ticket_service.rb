@@ -1,21 +1,24 @@
-# Creates a CRM ticket conversation immediately after the first outbound email
-# sent by a human agent from an email inbox. The original email conversation stays
-# intact; the ticket is registered in the account's API ticket inbox so it appears
-# in Conversations and the Support CRM board.
+# Creates a CRM ticket conversation immediately after the first inbound or
+# outbound email in a conversation. The original email conversation stays intact;
+# the ticket is registered in the account's API ticket inbox so it appears in
+# Conversations and the Support CRM board.
 class Support::EmailTicketService
   TICKET_LABELS = %w[dracma_ticket dracma_ticket_email dracma_ticket_created].freeze
   TICKET_INBOX_NAME = 'Dracma · CRM tickets'.freeze
+  SUPPORT_EMAIL_INBOX = 'soporte@dracma.club'.freeze
 
   def initialize(message:)
     @message = message
     @conversation = message.conversation
     @account = message.account
     @sender = message.sender
+    @author = ticket_author
   end
 
   def perform
     return unless eligible?
     return if @conversation.custom_attributes['support_crm_ticket_id'].present?
+    return unless @author
 
     inbox = ticket_inbox
     return if inbox.blank? || inbox.id == @conversation.inbox_id
@@ -27,7 +30,7 @@ class Support::EmailTicketService
     ActiveRecord::Base.transaction do
       ticket = create_ticket(inbox, contact_inbox)
       add_ticket_note(ticket)
-      ticket.update_labels(TICKET_LABELS)
+      ticket.update_labels(ticket_labels)
       link_source(ticket)
     end
     Rails.logger.info("[support] email ticket ##{ticket.display_id} created from conversation #{@conversation.display_id}")
@@ -39,11 +42,31 @@ class Support::EmailTicketService
 
   private
 
+  def inbound?
+    @message.incoming?
+  end
+
   def eligible?
     @conversation.inbox.email? &&
-      @sender.is_a?(User) &&
-      @message.outgoing? &&
-      @conversation.messages.where.not(message_type: :activity).where.not(id: @message.id).none?
+      first_email_in_conversation? &&
+      !@conversation.additional_attributes['auto_reply'] &&
+      (inbound? ? support_email_inbox? : @sender.is_a?(User))
+  end
+
+  def first_email_in_conversation?
+    @conversation.messages.where.not(message_type: :activity).where.not(id: @message.id).none?
+  end
+
+  def support_email_inbox?
+    email = @conversation.inbox.channel.try(:email)
+    email.to_s.casecmp?(ENV.fetch('SUPPORT_EMAIL_INBOX', SUPPORT_EMAIL_INBOX))
+  end
+
+  def ticket_author
+    return @sender if @sender.is_a?(User)
+
+    @account.users.find_by(email: ENV.fetch('SUPPORT_TICKET_ASSIGNEE_EMAIL', 'soportedespierta01@gmail.com')) ||
+      @account.users.order(:id).first
   end
 
   def ticket_inbox
@@ -54,6 +77,10 @@ class Support::EmailTicketService
       @account.inboxes.where(channel_type: 'Channel::Api').detect { |inbox| inbox.name.to_s.match?(/ticket|crm/i) }
   end
 
+  def ticket_labels
+    TICKET_LABELS + [inbound? ? 'dracma_ticket_inbound' : 'dracma_ticket_outbound']
+  end
+
   def create_ticket(inbox, contact_inbox)
     Conversation.create!(
       account_id: @account.id,
@@ -61,24 +88,45 @@ class Support::EmailTicketService
       contact_id: @conversation.contact_id,
       contact_inbox_id: contact_inbox.id,
       status: 'open',
-      assignee_id: @sender.id,
+      assignee_id: @author.id,
       additional_attributes: { mail_subject: ticket_subject },
-      custom_attributes: {
-        'support_ticket_origin' => 'outbound_email',
-        'support_ticket_status' => 'open',
-        'support_source_conversation_id' => @conversation.id,
-        'support_source_display_id' => @conversation.display_id,
-        'support_ticket_created_at' => Time.current.iso8601,
-        'support_ticket_created_by_id' => @sender.id,
-        'support_ticket_created_by_name' => @sender.available_name
-      }
+      custom_attributes: ticket_custom_attributes
     )
   end
 
+  def ticket_custom_attributes
+    attributes = {
+      'support_ticket_origin' => inbound? ? 'inbound_email' : 'outbound_email',
+      'support_ticket_status' => 'open',
+      'support_source_conversation_id' => @conversation.id,
+      'support_source_display_id' => @conversation.display_id,
+      'support_ticket_created_at' => Time.current.iso8601,
+      'support_ticket_created_by_id' => @author.id,
+      'support_ticket_created_by_name' => @author.available_name
+    }
+
+    if inbound?
+      attributes.merge(
+        'support_ticket_contact_id' => @conversation.contact_id,
+        'support_ticket_contact_name' => @conversation.contact.name.to_s,
+        'support_ticket_contact_email' => @conversation.contact.email.to_s
+      )
+    else
+      attributes.merge('support_ticket_sent_by_id' => @sender.id, 'support_ticket_sent_by_name' => @sender.available_name)
+    end
+  end
+
   def add_ticket_note(ticket)
+    heading = inbound? ? '**Ticket creado desde correo recibido**' : '**Ticket creado desde correo saliente**'
+    who = if inbound?
+            "Recibido de: #{@conversation.contact.name} <#{@conversation.contact.email}>"
+          else
+            "Enviado por: #{@sender.available_name}"
+          end
+
     content = [
-      '**Ticket creado desde correo saliente**',
-      "Enviado por: #{@sender.available_name}",
+      heading,
+      who,
       "Asunto: #{ticket_subject}",
       '',
       @message.content.to_s
@@ -89,7 +137,7 @@ class Support::EmailTicketService
       private: true,
       message_type: 'outgoing'
     )
-    Messages::MessageBuilder.new(@sender, ticket, params).perform
+    Messages::MessageBuilder.new(@author, ticket, params).perform
   end
 
   def link_source(ticket)
