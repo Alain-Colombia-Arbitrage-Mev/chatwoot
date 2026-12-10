@@ -193,9 +193,9 @@ test('indexes bilingual canonical FAQs into isolated Qdrant knowledge', async ()
 
   const result = await store.indexPublicFaqKnowledge(2);
 
-  assert.deepEqual(result, { indexed: 26, removed: 0 });
+  assert.deepEqual(result, { indexed: 28, removed: 0 });
   const { options } = calls.find(call => call.path.includes('/points?wait=true') && call.options.method === 'PUT');
-  assert.equal(options.body.points.length, 26);
+  assert.equal(options.body.points.length, 28);
   assert.deepEqual(new Set(options.body.points.map(point => point.payload.kb_language)), new Set(['es', 'en']));
   const englishKyc = options.body.points.find(point =>
     point.payload.kb_faq_id === 'public-faq:kyc-pending:en'
@@ -234,6 +234,6 @@ test('canonical FAQ sync removes only stale public FAQ points', async () => {
 
   const result = await store.indexPublicFaqKnowledge(2);
 
-  assert.deepEqual(result, { indexed: 26, removed: 1 });
+  assert.deepEqual(result, { indexed: 28, removed: 1 });
   assert.deepEqual(bodies.at(-1), { points: ['stale-point'] });
 });

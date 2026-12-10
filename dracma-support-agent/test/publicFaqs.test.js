@@ -51,8 +51,8 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
 
 test('exports bilingual canonical FAQ memory with English question variants', () => {
   const documents = faqKnowledgeDocuments();
-  assert.equal(documents.length, 26);
-  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 82);
+  assert.equal(documents.length, 28);
+  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 88);
 
   for (const document of documents) {
     assert.ok(document.questions.length >= 3, document.id);
@@ -75,4 +75,11 @@ test('exports bilingual canonical FAQ memory with English question variants', ()
   assert.match(physical.answer, /45 días laborables/);
   assert.match(physical.answer, /app\.dracma\.club/);
   assert.match(physical.answer, /Tarjetas/);
+
+  const value = documents.find(doc => doc.id === 'public-faq:physical-card-value:es');
+  assert.ok(value.questions.includes('¿Vale la pena la tarjeta física de 55 USD?'));
+  assert.match(value.answer, /55 USD/);
+  assert.match(value.answer, /10 USD/);
+  assert.match(value.answer, /45 días laborables/);
+  assert.match(value.answer, /app\.dracma\.club/);
 });

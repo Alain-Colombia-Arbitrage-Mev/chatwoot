@@ -6,6 +6,20 @@ const KYC_PENDING_MATCH = /\b(?:que pasa si|que ocurre si|que significa|cuanto d
 const KYC_PENDING_MATCH_EN = /\b(?:what happens if|what does it mean if|what should i do if|how long does|how long does it take|when will)\b.*\bkyc\b.*\b(?:pending|in review|verification)\b|\b(?:my )?kyc (?:says|shows|appears|is|has been) pending\b/;
 
 const FAQ_TEXT = {
+  'physical-card-value': {
+    titleEs: '¿Vale la pena la tarjeta física?',
+    titleEn: 'Is the physical card worth it?',
+    questionsEs: [
+      '¿Vale la pena la tarjeta física de 55 USD?',
+      '¿Por qué cuesta 55 USD la tarjeta física?',
+      '¿La tarjeta física justifica su precio?'
+    ],
+    questionsEn: [
+      'Is the 55 USD physical card worth it?',
+      'Why does the physical card cost 55 USD?',
+      'Does the physical card justify its price?'
+    ]
+  },
   'card-overview': {
     titleEs: 'Tarjetas Dracma: opciones y precios',
     titleEn: 'Dracma cards: options and pricing',
@@ -195,6 +209,16 @@ const FAQ_TEXT = {
 };
 
 const FAQS = [
+  {
+    id: 'physical-card-value',
+    title: '¿Vale la pena la tarjeta física?',
+    match: /\b(?:vale la pena|merece la pena|justifica|por que cuesta|por que vale|conviene pagar)\b.*\b(?:tarjeta|card)\b.*\b(?:55|fisica|physical)\b|\b(?:tarjeta|card)\b.*\b(?:fisica|physical)\b.*\b(?:55|justifica|vale la pena|merece la pena)\b/,
+    matchEn: /\b(?:worth it|justify|justifies|why does.*cost|why pay)\b.*\b(?:55|physical|card)\b|\b(?:55|physical|card)\b.*\b(?:worth it|justify|justifies|why does.*cost|why pay)\b/,
+    answer: 'Si tu tarjeta va a usarse en compras presenciales, retiros en cajeros compatibles o quieres una sola tarjeta para todo, la **tarjeta física de 55 USD** concentra ese valor: presencia, efectivo y también pagos online. La **virtual de 10 USD** es la opción más rápida si solo compras en línea o necesitas empezar hoy. No se trata de pagar más por pagar: se trata de elegir la tarjeta que cubre tu forma real de usar el dinero. La entrega física es de 45 días laborables desde el despacho. Si tu uso incluye presencial y cajeros, la física es la recomendación.',
+    answerEn: 'If you will use the card for in-person purchases, eligible ATM withdrawals, or want one card for everything, the **55 USD physical card** concentrates that value: presence, cash access and online payments too. The **10 USD virtual card** is the fastest option if you only buy online or need to start today. It is not about paying more for its own sake: it is about choosing the card that covers how you actually use money. Physical delivery takes 45 business days from dispatch. If your use includes in-person and ATMs, the physical card is the recommendation.',
+    followup: '**Solicita la física aquí:** [app.dracma.club](https://app.dracma.club) → Tarjetas → Solicitar tarjetas. Te guío paso a paso para dejar tu solicitud lista.',
+    followupEn: '**Request the physical card here:** [app.dracma.club](https://app.dracma.club) → Cards → Request cards. I can guide you step by step to leave your application ready.'
+  },
   {
     id: 'card-overview',
     title: 'Tarjetas Dracma: opciones y precios',
