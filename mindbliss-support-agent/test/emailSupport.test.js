@@ -47,7 +47,14 @@ function fixture() {
       return hits[0] || null;
     }
   };
-  const processor = new EmailSupportProcessor({ routes: [route] }, { chatwoot, memory, supportBrain, tickets: { enabled: true, labelPrefix: 'mb_ticket' } });
+  const readChatwoot = { ...chatwoot };
+  const processor = new EmailSupportProcessor({ routes: [route] }, {
+    chatwoot,
+    readChatwoot,
+    memory,
+    supportBrain,
+    tickets: { enabled: true, labelPrefix: 'mb_ticket' }
+  });
   const payload = { event: 'message_created', id: 77, message_type: 'incoming', private: false,
     content_type: 'incoming_email', account: { id: 2 }, inbox: { id: 3 }, conversation: { id: 12, channel: 'Channel::Email' } };
   return { processor, payload, calls, messages, incoming, conversation, inbox, knowledge, chatwoot, memory, supportBrain };
@@ -203,4 +210,17 @@ test('email status events stay out of automatic resolution training', () => {
   assert.equal(isEmailWebhook({ event: 'conversation_resolved', channel: 'Channel::Email' }), true);
   assert.equal(isEmailWebhook({ event: 'message_created', conversation: { channel: 'Channel::Email' } }), true);
   assert.equal(isEmailWebhook({ content_type: 'text', conversation: { channel: 'Channel::WebWidget' } }), false);
+});
+
+
+test('email reads and delivery use separate Chatwoot credentials', () => {
+  const sendClient = { token: 'bot-token' };
+  const readClient = { token: 'administrator-token' };
+  const processor = new EmailSupportProcessor({ routes: [] }, {
+    chatwoot: sendClient,
+    readChatwoot: readClient
+  });
+
+  assert.equal(processor.chatwoot.token, 'bot-token');
+  assert.equal(processor.readChatwoot.token, 'administrator-token');
 });

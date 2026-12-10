@@ -115,8 +115,19 @@ export class WebhookProcessor {
     this.supportBrain = deps.supportBrain || new SupportBrain(config.support);
     this.memory = deps.memory || new MemoryStore(config.memory);
     this.tickets = deps.tickets || new TicketManager(config, { chatwoot: this.chatwoot });
+    this.emailReadChatwoot =
+      deps.emailReadChatwoot ||
+      new ChatwootClient({
+        ...config.chatwoot,
+        apiAccessToken:
+          config.chatwoot.supportApiAccessToken || config.chatwoot.apiAccessToken,
+      });
     this.emailSupport = deps.emailSupport || new EmailSupportProcessor(config.emailSupport, {
-      chatwoot: this.chatwoot, memory: this.memory, supportBrain: this.supportBrain, tickets: config.tickets
+      chatwoot: this.chatwoot,
+      readChatwoot: this.emailReadChatwoot,
+      memory: this.memory,
+      supportBrain: this.supportBrain,
+      tickets: config.tickets
     });
     this.router =
       deps.router ||

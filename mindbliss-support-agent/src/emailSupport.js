@@ -9,9 +9,10 @@ export function isEmailWebhook(payload) {
 }
 
 export class EmailSupportProcessor {
-  constructor(config = {}, { chatwoot, memory, supportBrain, tickets } = {}) {
+  constructor(config = {}, { chatwoot, readChatwoot, memory, supportBrain, tickets } = {}) {
     this.config = { routes: [], minRelevance: 0.7, ...config };
     this.chatwoot = chatwoot;
+    this.readChatwoot = readChatwoot || chatwoot;
     this.memory = memory;
     this.supportBrain = supportBrain;
     this.tickets = tickets;
@@ -43,12 +44,12 @@ export class EmailSupportProcessor {
 
   async processIncoming(payload, route) {
     const conversationId = payload.conversation.id;
-    const inbox = await this.chatwoot.getInbox(route.accountId, route.inboxId);
-    const conversation = await this.chatwoot.getConversation(route.accountId, conversationId);
+    const inbox = await this.readChatwoot.getInbox(route.accountId, route.inboxId);
+    const conversation = await this.readChatwoot.getConversation(route.accountId, conversationId);
     if (inbox.channel_type !== 'Channel::Email' || Number(conversation.inbox_id) !== route.inboxId) {
       return ignored('email_inbox_mismatch');
     }
-    const messages = await this.chatwoot.recentMessages(route.accountId, conversationId);
+    const messages = await this.readChatwoot.recentMessages(route.accountId, conversationId);
     const incoming = messages.find(message => Number(message.id) === payload.id);
     if (!incoming || !isIncoming(incoming) || incoming.private) return ignored('incoming_email_not_found');
     const email = incoming.content_attributes?.email;
@@ -103,8 +104,8 @@ export class EmailSupportProcessor {
     }
 
     // Do not send a stale automated reply after a human response or a newer customer email.
-    const latest = await this.chatwoot.recentMessages(route.accountId, conversationId);
-    const live = await this.chatwoot.getConversation(route.accountId, conversationId);
+    const latest = await this.readChatwoot.recentMessages(route.accountId, conversationId);
+    const live = await this.readChatwoot.getConversation(route.accountId, conversationId);
     if (live.first_reply_created_at || ['resolved', 'snoozed'].includes(live.status) || latest.some(message =>
       (isPublicOutgoing(message) && !message.content_attributes?.[AUTOMATION_KEY]) ||
       (isIncoming(message) && Number(message.id) > payload.id))) {
@@ -134,7 +135,7 @@ export class EmailSupportProcessor {
   }
 
   async assignSupport(route, conversationId, conversation) {
-    const members = await this.chatwoot.listTeamMembers(route.accountId, route.teamId);
+    const members = await this.readChatwoot.listTeamMembers(route.accountId, route.teamId);
     const eligible = members.filter(member => member.confirmed === true && member.role === 'agent');
     const currentId = conversation.meta?.assignee_type === 'User' ? conversation.meta.assignee?.id : null;
     if (currentId && !eligible.some(member => Number(member.id) === Number(currentId))) {
