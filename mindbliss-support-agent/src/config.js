@@ -22,7 +22,8 @@ export function readConfig(env = process.env) {
       supportApiAccessToken: env.SUPPORT_API_ACCESS_TOKEN || '',
       timeoutMs: intFrom(env.CHATWOOT_API_TIMEOUT_MS, 15000),
       pilotAccountId: intFrom(env.CHATWOOT_PILOT_ACCOUNT_ID, 0),
-      pilotInboxIds: idListFrom(env.CHATWOOT_PILOT_INBOX_ID),
+      pilotInboxIds: idListFrom(env.CHATWOOT_PILOT_INBOX_IDS || env.CHATWOOT_PILOT_INBOX_ID),
+      pilotInboxId: intFrom(env.CHATWOOT_PILOT_INBOX_ID, 0),
       publicReplies: boolFrom(env.CHATWOOT_AI_PUBLIC_REPLIES, false),
       openOnEscalate: boolFrom(env.CHATWOOT_OPEN_ON_ESCALATE, true),
       teamMap: mapFrom(env.CHATWOOT_PRIORITY_TEAM_MAP || ''),
@@ -114,6 +115,13 @@ export function readConfig(env = process.env) {
       maxConversations: intFrom(env.SUPPORT_MAINTENANCE_MAX_CONVERSATIONS, 10000),
       maxArticles: intFrom(env.SUPPORT_MAINTENANCE_MAX_ARTICLES, 5000)
     },
+    siteChat: {
+      enabled: boolFrom(env.SITE_CHAT_ENABLED, true),
+      accountId: intFrom(env.SITE_CHAT_ACCOUNT_ID || env.CHATWOOT_PILOT_ACCOUNT_ID, 0),
+      inboxId: intFrom(env.SITE_CHAT_INBOX_ID, 0),
+      proxySecret: env.SITE_CHAT_PROXY_SECRET || '',
+      minRelevance: numberFrom(env.SITE_CHAT_MIN_RELEVANCE, 0.7, { min: 0, max: 1 })
+    },
     memory: {
       enabled: boolFrom(env.MEMORY_ENABLED, true),
       qdrantUrl: stripTrailingSlash(env.QDRANT_URL || ''),
@@ -137,9 +145,10 @@ export function readConfig(env = process.env) {
     }
   };
 
-  const pilotIds = [env.CHATWOOT_PILOT_ACCOUNT_ID, env.CHATWOOT_PILOT_INBOX_ID];
-  if (pilotIds.some(value => value !== undefined) && !pilotIds.every(value => String(value ?? '').split(',').every(id => /^[1-9]\d*$/.test(id.trim()) && Number.isSafeInteger(Number(id))))) {
-    throw new Error('CHATWOOT_PILOT_ACCOUNT_ID and CHATWOOT_PILOT_INBOX_ID must both be positive integers');
+  const pilotIds = [env.CHATWOOT_PILOT_ACCOUNT_ID, env.CHATWOOT_PILOT_INBOX_ID, env.CHATWOOT_PILOT_INBOX_IDS];
+  const positiveIdList = value => String(value ?? '').split(',').every(id => /^[1-9]\d*$/.test(id.trim()) && Number.isSafeInteger(Number(id)));
+  if (pilotIds.some(value => value !== undefined) && (!positiveIdList(env.CHATWOOT_PILOT_ACCOUNT_ID) || !positiveIdList(env.CHATWOOT_PILOT_INBOX_ID || env.CHATWOOT_PILOT_INBOX_IDS))) {
+    throw new Error('CHATWOOT_PILOT_ACCOUNT_ID and CHATWOOT_PILOT_INBOX_ID or CHATWOOT_PILOT_INBOX_IDS must be positive integers');
   }
   if (cfg.chatwoot.pilotInboxIds.length && (!cfg.memory.enabled || !cfg.memory.tenantId || !cfg.memory.rerankEnabled || supportProvider !== 'openrouter')) {
     throw new Error('Chat pilot requires OpenRouter and isolated Qdrant memory with reranking');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cardKnowledge, detectLanguage, isActivationIntent, isCardShippingQuestion, isPersonalCardIssue, isProductInquiry, salesFollowup } from '../src/productKnowledge.js';
+import { cardKnowledge, depositKnowledge, detectLanguage, isActivationIntent, isCardShippingQuestion, isDepositFeeQuestion, isPersonalCardIssue, isProductInquiry, salesFollowup } from '../src/productKnowledge.js';
 
 test('recognizes generic card and wallet inquiries without reclassifying personal cases', () => {
   for (const text of ['¿Cuánto cuesta la tarjeta virtual?', '¿Qué es la wallet?', 'What is the card price?']) {
@@ -55,6 +55,15 @@ test('recognizes card issuance and activation as product intent', () => {
   }
   assert.match(salesFollowup('es', { activation: true }), /emitirla y activarla/i);
   assert.doesNotMatch(salesFollowup('es', { activation: true }), /estimaci[oó]n|garant[ií]a|mindbliss/i);
+});
+
+test('answers the 1% wallet deposit fee without card prices', () => {
+  const question = '¿Qué comisión se cobra al depositar en la billetera?';
+  assert.equal(isDepositFeeQuestion(question), true);
+  const docs = depositKnowledge(question);
+  assert.equal(docs.length, 1);
+  assert.match(docs[0].payload.kb_answer, /comisión del 1 %/);
+  assert.doesNotMatch(docs[0].payload.kb_answer, /10 USD|55 USD/);
 });
 
 test('detects English personal card incidents', () => {

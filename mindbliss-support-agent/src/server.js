@@ -8,6 +8,7 @@ import { runStressCorpus } from './stressCorpus.js';
 import { MaintenanceError, MaintenanceManager } from './maintenance.js';
 import { UnansweredQuestionCollector } from './unansweredQuestions.js';
 import { WebhookInbox } from './webhookInbox.js';
+import { SiteChat } from './siteChat.js';
 
 const config = readConfig();
 const processor = new WebhookProcessor(config);
@@ -15,6 +16,7 @@ const importer = new ConversationImporter(config);
 const tickets = new TicketManager(config);
 const maintenance = new MaintenanceManager(config);
 const unansweredQuestions = new UnansweredQuestionCollector(config);
+const siteChat = new SiteChat(config);
 let webhookDrainScheduled = false;
 const drainWebhookInbox = async () => {
   webhookDrainScheduled = false;
@@ -40,6 +42,7 @@ const server = http.createServer(async (req, res) => {
         status: 'ok',
         memory: config.memory.enabled ? 'enabled' : 'disabled',
         emailSupport: { enabledInboxes: config.emailSupport.routes.length, mode: 'approved_knowledge_or_receipt' },
+        siteChat: { enabled: siteChat.enabled() },
         support: {
           provider: config.support.provider,
           model: config.support.provider === 'openrouter' ? config.support.openRouter.model : 'mindbliss'
@@ -68,6 +71,10 @@ const server = http.createServer(async (req, res) => {
 
     if (req.url.startsWith('/tickets')) {
       return handleTickets(req, res);
+    }
+
+    if (req.url.startsWith('/chat/')) {
+      return handleSiteChat(req, res);
     }
 
     if (req.method === 'GET' && req.url.startsWith('/maintenance/unanswered')) {
@@ -104,13 +111,44 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(config.port, '0.0.0.0', () => {
-  console.log(JSON.stringify({ level: 'info', msg: 'mindbliss_support_agent_ready', port: config.port }));
+  console.log(JSON.stringify({ level: 'info', msg: 'dracma_support_agent_ready', port: config.port }));
   setInterval(() => {
     drainWebhookInbox()
       .catch(error => console.error(JSON.stringify({ level: 'error', msg: 'webhook_queue_drain_failed', error: error.message })));
   }, 500).unref();
   drainWebhookInbox().catch(() => {});
 });
+
+async function handleSiteChat(req, res) {
+  const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
+  const route = SITE_CHAT_ROUTES[`${req.method} ${url.pathname}`];
+  if (!route) return json(res, 404, { error: 'No encontrado.' });
+
+  const headers = normalizeHeaders(req.headers);
+  let result;
+  try {
+    const body = route.body ? JSON.parse((await readBody(req, config.maxBodyBytes)) || '{}') : undefined;
+    result = await siteChat[route.handler](headers, body);
+  } catch (error) {
+    console.error(JSON.stringify({ level: 'error', msg: 'site_chat_failed', error: error.message }));
+    result = { status: 502, error: 'No se pudo conectar con el chat. Inténtalo más tarde.' };
+  }
+  if (result.status !== 200) return json(res, result.status, { error: result.error });
+  return json(res, 200, result.body);
+}
+
+function normalizeHeaders(headers) {
+  return Object.fromEntries(
+    Object.entries(headers).map(([key, value]) => [key.toLowerCase(), Array.isArray(value) ? value[0] : value])
+  );
+}
+
+const SITE_CHAT_ROUTES = {
+  'GET /chat/questions': { handler: 'questions' },
+  'POST /chat/session': { handler: 'createSession', body: true },
+  'GET /chat/messages': { handler: 'listMessages' },
+  'POST /chat/messages': { handler: 'postMessage', body: true }
+};
 
 function json(res, status, payload) {
   res.writeHead(status, { 'Content-Type': 'application/json' });

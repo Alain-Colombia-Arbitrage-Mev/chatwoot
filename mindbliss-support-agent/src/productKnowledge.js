@@ -7,6 +7,8 @@ const SHIPPING_TIME = /\b(?:tiempo|demora|demoran|tarda|tardan|entrega|envio|env
 const VIRTUAL = /\b(?:virtual|virtuales|digitals?|en linea|online|inmediat)\b/i;
 const PHYSICAL = /\b(?:fisic[ao]s?|plastic[ao]s?|physical|presencial|atm|cajero)\b/i;
 const PRICE = /\b(?:cuanto|cuanta|cuantos|cuantas|qnto|cuanto\s+vale|vale|valor|sale|salen|cobra|cobran|precio|cost[oe]s?|price|pricing|tarifa|fee|monto|how\s+much)\b/i;
+const DEPOSIT = /\b(?:deposit|deposito|depósito|depositar|recarga|recargas|recargar|top ?up)\b/i;
+const DEPOSIT_FEE = /\b(?:comision|comisión|fee|comisiones|cuesta|costo|precio|porcentaje|%)\b/i;
 
 export const PRODUCT_CATEGORY = 'sales';
 
@@ -56,6 +58,15 @@ export function isProductInquiry(content) {
   return PRICE.test(text) || ACTIVATION.test(text) || /\b(?:beneficio|beneficios|benefit|ventaja|diferencia|compare|comparar|que es|what is|como funciona|how does|disponible|pais|limite|limit|recargo)\b/.test(text);
 }
 
+export const DEPOSIT_TITLE = '¿Cuánto cuesta depositar en la billetera Dracma?';
+export const DEPOSIT_ANSWER = 'El depósito en la billetera Dracma tiene una comisión del 1 %. Revisa en la plataforma el monto total antes de confirmar, porque pueden aplicarse otras condiciones del método de pago que elijas.';
+export const DEPOSIT_SLUG = 'comision-por-deposito';
+
+export function isDepositFeeQuestion(content) {
+  const text = normalizeIntentText(content);
+  return DEPOSIT.test(text) && DEPOSIT_FEE.test(text);
+}
+
 export function isCardShippingQuestion(content) {
   const text = normalizeIntentText(content);
   return /\b(?:tarjeta|tarjetas|card|cards)\b/.test(text) && SHIPPING_TIME.test(text) && !VIRTUAL.test(text);
@@ -83,6 +94,24 @@ export function priceAnswer(content, language = 'es') {
   return language === 'en'
     ? `The Dracma virtual card costs **${CARD_FACTS.virtualPriceUsd} USD**. The physical card costs **${CARD_FACTS.physicalPriceUsd} USD** and takes ${CARD_FACTS.physicalDeliveryBusinessDays} business days from dispatch. Do you want the virtual card or the physical card?`
     : `La tarjeta virtual Dracma cuesta **${CARD_FACTS.virtualPriceUsd} USD** y la tarjeta física cuesta **${CARD_FACTS.physicalPriceUsd} USD**. La entrega física es de ${CARD_FACTS.physicalDeliveryBusinessDays} días laborables desde el despacho. ¿Buscas la tarjeta virtual o la tarjeta física?`;
+}
+
+export function depositKnowledge(content) {
+  if (!isDepositFeeQuestion(content)) return [];
+  return [{
+    payload: {
+      source: 'dracma_product_faq',
+      kb_language: 'es',
+      kb_title: DEPOSIT_TITLE,
+      kb_answer: `${DEPOSIT_ANSWER} [Centro de ayuda](https://ayuda.dracma.club/hc/user-guide/articles/${DEPOSIT_SLUG})`,
+      kb_tags: ['ventas', 'billetera', 'deposito', 'comision'],
+      content: `${DEPOSIT_TITLE} ${DEPOSIT_ANSWER}`
+    }
+  }];
+}
+
+export function productKnowledge(content) {
+  return [...depositKnowledge(content), ...cardKnowledge(content)];
 }
 
 export function cardKnowledge(content) {
