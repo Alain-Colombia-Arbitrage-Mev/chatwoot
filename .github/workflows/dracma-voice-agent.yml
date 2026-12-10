@@ -1,0 +1,38 @@
+name: Dracma Voice Agent CI
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - 'dracma-voice-agent/**'
+      - 'docker-compose.dracma-support.yaml'
+      - '.env.dracma-voice-agent.example'
+      - '.github/workflows/dracma-voice-agent.yml'
+  pull_request:
+    paths:
+      - 'dracma-voice-agent/**'
+      - 'docker-compose.dracma-support.yaml'
+      - '.env.dracma-voice-agent.example'
+      - '.github/workflows/dracma-voice-agent.yml'
+
+jobs:
+  voice-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        working-directory: dracma-voice-agent
+        run: pip install -e ".[test]"
+
+      - name: Run tests
+        working-directory: dracma-voice-agent
+        run: pytest -q
+
+      - name: Build voice agent image
+        run: docker build -t dracma/chatwoot-voice-agent:ci dracma-voice-agent

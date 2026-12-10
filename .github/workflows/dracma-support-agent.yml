@@ -1,0 +1,40 @@
+name: Dracma Support Agent CI
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - 'dracma-support-agent/**'
+      - 'docker-compose.dracma-support.yaml'
+      - '.env.dracma-support-agent.example'
+      - '.github/workflows/dracma-support-agent.yml'
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - 'dracma-support-agent/**'
+      - 'docker-compose.dracma-support.yaml'
+      - '.env.dracma-support-agent.example'
+      - '.github/workflows/dracma-support-agent.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  support-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Run unit tests
+        working-directory: dracma-support-agent
+        run: npm test
+
+      - name: Build support agent image
+        run: docker build -t dracma/chatwoot-support-agent:ci dracma-support-agent

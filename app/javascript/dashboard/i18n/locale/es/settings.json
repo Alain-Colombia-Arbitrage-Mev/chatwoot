@@ -537,11 +537,11 @@
     }
   },
   "CAPTAIN_SETTINGS": {
-    "TITLE": "Configuracion de Mindbliss Captain",
-    "DESCRIPTION": "Configura los modelos de IA y la memoria de soporte usados por Mindbliss Captain.",
+    "TITLE": "Configuracion de Dracma Captain",
+    "DESCRIPTION": "Configura los modelos de IA y la memoria de soporte usados por Dracma Captain.",
     "LOADING": "Cargando configuracion de Captain...",
     "LINK_TEXT": "Ver documentacion de Captain",
-    "NOT_ENABLED": "Captain no esta habilitado para esta cuenta. Pide a un administrador habilitar Mindbliss Captain.",
+    "NOT_ENABLED": "Captain no esta habilitado para esta cuenta. Pide a un administrador habilitar Dracma Captain.",
     "RUNTIME": {
       "TITLE": "Ejecucion",
       "DESCRIPTION": "Stack de IA activo para la automatizacion de soporte.",

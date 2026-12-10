@@ -558,7 +558,7 @@ RSpec.describe Account, type: :model do
       expect(account.captain_models).to be_nil
     end
 
-    it 'enables the Mindbliss Captain features for new self-hosted enterprise accounts' do
+    it 'enables the Dracma Captain features for new self-hosted enterprise accounts' do
       allow(ChatwootApp).to receive(:self_hosted_enterprise?).and_return(true)
 
       account = create(:account)

@@ -39,7 +39,7 @@ class Channel::WebWidget < ApplicationRecord
                                                  :locale, { values: [] }, :regex_pattern, :regex_cue] }] },
                     { selected_feature_flags: [] }].freeze
 
-  before_validation :enable_mindbliss_pre_chat_form, on: :create
+  before_validation :enable_dracma_pre_chat_form, on: :create
   before_validation :validate_pre_chat_options
   validates :website_url, presence: true
   validates :widget_color, presence: true
@@ -83,10 +83,10 @@ class Channel::WebWidget < ApplicationRecord
   end
 
   def validate_pre_chat_options
-    self.pre_chat_form_options = Mindbliss::SupportPreChat.default_options(pre_chat_form_options)
+    self.pre_chat_form_options = Dracma::SupportPreChat.default_options(pre_chat_form_options)
   end
 
-  def enable_mindbliss_pre_chat_form
+  def enable_dracma_pre_chat_form
     self.pre_chat_form_enabled = true if pre_chat_form_enabled.blank?
   end
 

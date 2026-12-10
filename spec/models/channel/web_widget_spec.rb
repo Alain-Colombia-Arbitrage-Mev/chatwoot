@@ -7,9 +7,9 @@ RSpec.describe Channel::WebWidget do
   web widget channel' do
     let!(:channel_widget) { create(:channel_widget) }
 
-    it 'sets Mindbliss support pre chat options' do
+    it 'sets Dracma support pre chat options' do
       expect(channel_widget.pre_chat_form_enabled).to be true
-      expect(channel_widget.pre_chat_form_options['pre_chat_message']).to eq Mindbliss::SupportPreChat::DEFAULT_MESSAGE
+      expect(channel_widget.pre_chat_form_options['pre_chat_message']).to eq Dracma::SupportPreChat::DEFAULT_MESSAGE
       expect(channel_widget.pre_chat_form_options['pre_chat_fields'].length).to eq 3
       expect(field('fullName')).to include('enabled' => true, 'required' => true, 'label' => 'Nombre completo')
       expect(field('phoneNumber')).to include('enabled' => true, 'required' => true, 'label' => 'Telefono o WhatsApp')
@@ -24,7 +24,7 @@ RSpec.describe Channel::WebWidget do
     end
 
     it 'overrides legacy pre chat options for support intake' do
-      options = Mindbliss::SupportPreChat.mandatory_options(
+      options = Dracma::SupportPreChat.mandatory_options(
         'pre_chat_message' => 'Share your queries or comments here.',
         'pre_chat_fields' => [
           {
@@ -38,7 +38,7 @@ RSpec.describe Channel::WebWidget do
         ]
       )
 
-      expect(options['pre_chat_message']).to eq Mindbliss::SupportPreChat::DEFAULT_MESSAGE
+      expect(options['pre_chat_message']).to eq Dracma::SupportPreChat::DEFAULT_MESSAGE
       email_field = options['pre_chat_fields'].find { |item| item['name'] == 'emailAddress' }
       expect(email_field).to include('enabled' => false, 'required' => false)
     end

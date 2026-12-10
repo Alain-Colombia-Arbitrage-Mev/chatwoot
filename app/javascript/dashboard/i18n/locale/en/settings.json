@@ -547,11 +547,11 @@
     }
   },
   "CAPTAIN_SETTINGS": {
-    "TITLE": "Mindbliss Captain Settings",
-    "DESCRIPTION": "Configure the AI models and support memory used by Mindbliss Captain.",
+    "TITLE": "Dracma Captain Settings",
+    "DESCRIPTION": "Configure the AI models and support memory used by Dracma Captain.",
     "LOADING": "Loading Captain configuration...",
     "LINK_TEXT": "Learn more about Captain",
-    "NOT_ENABLED": "Captain is not enabled for this account. Ask an administrator to enable Mindbliss Captain.",
+    "NOT_ENABLED": "Captain is not enabled for this account. Ask an administrator to enable Dracma Captain.",
     "RUNTIME": {
       "TITLE": "Runtime",
       "DESCRIPTION": "Current AI stack for support automation.",

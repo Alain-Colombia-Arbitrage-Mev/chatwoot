@@ -7,7 +7,7 @@ RSpec.describe Support::MaintenanceService do
 
   around do |example|
     with_modified_env(
-      SUPPORT_AGENT_INTERNAL_URL: 'http://mindbliss-support-agent:9108',
+      SUPPORT_AGENT_INTERNAL_URL: 'http://dracma-support-agent:9108',
       SUPPORT_MAINTENANCE_TOKEN: 'maintenance-token'
     ) { example.run }
   end
@@ -18,7 +18,7 @@ RSpec.describe Support::MaintenanceService do
     described_class.new(account, 'conversations_purge', 'BORRAR CONVERSACIONES 3', access_token).perform
 
     expect(HTTParty).to have_received(:post) do |url, options|
-      expect(url).to eq('http://mindbliss-support-agent:9108/maintenance/conversations/purge')
+      expect(url).to eq('http://dracma-support-agent:9108/maintenance/conversations/purge')
       expect(options[:headers]['Authorization']).to eq('Bearer maintenance-token')
       expect(JSON.parse(options[:body])).to eq(
         'account_id' => account.id,

@@ -29,8 +29,8 @@ master.key
 
 # Ignore env files
 .env
-.env.mindbliss-support-agent
-.env.mindbliss-voice-agent
+.env.dracma-support-agent
+.env.dracma-voice-agent
 
 public/uploads
 public/packs*

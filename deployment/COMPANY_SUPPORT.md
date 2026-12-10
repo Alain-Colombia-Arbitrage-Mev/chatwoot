@@ -17,14 +17,14 @@
   Plain agent login opens the company's support ticket board.
 - Public widget tokens identify their own inbox. Link a portal only to a widget
   and inboxes belonging to that company. Do not reuse widgets between companies.
-- Configure a sender and receipt route for each company. Never reuse Mindbliss
+- Configure a sender and receipt route for each company. Never reuse Dracma
   SMTP credentials for another sender: the IAM policy restricts the From address.
 
-## Mindbliss deployment
+## Dracma deployment
 
 Current company account: 2. Chat inbox: 2. API ticket inbox: 1. Email inbox: 3.
-Portal: 1 (`mindbliss`), published Spanish FAQ at
-`https://soporte.mindblisspower.com/hc/mindbliss/es`.
+Portal: 1 (`dracma`), published Spanish FAQ at
+`https://soporte.dracma.club/hc/dracma/es`.
 The support and sales teams remain separate within this company. The email inbox
 is staffed by the support team. Existing pending cases must not be deleted.
 
@@ -33,7 +33,7 @@ its business identity, support domain and authorized agents are supplied.
 
 ### Outbound mail
 
-- Sender: `Mindbliss Power <soporte@mindblisspower.com>`.
+- Sender: `Dracma <soporte@dracma.club>`.
 - SES SMTP: `email-smtp.us-east-1.amazonaws.com`, port 587, LOGIN and STARTTLS,
   peer certificate verification enabled.
 - Credentials: AWS Secrets Manager `vicionpower/prod/chatwoot-smtp`, never Git.
@@ -51,34 +51,34 @@ Set these variables in the runtime environment for both Rails and Sidekiq:
 ```dotenv
 RAILS_INBOUND_EMAIL_SERVICE=ses
 ACTION_MAILBOX_SES_SNS_TOPIC=arn:aws:sns:us-east-1:522814703714:chatwoot-support-inbound
-MAILER_INBOUND_EMAIL_DOMAIN=reply.mindblisspower.com
+MAILER_INBOUND_EMAIL_DOMAIN=reply.dracma.club
 AWS_REGION=us-east-1
 ```
 
-- Account support_email: `Mindbliss Power <soporte@mindblisspower.com>`.
-- Account domain: `reply.mindblisspower.com`.
-- SES receipt set: `INBOUND_MAIL`; rule: `chatwoot-mindbliss-support`.
-- Exact recipient scopes: `soporte@mindblisspower.com` and the dedicated
-  `reply.mindblisspower.com` subdomain. The rule precedes the Mindbliss WorkMail
+- Account support_email: `Dracma <soporte@dracma.club>`.
+- Account domain: `reply.dracma.club`.
+- SES receipt set: `INBOUND_MAIL`; rule: `chatwoot-dracma-support`.
+- Exact recipient scopes: `soporte@dracma.club` and the dedicated
+  `reply.dracma.club` subdomain. The rule precedes the Dracma WorkMail
   rule and stops only matching receipts. Preserve all unrelated WorkMail rules.
-- S3 raw mail bucket: `mindbliss-chatwoot-inbound-522814703714`, prefix `mindbliss/`.
+- S3 raw mail bucket: `dracma-chatwoot-inbound-522814703714`, prefix `dracma/`.
   Public access blocked, server-side encryption, TLS required, 14-day raw-mail
   retention. Chatwoot stores processed content separately.
 - SNS HTTPS endpoint:
-  `https://soporte.mindblisspower.com/rails/action_mailbox/ses/inbound_emails`.
+  `https://soporte.dracma.club/rails/action_mailbox/ses/inbound_emails`.
   Confirm the subscription before enabling the SES receipt rule. Use the native
   signed SES/SNS integration; do not disable signature or topic validation.
 - Instance role policy `ChatwootSupportIngressRead` permits only raw object reads
   under this prefix and subscription confirmation on this topic.
-- MX for `reply.mindblisspower.com` points to
+- MX for `reply.dracma.club` points to
   `10 inbound-smtp.us-east-1.amazonaws.com`.
 
 ## Release and acceptance checks
 
 1. Run focused AuthHelper and route Vitest specs and controller isolation specs.
-2. Keep custom files in `docker/mindbliss-chatwoot.Dockerfile`; edits to source
+2. Keep custom files in `docker/dracma-chatwoot.Dockerfile`; edits to source
    alone do not modify the upstream base image. Deploy the tracked branch using
-   `Mindbliss Chatwoot Deploy`, and verify `/api` reports healthy data and queues.
+   `Dracma Chatwoot Deploy`, and verify `/api` reports healthy data and queues.
 3. Verify another company's inbox access is denied, foreign members receive 422,
    and foreign FAQ assignments receive 404 without changing existing records.
 4. Open a conversation email link while logged out. After login, confirm it opens
@@ -91,6 +91,6 @@ AWS_REGION=us-east-1
    synthetic test case after checking it; leave real pending conversations intact.
 7. Verify FAQ articles and chat render together in the public help center.
 
-For an inbound rollback, disable only `chatwoot-mindbliss-support` in SES. Preserve
+For an inbound rollback, disable only `chatwoot-dracma-support` in SES. Preserve
 the previous runtime environment backup and all WorkMail rules. Never delete real
 conversations or raw mail as part of a deployment rollback.

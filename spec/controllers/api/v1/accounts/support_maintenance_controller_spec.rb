@@ -19,7 +19,7 @@ RSpec.describe 'Api::V1::Accounts::SupportMaintenance', type: :request do
 
   around do |example|
     with_modified_env(
-      SUPPORT_AGENT_INTERNAL_URL: 'http://mindbliss-support-agent:9108',
+      SUPPORT_AGENT_INTERNAL_URL: 'http://dracma-support-agent:9108',
       SUPPORT_MAINTENANCE_TOKEN: 'maintenance-token'
     ) { example.run }
   end
