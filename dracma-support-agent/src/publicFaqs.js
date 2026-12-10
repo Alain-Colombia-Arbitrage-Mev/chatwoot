@@ -8,6 +8,34 @@ const DELIVERY_ISSUE_MATCH = /\b(?:no llega|no llego|no ha llegado|no recibi|no 
 const DELIVERY_ISSUE_MATCH_EN = /\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b/;
 
 const FAQ_TEXT = {
+  'otp-code': {
+    titleEs: 'No llega el código OTP',
+    titleEn: 'OTP code not arriving',
+    questionsEs: [
+      '¿Qué hago si no llega mi código OTP?',
+      'No recibo el OTP de Dracma',
+      '¿Por qué no recibo el OTP de Dracma?'
+    ],
+    questionsEn: [
+      'What should I do if my OTP code does not arrive?',
+      'I am not receiving the OTP code',
+      'Why is the Dracma OTP not arriving?'
+    ]
+  },
+  'login-access': {
+    titleEs: 'No puedo entrar o recuperar mi cuenta',
+    titleEn: 'Cannot log in or recover my account',
+    questionsEs: [
+      '¿Cómo recupero el acceso a mi cuenta?',
+      'Olvidé mi contraseña de Dracma',
+      '¿Por qué mi login no funciona?'
+    ],
+    questionsEn: [
+      'How do I recover access to my account?',
+      'I forgot my Dracma password',
+      'Why is my login not working?'
+    ]
+  },
   'virtual-to-physical-replacement': {
     titleEs: 'Cambiar de virtual a física o pedir reemplazo',
     titleEn: 'Switch to physical or request a replacement',
@@ -267,6 +295,26 @@ const FAQ_TEXT = {
 };
 
 const FAQS = [
+  {
+    id: 'otp-code',
+    title: 'No llega el código OTP',
+    match: /\b(?:otp|codigo|token|cvv)\b.*\b(?:no llega|no recibo|no funciona|problema|error|reenviar|reenvio|tarda|demora)\b|\b(?:no llega|no recibo|no funciona|problema|error|reenviar|reenvio)\b.*\b(?:otp|codigo|token|cvv)\b/,
+    matchEn: /\b(?:otp|code|token|cvv)\b.*\b(?:not arrive|not arriving|not receiving|not received|not working|problem|error|resend|delay)\b|\b(?:not arrive|not arriving|not receiving|not received|not working|problem|error|resend)\b.*\b(?:otp|code|token|cvv)\b/,
+    answer: 'Si no llega tu código OTP, revisa que el teléfono o correo registrado sea el correcto, espera unos minutos y revisa spam. Si la plataforma ofrece reenviar, usa esa opción una vez. No compartas el código con nadie: el equipo de Dracma nunca te lo pedirá. Si después de varios intentos sigue sin llegar, abre un ticket urgente con tu correo o teléfono, la hora del intento y el mensaje de error. Guía completa: [No llega mi código de verificación](https://ayuda.dracma.club/hc/user-guide/articles/no-llega-codigo-de-verificacion).',
+    answerEn: 'If your OTP code does not arrive, check that the registered phone or email is correct, wait a few minutes and check spam. If the platform offers a resend option, use it once. Never share the code with anyone: the Dracma team will never ask for it. If it still does not arrive after several attempts, open an urgent ticket with your email or phone, the time of the attempt and the error message. Full guide: [Verification code not arriving](https://ayuda.dracma.club/hc/user-guide/articles/no-llega-codigo-de-verificacion).',
+    followup: '**Abre tu ticket urgente aquí:** [Centro de ayuda](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket) o escribe a soporte@dracma.club.',
+    followupEn: '**Open your urgent ticket here:** [Help Center](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket) or email soporte@dracma.club.'
+  },
+  {
+    id: 'login-access',
+    title: 'No puedo entrar o recuperar mi cuenta',
+    match: /\b(?:login|entrar|acceso|contrasena|password|sesion|cuenta)\b.*\b(?:no funciona|problema|error|olvide|recuper\w*|bloquead|no me deja|falla)\b|\b(?:no funciona|problema|error|olvide|recuper\w*|bloquead|no me deja|falla)\b.*\b(?:login|entrar|acceso|contrasena|password|sesion|cuenta)\b/,
+    matchEn: /\b(?:login|log in|sign in|access|password|session|account)\b.*\b(?:not working|problem|error|forgot|recover\w*|blocked|fails|failing)\b|\b(?:not working|problem|error|forgot|recover\w*|blocked|fails|failing)\b.*\b(?:login|log in|sign in|access|password|session|account)\b/,
+    answer: 'Si no puedes entrar, verifica que el correo o teléfono sea el correcto, usa la opción de recuperar contraseña si está disponible y prueba otro navegador o red. No compartas contraseñas ni códigos: el equipo de Dracma nunca te los pedirá. Si el login sigue fallando, abre un ticket urgente con tu correo o teléfono, la hora del intento y el mensaje de error; revisaremos tu acceso y te diremos el siguiente paso. Guía: [Contactar soporte](https://ayuda.dracma.club/hc/user-guide/articles/contactar-soporte-dracma).',
+    answerEn: 'If you cannot log in, check that your email or phone is correct, use the password recovery option if available, and try another browser or network. Never share passwords or codes: the Dracma team will never ask for them. If login keeps failing, open an urgent ticket with your email or phone, the time of the attempt and the error message; we will review your access and tell you the next step. Guide: [Contact support](https://ayuda.dracma.club/hc/user-guide/articles/contactar-soporte-dracma).',
+    followup: '**Abre tu ticket urgente aquí:** [Centro de ayuda](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket) o escribe a soporte@dracma.club.',
+    followupEn: '**Open your urgent ticket here:** [Help Center](https://ayuda.dracma.club/hc/user-guide/articles/crear-un-ticket) or email soporte@dracma.club.'
+  },
   {
     id: 'virtual-to-physical-replacement',
     title: 'Cambiar de virtual a física o pedir reemplazo',

@@ -854,6 +854,70 @@ test('unanswered questions create and link a CRM ticket exactly once', async () 
   assert.equal(ticketCalls.length, 1);
 });
 
+test('OTP and login access issues create an urgent CRM ticket with a security handoff', async () => {
+  const replies = [];
+  const ticketCalls = [];
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [3], labelPrefix: 'dracma_ai', openOnEscalate: true, publicReplies: true },
+    tickets: {
+      enabled: true,
+      autoCreate: true,
+      accountId: 3,
+      inboxId: 4,
+      ledgerFile: `/tmp/dracma-crm-tickets-${process.pid}-401-auth.json`,
+      defaultPriority: 'high',
+      defaultCategory: 'sin_respuesta',
+      labelPrefix: 'dracma_ticket',
+      emailRecipient: 'soporte@dracma.club',
+      maxContentChars: 8000
+    },
+    knowledge: { chatMinRelevance: 0.7 },
+    routing: { enabled: false }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      recentMessages: async () => [],
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async () => {},
+      createMessage: async (_account, _conversation, message) => replies.push(message),
+      updateConversationCustomAttributes: async () => {},
+      sendTranscript: async () => ({ ok: true })
+    },
+    supportBrain: {
+      selectChatKnowledge: async () => assert.fail('auth issues must not select public knowledge'),
+      ask: async () => assert.fail('auth issues must not use free text')
+    },
+    memory: { related: async () => [], approvedKnowledge: async () => [], store: async () => true },
+    tickets: {
+      create: async input => {
+        ticketCalls.push(input);
+        return { status: 'ticket_created', ticket: { id: 93, display_id: 19 } };
+      }
+    }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    id: 402,
+    content: 'No recibo el código OTP para entrar a mi cuenta',
+    account: { id: 3 },
+    inbox: { id: 3 },
+    conversation: { id: 81 },
+    sender: { id: 13, name: 'Cliente', email: 'cliente@example.com' }
+  });
+
+  assert.equal(result.triage.category, 'auth');
+  assert.equal(result.triage.priority, 'urgent');
+  assert.equal(ticketCalls.length, 1);
+  assert.equal(ticketCalls[0].priority, 'urgent');
+  const publicReply = replies.find(message => !message.privateMessage);
+  assert.match(publicReply.content, /ticket urgente \*\*#19\*\*/);
+  assert.match(publicReply.content, /no compartas contraseñas ni códigos OTP/i);
+});
+
 test('retries the ticket email without duplicating a persisted ticket', async () => {
   const ticketCalls = [];
   const transcripts = [];

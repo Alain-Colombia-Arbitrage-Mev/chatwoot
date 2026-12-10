@@ -56,9 +56,33 @@ function isSensitiveTriage(triage) {
   return triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category);
 }
 
-export function buildHandoffAcknowledgement(content, crmTicket, crmTicketError = '') {
+export function buildHandoffAcknowledgement(content, crmTicket, crmTicketError = '', triage = {}) {
   const language = detectLanguage(content);
   const ticketNumber = crmTicket?.displayId || crmTicket?.display_id || crmTicket?.id || '';
+  if (triage.category === 'auth') {
+    if (language === 'en') {
+      return ticketNumber
+        ? [
+            'We received your access request. For your security, never share passwords or OTP codes; our team will never ask for them.',
+            `We created urgent ticket **#${ticketNumber}** and will review your login or verification case.`,
+            'Please keep this conversation open and share only the email or phone on the account, the approximate time and the error message.',
+          ].join('\n\n')
+        : [
+            'We received your access request. For your security, never share passwords or OTP codes; our team will never ask for them.',
+            'We registered your case for an urgent review and will contact you through this conversation.',
+          ].join('\n\n');
+    }
+    return ticketNumber
+      ? [
+          'Recibimos tu solicitud de acceso. Por seguridad, no compartas contraseñas ni códigos OTP; nuestro equipo nunca te los pedirá.',
+          `Creamos el ticket urgente **#${ticketNumber}** y revisaremos tu caso de login o verificación.`,
+          'Mantén esta conversación abierta y comparte solo el correo o teléfono de la cuenta, la hora aproximada y el mensaje de error.',
+        ].join('\n\n')
+      : [
+          'Recibimos tu solicitud de acceso. Por seguridad, no compartas contraseñas ni códigos OTP; nuestro equipo nunca te los pedirá.',
+          'Registramos tu caso para revisión urgente y te contactaremos por esta misma conversación.',
+        ].join('\n\n');
+  }
   if (language === 'en') {
     if (ticketNumber) {
       return [
@@ -298,7 +322,7 @@ export class WebhookProcessor {
       }
     }
     const handoffAcknowledgement = unanswered
-      ? buildHandoffAcknowledgement(payload.content, crmTicket, crmTicketError)
+      ? buildHandoffAcknowledgement(payload.content, crmTicket, crmTicketError, triage)
       : null;
     const shouldSendHandoffAcknowledgement =
       Boolean(handoffAcknowledgement) && this.config.chatwoot.publicReplies;
@@ -489,7 +513,7 @@ export class WebhookProcessor {
       subject,
       content: question,
       category: ticketConfig.defaultCategory || 'sin_respuesta',
-      priority: ticketConfig.defaultPriority || 'high',
+      priority: triage.priority === 'urgent' ? 'urgent' : (ticketConfig.defaultPriority || 'high'),
       labels: [
         `${ticketConfig.labelPrefix || 'dracma_ticket'}_unanswered`,
         `${ticketConfig.labelPrefix || 'dracma_ticket'}_ai_handoff`,

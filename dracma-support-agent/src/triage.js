@@ -238,11 +238,13 @@ export function classifySupportText(text) {
   const urgent = URGENT_WORDS.some(word =>
     normalized.includes(normalize(word))
   );
+  const authUrgent = category === 'auth' &&
+    /\b(?:otp|login|entrar|acceso|contrasena|password|codigo|token|verificacion|no puedo|bloquead|no me deja)\b/.test(text);
   // Informational card questions (price, availability, activation, limits) are
   // product knowledge, not payment incidents. Keep the latter sensitive so the
   // grounded FAQ path can answer safely without exposing account operations.
   const informationalCategory = (category === 'payments' && !SENSITIVE_CARD_CASE.test(text)) || generalKycGuidance;
-  const priority = generalKycGuidance ? 'normal' : urgent
+  const priority = generalKycGuidance ? 'normal' : (urgent || authUrgent)
     ? 'urgent'
     : !informationalCategory && (category === 'payments' || category === 'auth')
       ? 'high'
