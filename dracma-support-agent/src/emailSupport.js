@@ -1,4 +1,10 @@
 import { classifySupportText, cleanText, redactPromptSensitiveText } from './triage.js';
+import {
+  detectLanguage,
+  isCardShippingQuestion,
+  isPersonalCardShippingQuestion,
+  shippingAnswer,
+} from './productKnowledge.js';
 
 const AUTOMATION_KEY = 'email_support';
 const SENSITIVE_CATEGORIES = new Set(['auth', 'payments', 'tree', 'account', 'withdrawals']);
@@ -82,6 +88,20 @@ export class EmailSupportProcessor {
     let reason = 'no_approved_knowledge';
     if (SENSITIVE_CATEGORIES.has(triage.category) || triage.priority === 'urgent') {
       reason = 'sensitive_case';
+    } else if (isCardShippingQuestion(content)) {
+      if (isPersonalCardShippingQuestion(content)) {
+        reason = 'personal_card_shipping';
+      } else {
+        const answer = shippingAnswer(detectLanguage(content));
+        selected = {
+          payload: {
+            content: answer,
+            summary: answer,
+            kb_language: detectLanguage(content)
+          }
+        };
+        reason = 'approved_shipping_message';
+      }
     } else if (content) {
       try {
         const [knowledgeResult, historyResult] = await Promise.allSettled([

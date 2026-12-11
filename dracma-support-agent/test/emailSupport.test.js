@@ -81,6 +81,31 @@ test('email uses approved content and assigns only a confirmed support agent', a
   assert.equal(f.conversation.custom_attributes.support_resolution_complete, false);
 });
 
+test('generic card shipping email gets the approved short answer without knowledge lookup', async () => {
+  const f = fixture();
+  f.incoming.content = '¿Cuánto demora el envío de la tarjeta?';
+  f.supportBrain.selectEmailKnowledge = async () => { throw new Error('must not call'); };
+  const result = await f.processor.process(f.payload);
+  assert.equal(result.status, 'email_knowledge_replied');
+  assert.equal(result.reason, 'approved_shipping_message');
+  const reply = f.calls.find(c => c[0] === 'message' && !c[1].privateMessage)[1];
+  assert.match(reply.content, /45 días laborables/);
+  assert.match(reply.content, /Q1 de 2027/);
+  assert.match(reply.content, /menos de 100 horas/);
+  assert.match(reply.content, /tarjeta virtual/);
+  assert.equal(f.calls.some(c => c[0] === 'knowledge-selection'), false);
+});
+
+test('personal card shipping email remains a human review', async () => {
+  const f = fixture();
+  f.incoming.content = '¿Cuándo llega mi tarjeta física?';
+  f.supportBrain.selectEmailKnowledge = async () => { throw new Error('must not call'); };
+  const result = await f.processor.process(f.payload);
+  assert.equal(result.status, 'email_acknowledged');
+  assert.equal(result.reason, 'personal_card_shipping');
+  assert.match(f.calls.find(c => c[0] === 'message' && !c[1].privateMessage)[1].content, /bandeja de soporte/);
+});
+
 test('unknown questions get a receipt without inventing an answer', async () => {
   const f = fixture();
   f.incoming.content = 'Tengo una duda';
