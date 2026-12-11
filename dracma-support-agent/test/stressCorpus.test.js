@@ -31,13 +31,15 @@ test('runs a punctuation-free corpus and records every processed question', asyn
   });
 
   assert.equal(summary.processed, 3);
-  assert.equal(summary.answeredFromApprovedKnowledge, 2);
-  assert.equal(summary.results[1].escalate, true);
+  assert.equal(summary.answeredFromApprovedKnowledge, 3);
+  assert.equal(summary.results[1].escalate, false);
   assert.match(summary.results[0].answerPreview, /Atendemos de lunes a viernes/);
-  assert.doesNotMatch(summary.results[1].answerPreview, /45 días/);
+  assert.match(summary.results[1].answerPreview, /45 días laborables/);
+  assert.match(summary.results[1].answerPreview, /Q1 de 2027/);
+  assert.match(summary.results[1].answerPreview, /menos de 100 horas/);
   assert.match(summary.results[2].answerPreview, /10 USD/);
   assert.match(summary.results[2].answerPreview, /55 USD/);
-  assert.equal(summary.escalated, 1);
+  assert.equal(summary.escalated, 0);
   assert.equal(summary.memoryStored, 3);
   assert.deepEqual(stored.sort(), ['cuanto cuestan las tarjetas', 'cuanto demora el envio de la tarjeta', 'horario de atencion']);
 });

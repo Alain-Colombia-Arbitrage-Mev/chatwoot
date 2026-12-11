@@ -10,7 +10,19 @@ import {
   parseKnowledgeCommand,
   tutorialUrl,
 } from './knowledgeCommand.js';
-import { cardKnowledge, detectLanguage, isActivationIntent, isCardShippingQuestion, isPriceQuestion, isProductInquiry, normalizeIntentText, priceAnswer, salesFollowup } from './productKnowledge.js';
+import {
+  cardKnowledge,
+  detectLanguage,
+  isActivationIntent,
+  isCardShippingQuestion,
+  isPersonalCardShippingQuestion,
+  isPriceQuestion,
+  isProductInquiry,
+  normalizeIntentText,
+  priceAnswer,
+  salesFollowup,
+  shippingAnswer,
+} from './productKnowledge.js';
 import { matchPublicFaq, publicFaqKnowledge } from './publicFaqs.js';
 import { MemoryStore } from './memoryStore.js';
 import { buildUnansweredNote, shouldRecordUnanswered, unansweredLabel } from './answerLearning.js';
@@ -113,7 +125,14 @@ function deterministicReply(payload, triage) {
   if (isSensitiveTriage(triage)) return null;
 
   let reply = null;
-  if (isPriceQuestion(payload.content)) {
+  if (isCardShippingQuestion(payload.content)) {
+    const language = detectLanguage(payload.content);
+    reply = {
+      answer: shippingAnswer(language),
+      escalate: false,
+      sources: [{ title: language === 'en' ? 'Official Dracma delivery guidance' : 'Información oficial de entrega Dracma' }]
+    };
+  } else if (isPriceQuestion(payload.content)) {
     const answer = priceAnswer(payload.content, detectLanguage(payload.content));
     reply = answer
       ? { answer, escalate: false, sources: [{ title: detectLanguage(payload.content) === 'en' ? 'Official Dracma card pricing' : 'Precios oficiales de tarjetas Dracma' }] }
@@ -193,18 +212,25 @@ export class WebhookProcessor {
     const media = mediaTypes.length > 0;
     if (!media && !shouldProcessWebhook(payload)) return { status: 'ignored' };
 
-    const cardShippingHumanReview = pilot && !media && isCardShippingQuestion(payload.content);
+    const cardShippingQuestion = pilot && !media && isCardShippingQuestion(payload.content);
+    const cardShippingHumanReview =
+      cardShippingQuestion && isPersonalCardShippingQuestion(payload.content);
+    const cardShippingAnswer = cardShippingQuestion && !cardShippingHumanReview;
     const classified = classifySupportText(payload.content);
     if (!media && !classified.support && (!pilot || classified.reason === 'filtered_non_support')) {
       return { status: 'ignored', reason: classified.reason };
     }
     const triage = classified.support ? classified : { ...classified, support: true, category: 'general', priority: 'normal' };
-    const priceQuestion = pilot && !media && !cardShippingHumanReview && triage.priority !== 'urgent' && isPriceQuestion(payload.content);
-    const sales = pilot && !media && !cardShippingHumanReview && triage.priority !== 'urgent' && isProductInquiry(payload.content);
+    const priceQuestion = pilot && !media && !cardShippingQuestion && triage.priority !== 'urgent' && isPriceQuestion(payload.content);
+    const sales = pilot && !media && !cardShippingQuestion && triage.priority !== 'urgent' && isProductInquiry(payload.content);
     if (cardShippingHumanReview) {
       triage.category = 'delivery';
       triage.priority = 'normal';
       triage.reason = 'card_shipping_requires_human';
+    } else if (cardShippingAnswer) {
+      triage.category = 'delivery';
+      triage.priority = 'normal';
+      triage.reason = 'card_shipping_answer';
     } else if (priceQuestion) {
       triage.category = 'sales';
       triage.priority = 'normal';

@@ -105,6 +105,22 @@ test('site chat requires a valid session and rejects empty or oversized input', 
   assert.ok(long.body.messages.length > 0);
 });
 
+test('site chat answers generic card shipping and escalates personal order status', async () => {
+  const generic = build({ knowledge: [] });
+  generic.processor.sessions.set('session-token', { conversationId: 77, locale: 'es', createdAt: Date.now(), seen: new Set() });
+  const reply = await generic.processor.postMessage(HEADERS, { content: '¿Cuánto demora el envío de la tarjeta?' });
+  assert.equal(reply.body.reply.escalate, false);
+  assert.match(generic.published.at(-1), /45 días laborables/);
+  assert.match(generic.published.at(-1), /Q1 de 2027/);
+  assert.match(generic.published.at(-1), /tarjeta virtual/);
+
+  const personal = build({ knowledge: [] });
+  personal.processor.sessions.set('session-token', { conversationId: 77, locale: 'es', createdAt: Date.now(), seen: new Set() });
+  const held = await personal.processor.postMessage(HEADERS, { content: '¿Cuándo llega mi tarjeta física?' });
+  assert.equal(held.body.reply.escalate, true);
+  assert.match(personal.published.at(-1), /equipo de soporte/);
+});
+
 test('site chat answers deposit fee with 1% and never with card prices', async () => {
   const { processor, published } = build({ knowledge: [] });
   processor.sessions.set('session-token', { conversationId: 77, locale: 'es', createdAt: Date.now(), seen: new Set() });

@@ -3,7 +3,15 @@ import { ChatwootClient } from './chatwootClient.js';
 import { MemoryStore } from './memoryStore.js';
 import { SupportBrain } from './supportBrain.js';
 import { classifySupportText, cleanText, redactPromptSensitiveText } from './triage.js';
-import { isPersonalCardIssue, isProductInquiry, normalizeIntentText, productKnowledge } from './productKnowledge.js';
+import {
+  isCardShippingQuestion,
+  isPersonalCardIssue,
+  isPersonalCardShippingQuestion,
+  isProductInquiry,
+  normalizeIntentText,
+  productKnowledge,
+  shippingAnswer,
+} from './productKnowledge.js';
 
 const MAX_CONTENT = 2000;
 const MAX_MESSAGES = 200;
@@ -180,6 +188,15 @@ export class SiteChat {
 
   async answer(content, session) {
     if (isGreeting(content)) return { answer: GREETING_REPLY, escalate: false, sources: [] };
+
+    if (isCardShippingQuestion(content)) {
+      if (isPersonalCardShippingQuestion(content)) return ESCALATION;
+      return {
+        answer: shippingAnswer(session.locale === 'en' ? 'en' : 'es'),
+        escalate: false,
+        sources: [{ title: session.locale === 'en' ? 'Official Dracma delivery guidance' : 'Información oficial de entrega Dracma' }]
+      };
+    }
 
     const triage = classifySupportText(content);
     const payload = {

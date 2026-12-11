@@ -1,4 +1,14 @@
-import { cardKnowledge, isActivationIntent, isCardShippingQuestion, isPriceQuestion, isProductInquiry, priceAnswer, salesFollowup } from './productKnowledge.js';
+import {
+  cardKnowledge,
+  isActivationIntent,
+  isCardShippingQuestion,
+  isPersonalCardShippingQuestion,
+  isPriceQuestion,
+  isProductInquiry,
+  priceAnswer,
+  salesFollowup,
+  shippingAnswer,
+} from './productKnowledge.js';
 import { matchPublicFaq } from './publicFaqs.js';
 import { classifySupportText, normalizeCustomerCopy, redactPromptSensitiveText } from './triage.js';
 
@@ -54,7 +64,13 @@ export async function runStressCorpus({
         let sources = [];
         const sensitiveCategory = ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category);
         if (isCardShippingQuestion(question)) {
-          answer = 'La consulta sobre el tiempo de envío o entrega de la tarjeta requiere atención de una persona del equipo de soporte.';
+          if (isPersonalCardShippingQuestion(question)) {
+            answer = 'La consulta sobre el tiempo de envío o entrega de la tarjeta requiere atención de una persona del equipo de soporte.';
+          } else {
+            answer = shippingAnswer('es');
+            escalate = false;
+            sources = [{ title: 'Información oficial de entrega Dracma' }];
+          }
         } else if (isPriceQuestion(question)) {
           answer = priceAnswer(question, 'es');
           escalate = false;

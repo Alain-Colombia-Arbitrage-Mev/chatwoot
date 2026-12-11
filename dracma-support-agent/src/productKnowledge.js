@@ -20,6 +20,12 @@ export const CARD_FACTS = {
   physicalHelpCenterSlug: 'cuanto-cuesta-la-tarjeta-fisica'
 };
 
+export const SHIPPING_ANSWER =
+  'La tarjeta física se entrega en 45 días laborables desde el despacho. Estamos optimizando la operación para que, en Q1 de 2027, el envío se complete en menos de 100 horas. Mientras tanto, puedes solicitar tu tarjeta virtual sin costo y usarla de inmediato. ¿Te ayudo a activarla?';
+
+export const SHIPPING_ANSWER_EN =
+  'The physical card is delivered in 45 business days from dispatch confirmation. We are optimizing operations so that, in Q1 2027, delivery completes in under 100 hours. In the meantime, you can request your virtual card at no cost and use it immediately. Would you like me to help you activate it?';
+
 export function normalizeIntentText(content) {
   const value = cleanText(content)
     .toLowerCase()
@@ -70,6 +76,15 @@ export function isDepositFeeQuestion(content) {
 export function isCardShippingQuestion(content) {
   const text = normalizeIntentText(content);
   return /\b(?:tarjeta|tarjetas|card|cards)\b/.test(text) && SHIPPING_TIME.test(text) && !VIRTUAL.test(text);
+}
+
+export function isPersonalCardShippingQuestion(content) {
+  const text = normalizeIntentText(content);
+  return isCardShippingQuestion(content) && /\b(?:mi|mis|my|mi pedido|my order)\b/.test(text);
+}
+
+export function shippingAnswer(language = 'es') {
+  return language === 'en' ? SHIPPING_ANSWER_EN : SHIPPING_ANSWER;
 }
 
 export function isPersonalCardIssue(content) {

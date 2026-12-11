@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cardKnowledge, depositKnowledge, detectLanguage, isActivationIntent, isCardShippingQuestion, isDepositFeeQuestion, isPersonalCardIssue, isProductInquiry, salesFollowup } from '../src/productKnowledge.js';
+import {
+  SHIPPING_ANSWER,
+  SHIPPING_ANSWER_EN,
+  cardKnowledge,
+  depositKnowledge,
+  detectLanguage,
+  isActivationIntent,
+  isCardShippingQuestion,
+  isDepositFeeQuestion,
+  isPersonalCardIssue,
+  isPersonalCardShippingQuestion,
+  isProductInquiry,
+  salesFollowup,
+  shippingAnswer,
+} from '../src/productKnowledge.js';
 
 test('recognizes generic card and wallet inquiries without reclassifying personal cases', () => {
   for (const text of ['¿Cuánto cuesta la tarjeta virtual?', '¿Qué es la wallet?', 'What is the card price?']) {
@@ -30,7 +44,7 @@ test('card answers reference the official help center and include English varian
   }
 });
 
-test('detects physical-card delivery questions for mandatory human review', () => {
+test('detects physical-card delivery questions and separates personal order cases', () => {
   for (const text of [
     '¿Cuánto demora el envío de la tarjeta?',
     '¿Cuánto tarda en llegar la tarjeta física?',
@@ -40,6 +54,20 @@ test('detects physical-card delivery questions for mandatory human review', () =
     assert.equal(isCardShippingQuestion(text), true, text);
     assert.equal(isProductInquiry(text), false, text);
   }
+  assert.equal(isPersonalCardShippingQuestion('¿Cuándo llega mi tarjeta física?'), true);
+  assert.equal(isPersonalCardShippingQuestion('¿Cuánto demora el envío de la tarjeta?'), false);
+  assert.equal(isPersonalCardShippingQuestion('When will my physical card arrive?'), true);
+});
+
+test('uses the approved short shipping message in Spanish and English', () => {
+  for (const answer of [SHIPPING_ANSWER, SHIPPING_ANSWER_EN]) {
+    assert.match(answer, /45 (?:días laborables|business days)/);
+    assert.match(answer, /Q1 (?:de )?2027/);
+    assert.match(answer, /menos de 100 horas|under 100 hours/);
+    assert.match(answer, /tarjeta virtual|virtual card/);
+  }
+  assert.equal(shippingAnswer('es'), SHIPPING_ANSWER);
+  assert.equal(shippingAnswer('en'), SHIPPING_ANSWER_EN);
 });
 
 

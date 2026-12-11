@@ -669,7 +669,7 @@ test('direct public FAQ replies are sent before background enrichment completes'
   assert.equal(labels.length, 1);
 });
 
-test('card delivery time is escalated to a human without a public answer', async () => {
+test('generic card delivery time gets the approved shipping answer without escalation', async () => {
   const notes = [];
   const handoffs = [];
   const processor = new WebhookProcessor({
@@ -707,14 +707,55 @@ test('card delivery time is escalated to a human without a public answer', async
     conversation: { id: 55 }
   });
 
+  assert.equal(result.status, 'public_reply_created');
+  assert.equal(result.ticketId, undefined);
+  assert.equal(result.triage.reason, 'card_shipping_answer');
+  assert.deepEqual(handoffs, []);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].privateMessage, false);
+  assert.match(notes[0].content, /45 días laborables/);
+  assert.match(notes[0].content, /Q1 de 2027/);
+  assert.match(notes[0].content, /menos de 100 horas/);
+  assert.match(notes[0].content, /tarjeta virtual/);
+});
+
+test('personal card delivery time still escalates to a human', async () => {
+  const notes = [];
+  const handoffs = [];
+  const processor = new WebhookProcessor({
+    env: 'test',
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async () => {},
+      setPriority: async () => {},
+      openConversation: async (...args) => handoffs.push(args),
+      createMessage: async (_account, _conversation, message) => notes.push(message)
+    },
+    supportBrain: { selectChatKnowledge: async () => null, ask: async () => ({ answer: '', escalate: true, sources: [] }) },
+    memory: { related: async () => [], approvedKnowledge: async () => [], store: async () => true }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    id: 91,
+    content: '¿Cuándo llega mi tarjeta física?',
+    account: { id: 3 },
+    inbox: { id: 10 },
+    conversation: { id: 56 }
+  });
+
   assert.equal(result.status, 'private_note_created');
-  assert.equal(result.ticketId, 55);
+  assert.equal(result.ticketId, 56);
   assert.equal(result.triage.reason, 'card_shipping_requires_human');
-  assert.deepEqual(handoffs, [[3, 55]]);
+  assert.deepEqual(handoffs, [[3, 56]]);
   assert.equal(notes.length, 1);
   assert.equal(notes[0].privateMessage, true);
   assert.match(notes[0].content, /Escalar a humano: si/);
-  assert.doesNotMatch(notes[0].content, /45 días hábiles/);
 });
 
 test('pilot hands incoming images, audio and video to a human without sending media to AI or memory', async () => {
