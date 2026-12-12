@@ -758,6 +758,49 @@ test('personal card delivery time still escalates to a human', async () => {
   assert.match(notes[0].content, /Escalar a humano: si/);
 });
 
+test('failed or missing deposits get a priority intake reply and a human ticket', async () => {
+  const notes = [];
+  const handoffs = [];
+  const labels = [];
+  const processor = new WebhookProcessor({
+    chatwoot: { pilotAccountId: 3, pilotInboxIds: [10], labelPrefix: 'mb_ai', openOnEscalate: true, publicReplies: true },
+    tickets: { enabled: true, labelPrefix: 'mb_ticket' },
+    routing: { enabled: false }
+  }, {
+    chatwoot: {
+      hasNoteMarker: async () => false,
+      addLabels: async (_account, _conversation, values) => labels.push(values),
+      setPriority: async () => {},
+      openConversation: async (...args) => handoffs.push(args),
+      createMessage: async (_account, _conversation, message) => notes.push(message)
+    },
+    supportBrain: { selectChatKnowledge: async () => null, ask: async () => assert.fail('deposit incident must not call model') },
+    memory: { related: async () => [], approvedKnowledge: async () => [], store: async () => true }
+  });
+
+  const result = await processor.process({
+    event: 'message_created',
+    message_type: 'incoming',
+    id: 92,
+    content: 'Hice un depósito y no ha llegado',
+    account: { id: 3 },
+    inbox: { id: 10 },
+    conversation: { id: 57 }
+  });
+
+  assert.equal(result.status, 'public_reply_created');
+  assert.equal(result.ticketId, 57);
+  assert.equal(result.triage.category, 'payments');
+  assert.equal(result.triage.priority, 'urgent');
+  assert.equal(result.triage.reason, 'deposit_incident');
+  assert.deepEqual(handoffs, [[3, 57]]);
+  assert.match(notes[0].content, /comprobante|ID de la transacción/);
+  assert.match(notes[0].content, /CVV|contraseñas/);
+  assert.match(notes[0].content, /prioritario/);
+  assert.ok(labels.some(values => values.includes('mb_ai_deposit_incident')));
+  assert.ok(labels.some(values => values.includes('mb_ticket_escalated')));
+});
+
 test('pilot hands incoming images, audio and video to a human without sending media to AI or memory', async () => {
   const notes = [];
   const handoffs = [];

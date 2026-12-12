@@ -1,6 +1,8 @@
 import { classifySupportText, cleanText, redactPromptSensitiveText } from './triage.js';
 import {
+  depositIncidentAnswer,
   detectLanguage,
+  isDepositIncident,
   isCardShippingQuestion,
   isPersonalCardShippingQuestion,
   shippingAnswer,
@@ -88,6 +90,16 @@ export class EmailSupportProcessor {
     let reason = 'no_approved_knowledge';
     if (SENSITIVE_CATEGORIES.has(triage.category) || triage.priority === 'urgent') {
       reason = 'sensitive_case';
+    } else if (isDepositIncident(content)) {
+      const answer = depositIncidentAnswer(detectLanguage(content));
+      selected = {
+        payload: {
+          content: answer,
+          summary: answer,
+          kb_language: detectLanguage(content)
+        }
+      };
+      reason = 'deposit_incident';
     } else if (isCardShippingQuestion(content)) {
       if (isPersonalCardShippingQuestion(content)) {
         reason = 'personal_card_shipping';

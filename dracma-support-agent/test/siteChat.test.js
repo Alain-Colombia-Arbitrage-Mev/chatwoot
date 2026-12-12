@@ -121,6 +121,17 @@ test('site chat answers generic card shipping and escalates personal order statu
   assert.match(personal.published.at(-1), /equipo de soporte/);
 });
 
+test('site chat gives safe priority help for failed or missing deposits', async () => {
+  const { processor, published } = build({ knowledge: [] });
+  processor.sessions.set('session-token', { conversationId: 77, locale: 'es', createdAt: Date.now(), seen: new Set() });
+  const reply = await processor.postMessage(HEADERS, { content: 'Hice un depósito y no ha llegado' });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.body.reply.escalate, true);
+  assert.match(published.at(-1), /comprobante|ID de la transacción/);
+  assert.match(published.at(-1), /CVV|contraseñas/);
+  assert.match(published.at(-1), /prioritario/);
+});
+
 test('site chat answers deposit fee with 1% and never with card prices', async () => {
   const { processor, published } = build({ knowledge: [] });
   processor.sessions.set('session-token', { conversationId: 77, locale: 'es', createdAt: Date.now(), seen: new Set() });

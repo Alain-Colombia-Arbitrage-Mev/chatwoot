@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  DEPOSIT_INCIDENT_ANSWER,
+  DEPOSIT_INCIDENT_ANSWER_EN,
   SHIPPING_ANSWER,
   SHIPPING_ANSWER_EN,
   cardKnowledge,
@@ -9,6 +11,7 @@ import {
   isActivationIntent,
   isCardShippingQuestion,
   isDepositFeeQuestion,
+  isDepositIncident,
   isPersonalCardIssue,
   isPersonalCardShippingQuestion,
   isProductInquiry,
@@ -85,6 +88,26 @@ test('recognizes card issuance and activation as product intent', () => {
   assert.doesNotMatch(salesFollowup('es', { activation: true }), /estimaci[oó]n|garant[ií]a/i);
   assert.match(salesFollowup('es', { product: 'physical' }), /opción completa/i);
   assert.match(salesFollowup('es', { product: 'physical' }), /45 días laborables/);
+});
+
+test('detects failed or missing deposits and answers with safe intake steps', () => {
+  for (const text of [
+    'Hice un depósito y no ha llegado',
+    'Mi recarga falló y no se reflejó',
+    'Deposité ayer y sigue pendiente',
+    'My top up failed and was not credited'
+  ]) {
+    assert.equal(isDepositIncident(text), true, text);
+  }
+  for (const text of ['¿Cómo deposito en la billetera?', '¿Cuánto cuesta una recarga?']) {
+    assert.equal(isDepositIncident(text), false, text);
+  }
+  for (const answer of [DEPOSIT_INCIDENT_ANSWER, DEPOSIT_INCIDENT_ANSWER_EN]) {
+    assert.match(answer, /comprobante|receipt|ID de la transacción|transaction ID/i);
+    assert.match(answer, /CVV|contraseñas|passwords/i);
+    assert.match(answer, /prioritario|priority/i);
+    assert.doesNotMatch(answer, /reembolso inmediato|garantizado|guaranteed/i);
+  }
 });
 
 test('answers the 1% wallet deposit fee without card prices', () => {

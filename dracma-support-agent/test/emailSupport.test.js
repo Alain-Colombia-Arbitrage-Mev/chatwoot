@@ -96,6 +96,20 @@ test('generic card shipping email gets the approved short answer without knowled
   assert.equal(f.calls.some(c => c[0] === 'knowledge-selection'), false);
 });
 
+test('failed or missing deposit email sends safe priority intake steps', async () => {
+  const f = fixture();
+  f.incoming.content = 'Hice un depósito y no ha llegado';
+  f.supportBrain.selectEmailKnowledge = async () => { throw new Error('must not call'); };
+  const result = await f.processor.process(f.payload);
+  assert.equal(result.status, 'email_knowledge_replied');
+  assert.equal(result.reason, 'deposit_incident');
+  const reply = f.calls.find(c => c[0] === 'message' && !c[1].privateMessage)[1];
+  assert.match(reply.content, /comprobante|ID de la transacción/);
+  assert.match(reply.content, /CVV|contraseñas/);
+  assert.match(reply.content, /prioritario/);
+  assert.equal(f.calls.some(c => c[0] === 'knowledge-selection'), false);
+});
+
 test('personal card shipping email remains a human review', async () => {
   const f = fixture();
   f.incoming.content = '¿Cuándo llega mi tarjeta física?';

@@ -7,8 +7,9 @@ const SHIPPING_TIME = /\b(?:tiempo|demora|demoran|tarda|tardan|entrega|envio|env
 const VIRTUAL = /\b(?:virtual|virtuales|digitals?|en linea|online|inmediat)\b/i;
 const PHYSICAL = /\b(?:fisic[ao]s?|plastic[ao]s?|physical|presencial|atm|cajero)\b/i;
 const PRICE = /\b(?:cuanto|cuanta|cuantos|cuantas|qnto|cuanto\s+vale|vale|valor|sale|salen|cobra|cobran|precio|cost[oe]s?|price|pricing|tarifa|fee|monto|how\s+much)\b/i;
-const DEPOSIT = /\b(?:deposit|deposito|depósito|depositar|recarga|recargas|recargar|top ?up)\b/i;
+const DEPOSIT = /\b(?:deposit\w*|deposito|depósito|depositar|recarg\w*|top ?up)\b/i;
 const DEPOSIT_FEE = /\b(?:comision|comisión|fee|comisiones|cuesta|costo|precio|porcentaje|%)\b/i;
+const DEPOSIT_FAILURE = /\b(?:no\s+(?:me\s+)?(?:ha\s+)?llegad[oa]|no\s+llego|no\s+se\s+(?:ha\s+)?reflej\w*|no\s+recib\w*|pendiente|fallid[ao]|fall[oó]|rechaz\w*|perdid[ao]|extraviad[ao]|failed|not\s+(?:received|arrived|credited)|missing|stuck|declined)\b/i;
 
 export const PRODUCT_CATEGORY = 'sales';
 
@@ -64,6 +65,12 @@ export function isProductInquiry(content) {
   return PRICE.test(text) || ACTIVATION.test(text) || /\b(?:beneficio|beneficios|benefit|ventaja|diferencia|compare|comparar|que es|what is|como funciona|how does|disponible|pais|limite|limit|recargo)\b/.test(text);
 }
 
+export const DEPOSIT_INCIDENT_ANSWER =
+  'Lamento el problema con tu depósito o recarga. Para revisarlo, envíanos por este mismo chat el monto, la fecha y hora aproximada, el método de pago, el comprobante o ID de la transacción y los últimos 4 dígitos de la tarjeta. No compartas el número completo de la tarjeta, el CVV, contraseñas ni códigos de verificación. No vuelvas a intentar el pago hasta que lo validemos. Ya escalé tu caso como prioritario al equipo de pagos; te responderemos por este medio. Si el cargo aparece en tu banco, envíanos el comprobante para conciliarlo antes de iniciar un reclamo.';
+
+export const DEPOSIT_INCIDENT_ANSWER_EN =
+  'I am sorry about the deposit or top-up issue. To review it, send us in this chat the amount, approximate date and time, payment method, receipt or transaction ID, and the last 4 digits of the card. Do not share the full card number, CVV, passwords or verification codes. Do not retry the payment until we validate it. I have escalated your case as a priority to the payments team; we will reply here. If the charge appears at your bank, send the receipt so we can reconcile it before you open a dispute.';
+
 export const DEPOSIT_TITLE = '¿Cuánto cuesta depositar en la billetera Dracma?';
 export const DEPOSIT_ANSWER = 'El depósito en la billetera Dracma tiene una comisión del 1 %. Revisa en la plataforma el monto total antes de confirmar, porque pueden aplicarse otras condiciones del método de pago que elijas.';
 export const DEPOSIT_SLUG = 'comision-por-deposito';
@@ -71,6 +78,15 @@ export const DEPOSIT_SLUG = 'comision-por-deposito';
 export function isDepositFeeQuestion(content) {
   const text = normalizeIntentText(content);
   return DEPOSIT.test(text) && DEPOSIT_FEE.test(text);
+}
+
+export function isDepositIncident(content) {
+  const text = normalizeIntentText(content);
+  return DEPOSIT.test(text) && DEPOSIT_FAILURE.test(text);
+}
+
+export function depositIncidentAnswer(language = 'es') {
+  return language === 'en' ? DEPOSIT_INCIDENT_ANSWER_EN : DEPOSIT_INCIDENT_ANSWER;
 }
 
 export function isCardShippingQuestion(content) {

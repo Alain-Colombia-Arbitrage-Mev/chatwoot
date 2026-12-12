@@ -4,7 +4,9 @@ import { MemoryStore } from './memoryStore.js';
 import { SupportBrain } from './supportBrain.js';
 import { classifySupportText, cleanText, redactPromptSensitiveText } from './triage.js';
 import {
+  depositIncidentAnswer,
   isCardShippingQuestion,
+  isDepositIncident,
   isPersonalCardIssue,
   isPersonalCardShippingQuestion,
   isProductInquiry,
@@ -195,6 +197,14 @@ export class SiteChat {
         answer: shippingAnswer(session.locale === 'en' ? 'en' : 'es'),
         escalate: false,
         sources: [{ title: session.locale === 'en' ? 'Official Dracma delivery guidance' : 'Información oficial de entrega Dracma' }]
+      };
+    }
+
+    if (isDepositIncident(content)) {
+      return {
+        answer: depositIncidentAnswer(session.locale === 'en' ? 'en' : 'es'),
+        escalate: true,
+        sources: []
       };
     }
 

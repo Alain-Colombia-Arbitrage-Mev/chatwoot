@@ -13,8 +13,10 @@ import {
 import {
   cardKnowledge,
   detectLanguage,
+  depositIncidentAnswer,
   isActivationIntent,
   isCardShippingQuestion,
+  isDepositIncident,
   isPersonalCardShippingQuestion,
   isPriceQuestion,
   isProductInquiry,
@@ -212,6 +214,7 @@ export class WebhookProcessor {
     const media = mediaTypes.length > 0;
     if (!media && !shouldProcessWebhook(payload)) return { status: 'ignored' };
 
+    const depositIncident = pilot && !media && isDepositIncident(payload.content);
     const cardShippingQuestion = pilot && !media && isCardShippingQuestion(payload.content);
     const cardShippingHumanReview =
       cardShippingQuestion && isPersonalCardShippingQuestion(payload.content);
@@ -221,9 +224,13 @@ export class WebhookProcessor {
       return { status: 'ignored', reason: classified.reason };
     }
     const triage = classified.support ? classified : { ...classified, support: true, category: 'general', priority: 'normal' };
-    const priceQuestion = pilot && !media && !cardShippingQuestion && triage.priority !== 'urgent' && isPriceQuestion(payload.content);
-    const sales = pilot && !media && !cardShippingQuestion && triage.priority !== 'urgent' && isProductInquiry(payload.content);
-    if (cardShippingHumanReview) {
+    const priceQuestion = pilot && !media && !depositIncident && !cardShippingQuestion && triage.priority !== 'urgent' && isPriceQuestion(payload.content);
+    const sales = pilot && !media && !depositIncident && !cardShippingQuestion && triage.priority !== 'urgent' && isProductInquiry(payload.content);
+    if (depositIncident) {
+      triage.category = 'payments';
+      triage.priority = 'urgent';
+      triage.reason = 'deposit_incident';
+    } else if (cardShippingHumanReview) {
       triage.category = 'delivery';
       triage.priority = 'normal';
       triage.reason = 'card_shipping_requires_human';
@@ -267,6 +274,13 @@ export class WebhookProcessor {
         answer: `Se recibió material adjunto (${mediaTypes.join(', ')}). Revisar los archivos en esta conversación.`,
         escalate: true,
         kind: 'media_review',
+        sources: []
+      };
+    } else if (depositIncident) {
+      supportResult = {
+        answer: depositIncidentAnswer(detectLanguage(payload.content)),
+        escalate: true,
+        kind: 'deposit_incident',
         sources: []
       };
     } else if (cardShippingHumanReview) {
@@ -330,7 +344,8 @@ export class WebhookProcessor {
       answer: normalizeCustomerCopy(supportResult.answer),
     };
     const shouldPublicReply =
-      this.config.chatwoot.publicReplies && supportResult.escalate !== true;
+      this.config.chatwoot.publicReplies &&
+      (supportResult.escalate !== true || supportResult.kind === 'deposit_incident');
     let crmTicket = null;
     let crmTicketError = '';
     if (unanswered) {
@@ -957,6 +972,9 @@ export class WebhookProcessor {
       `${prefix}_support`,
       `${prefix}_${triage.priority}`,
       `${prefix}_${triage.category}`,
+      ...(supportResult.kind === 'deposit_incident'
+        ? [`${prefix}_deposit_incident`]
+        : []),
       supportResult.escalate ? `${prefix}_escalate` : `${prefix}_answered`,
     ];
   }
