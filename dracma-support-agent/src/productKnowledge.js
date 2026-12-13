@@ -7,7 +7,7 @@ const SHIPPING_TIME = /\b(?:tiempo|demora|demoran|tarda|tardan|entrega|envio|env
 const VIRTUAL = /\b(?:virtual|virtuales|digitals?|en linea|online|inmediat)\b/i;
 const PHYSICAL = /\b(?:fisic[ao]s?|plastic[ao]s?|physical|presencial|atm|cajero)\b/i;
 const PRICE = /\b(?:cuanto|cuanta|cuantos|cuantas|qnto|cuanto\s+vale|vale|valor|sale|salen|cobra|cobran|precio|cost[oe]s?|price|pricing|tarifa|fee|monto|how\s+much)\b/i;
-const DEPOSIT = /\b(?:deposit\w*|deposito|depósito|depositar|recarg\w*|top ?up)\b/i;
+const DEPOSIT = /\b(?:deposit\w*|deposito|depósito|depositar|recarga\w*|recargar|recargu\w*|top ?up)\b/i;
 const DEPOSIT_FEE = /\b(?:comision|comisión|fee|comisiones|cuesta|costo|precio|porcentaje|%)\b/i;
 const DEPOSIT_FAILURE = /\b(?:no\s+(?:me\s+)?(?:ha\s+)?llegad[oa]|no\s+llego|no\s+se\s+(?:ha\s+)?reflej\w*|no\s+recib\w*|pendiente|fallid[ao]|fall[oó]|rechaz\w*|perdid[ao]|extraviad[ao]|failed|not\s+(?:received|arrived|credited)|missing|stuck|declined)\b/i;
 

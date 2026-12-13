@@ -99,7 +99,7 @@ test('detects failed or missing deposits and answers with safe intake steps', ()
   ]) {
     assert.equal(isDepositIncident(text), true, text);
   }
-  for (const text of ['¿Cómo deposito en la billetera?', '¿Cuánto cuesta una recarga?']) {
+  for (const text of ['¿Cómo deposito en la billetera?', '¿Cuánto cuesta una recarga?', 'Tengo un recargo pendiente en mi compra']) {
     assert.equal(isDepositIncident(text), false, text);
   }
   for (const answer of [DEPOSIT_INCIDENT_ANSWER, DEPOSIT_INCIDENT_ANSWER_EN]) {
