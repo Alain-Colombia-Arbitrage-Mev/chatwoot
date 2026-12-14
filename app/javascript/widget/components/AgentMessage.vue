@@ -47,9 +47,15 @@ export default {
   },
   computed: {
     autoplayVideoUrl() {
-      return this.message.content_attributes?.autoplay_video
-        ? this.message.content_attributes?.video_url
-        : null;
+      let attributes = this.message.content_attributes;
+      if (typeof attributes === 'string') {
+        try {
+          attributes = JSON.parse(attributes);
+        } catch {
+          attributes = null;
+        }
+      }
+      return attributes?.autoplay_video ? attributes.video_url : null;
     },
     shouldDisplayAgentMessage() {
       if (

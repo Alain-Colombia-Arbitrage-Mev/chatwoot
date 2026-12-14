@@ -717,6 +717,16 @@ export class WebhookProcessor {
   async groundedChatReply(payload, triage, history, approvedHits = null) {
     if (triage.priority === 'urgent' || ['auth', 'payments', 'tree', 'account', 'withdrawals'].includes(triage.category)) return this.escalation('sensitive_category');
 
+    // Card request answers carry the official tutorial video. Return them
+    // directly so the customer gets the video even when the LLM selector would
+    // otherwise choose a generic memory or an older FAQ.
+    const videoFaq = publicFaqKnowledge(payload.content)
+      .find(hit => hit.payload?.kb_video_key);
+    if (videoFaq) {
+      return this.replyFromKnowledge(videoFaq, payload, triage)
+        || this.escalation('approved_knowledge_empty');
+    }
+
     let hits = approvedHits;
     if (!hits) {
       try {
