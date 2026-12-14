@@ -145,7 +145,8 @@ function deterministicReply(payload, triage) {
       reply = {
         answer: publicFaq.answer,
         escalate: false,
-        sources: [{ title: publicFaq.title }]
+        sources: [{ title: publicFaq.title }],
+        ...(publicFaq.video ? { video_url: publicFaq.video } : {})
       };
     }
   }
