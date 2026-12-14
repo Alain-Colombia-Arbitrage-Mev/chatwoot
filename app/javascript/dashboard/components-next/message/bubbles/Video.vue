@@ -32,6 +32,20 @@ const shouldAutoplay = computed(() =>
     contentAttributes.value?.autoplay_video
   )
 );
+
+const videoTitle = computed(
+  () =>
+    contentAttributes.value?.videoTitle ||
+    contentAttributes.value?.video_title ||
+    ''
+);
+
+const videoHint = computed(
+  () =>
+    contentAttributes.value?.videoHint ||
+    contentAttributes.value?.video_hint ||
+    ''
+);
 </script>
 
 <template>
@@ -40,6 +54,12 @@ const shouldAutoplay = computed(() =>
     data-bubble-name="video"
     @click="showGallery = true"
   >
+    <p v-if="videoTitle" class="mb-1 text-sm font-semibold">
+      {{ videoTitle }}
+    </p>
+    <p v-if="videoHint" class="mb-2 text-xs text-n-slate-11">
+      {{ videoHint }}
+    </p>
     <div class="relative group rounded-lg overflow-hidden">
       <div
         v-if="isReel"

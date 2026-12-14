@@ -123,6 +123,19 @@ export function buildHandoffAcknowledgement(content, crmTicket, crmTicketError =
   ].join('\n\n');
 }
 
+function tutorialVideoCopy(language) {
+  if (language === 'en') {
+    return {
+      video_title: 'Tutorial: how to request your Dracma card',
+      video_hint: 'Press play to watch the step-by-step guide.'
+    };
+  }
+  return {
+    video_title: 'Tutorial: cómo solicitar tu tarjeta Dracma',
+    video_hint: 'Presiona play para ver el paso a paso.'
+  };
+}
+
 function deterministicReply(payload, triage) {
   if (isSensitiveTriage(triage)) return null;
 
@@ -146,7 +159,10 @@ function deterministicReply(payload, triage) {
         answer: publicFaq.answer,
         escalate: false,
         sources: [{ title: publicFaq.title }],
-        ...(publicFaq.video ? { video_url: publicFaq.video } : {})
+        ...(publicFaq.video ? {
+          video_url: publicFaq.video,
+          ...tutorialVideoCopy(publicFaq.language)
+        } : {})
       };
     }
   }
@@ -696,6 +712,7 @@ export class WebhookProcessor {
       escalate: false,
       direct: true,
       video_url: videoUrl || null,
+      ...(videoUrl ? tutorialVideoCopy(kb_language) : {}),
       sources: kb_title ? [{ title: kb_title }] : []
     };
   }
@@ -740,7 +757,12 @@ export class WebhookProcessor {
   async sendPublicReply(accountId, conversationId, payload, supportResult) {
     let attachments = await this.videoAttachments(supportResult.video_url);
     const videoAttributes = supportResult.video_url
-      ? { autoplay_video: true, video_url: supportResult.video_url }
+      ? {
+          autoplay_video: true,
+          video_url: supportResult.video_url,
+          ...(supportResult.video_title ? { video_title: supportResult.video_title } : {}),
+          ...(supportResult.video_hint ? { video_hint: supportResult.video_hint } : {})
+        }
       : undefined;
 
     if (attachments.length) {

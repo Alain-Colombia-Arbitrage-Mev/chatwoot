@@ -71,6 +71,12 @@ export default {
     shouldAutoplayAttachedVideo() {
       return Boolean(this.videoAttributes?.autoplay_video);
     },
+    videoTitle() {
+      return this.videoAttributes?.video_title || '';
+    },
+    videoHint() {
+      return this.videoAttributes?.video_hint || '';
+    },
     shouldDisplayAgentMessage() {
       if (
         this.contentType === 'input_select' &&
@@ -243,6 +249,12 @@ export default {
               class="space-y-2 chat-bubble has-attachment agent bg-n-background dark:bg-n-solid-3"
               :class="wrapClass"
             >
+              <p v-if="videoTitle" class="text-sm font-semibold">
+                {{ videoTitle }}
+              </p>
+              <p v-if="videoHint" class="text-xs opacity-70">
+                {{ videoHint }}
+              </p>
               <VideoBubble
                 :url="autoplayVideoUrl"
                 autoplay
@@ -256,6 +268,18 @@ export default {
               class="space-y-2 chat-bubble has-attachment agent bg-n-background dark:bg-n-solid-3"
               :class="wrapClass"
             >
+              <p
+                v-if="shouldAutoplayAttachedVideo && videoTitle"
+                class="text-sm font-semibold"
+              >
+                {{ videoTitle }}
+              </p>
+              <p
+                v-if="shouldAutoplayAttachedVideo && videoHint"
+                class="text-xs opacity-70"
+              >
+                {{ videoHint }}
+              </p>
               <div
                 v-for="attachment in message.attachments"
                 :key="attachment.id"
