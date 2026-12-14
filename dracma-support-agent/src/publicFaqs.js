@@ -388,8 +388,9 @@ const FAQS = [
   {
     id: 'card-activation',
     title: 'Cómo activar o emitir una tarjeta',
-    match: /\b(?:activar|activo|activacion|emitir|emito|solicitar|solicito|pedir|obtener|obtengo)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:activar|activacion|emitir|solicitar|pedir|obtener)\b/,
-    matchEn: /\b(?:activate|activation|issue|issuing|request|requesting|get|obtain|apply for)\b.*\b(?:card)\b|\b(?:card)\b.*\b(?:activate|activation|issue|issuing|request|requesting|get|obtain|apply for)\b/,
+    video: 'https://tutorial.dracma.club/Tutorial-solicitar-tarjeta-Dracma.mp4',
+    match: /\b(?:activar|activo|activacion|emitir|emito|solicitar|solicito|pedir|pido|obtener|obtengo|sacar|saco|adquirir|adquiero|crear|creo|abrir|abro|quiero|necesito)\b.*\b(?:tarjeta|card)\b|\b(?:tarjeta|card)\b.*\b(?:activar|activacion|emitir|solicitar|pedir|obtener|sacar|adquirir|crear|abrir|quiero|necesito)\b/,
+    matchEn: /\b(?:activate|activation|issue|issuing|request|requesting|get|obtain|apply for|want|need|open|create|order)\b.*\b(?:card)\b|\b(?:card)\b.*\b(?:activate|activation|issue|issuing|request|requesting|get|obtain|apply for|want|need|open|create|order)\b/,
     answer: 'Puedes solicitar la tarjeta física desde app.dracma.club: abre Tarjetas, elige Solicitar tarjetas, revisa el costo de 55 USD y confirma. La física es la opción completa para compras presenciales, retiros en cajeros compatibles y uso online. Puedes emitir y activar la tarjeta virtual desde la plataforma Dracma al instante para compras digitales. Revisa siempre el costo y las condiciones antes de confirmar.',
     answerEn: 'You can request the physical card from app.dracma.club: open Cards, choose Request cards, review the 55 USD cost and confirm. The physical card is the complete option for in-person purchases, eligible ATM withdrawals and online use. If you need to start today, the virtual card is issued and activated instantly for digital purchases. Always review the cost and terms before confirming. You can issue and activate the card from the same interface.',
     followup: '**Empieza aquí:** [app.dracma.club](https://app.dracma.club) → Tarjetas. Te acompaño a emitirla y activarla.',
@@ -533,7 +534,8 @@ export function matchPublicFaq(content) {
     language,
     answer: textByLanguage.followup
       ? `${textByLanguage.answer}\n\n${textByLanguage.followup}`
-      : textByLanguage.answer
+      : textByLanguage.answer,
+    ...(faq.video ? { video: faq.video } : {})
   };
 }
 
@@ -549,6 +551,7 @@ export function publicFaqKnowledge(content) {
       kb_language: faq.language,
       kb_title: faq.title,
       kb_answer: faq.answer,
+      ...(faq.video ? { kb_video_url: faq.video, kb_video_key: 'Tutorial-solicitar-tarjeta-Dracma.mp4' } : {}),
       content: [
         ...(source?.questions || []),
         faq.answer
@@ -571,7 +574,8 @@ export function faqKnowledgeDocuments() {
         language,
         answer: followup ? `${answer}\n\n${followup}` : answer,
         question: questions[0],
-        questions
+        questions,
+        ...(faq.video ? { video: faq.video } : {})
       });
     }
     return docs;

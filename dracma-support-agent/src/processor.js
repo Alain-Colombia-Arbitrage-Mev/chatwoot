@@ -374,6 +374,9 @@ export class WebhookProcessor {
         content: supportResult.answer,
         privateMessage: false,
         sourceId: replySourceId,
+        contentAttributes: supportResult.video_url
+          ? { autoplay_video: true, video_url: supportResult.video_url }
+          : undefined,
       });
       timings.public_reply_ms = elapsedSince(replyStart);
       timings.total_ms = elapsedSince(started);
@@ -431,6 +434,9 @@ export class WebhookProcessor {
         content: normalizeCustomerCopy(supportResult.answer),
         privateMessage: false,
         sourceId: `mb-ai-public-${payload.id}`,
+        contentAttributes: supportResult.video_url
+          ? { autoplay_video: true, video_url: supportResult.video_url }
+          : undefined,
       });
     } else if (shouldSendHandoffAcknowledgement) {
       await this.chatwoot.createMessage(accountId, conversationId, {
@@ -684,11 +690,11 @@ export class WebhookProcessor {
   }
 
   replyFromKnowledge(selected, payload, triage) {
-    const { kb_answer, kb_video_key, kb_title, kb_language } = selected.payload;
+    const { kb_answer, kb_video_key, kb_video_url, kb_title, kb_language } = selected.payload;
     const answer = normalizeCustomerCopy(kb_answer).slice(0, 3000);
     if (!answer) return null;
 
-    const videoUrl = tutorialUrl(this.config.knowledge.tutorialOrigin, kb_video_key);
+    const videoUrl = kb_video_url || tutorialUrl(this.config.knowledge.tutorialOrigin, kb_video_key);
     const videoIntro = kb_language === 'en' ? 'Watch this' : 'Abre este';
     const response = videoUrl ? `${answer} ${videoIntro} [video tutorial](${videoUrl}).` : answer;
     const commercial = triage.category === 'sales' || isProductInquiry(payload.content);
@@ -703,6 +709,7 @@ export class WebhookProcessor {
         : response,
       escalate: false,
       direct: true,
+      video_url: videoUrl || null,
       sources: kb_title ? [{ title: kb_title }] : []
     };
   }

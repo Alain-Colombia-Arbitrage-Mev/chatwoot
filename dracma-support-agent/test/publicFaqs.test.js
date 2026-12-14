@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { faqKnowledgeDocuments, matchPublicFaq } from '../src/publicFaqs.js';
+import { faqKnowledgeDocuments, matchPublicFaq, publicFaqKnowledge } from '../src/publicFaqs.js';
 
 test('answers safe common FAQs and keeps account incidents for humans', () => {
   for (const [text, expected] of [
@@ -102,4 +102,15 @@ test('exports bilingual canonical FAQ memory with English question variants', ()
   assert.match(change.answer, /sin perder la virtual/);
   assert.match(change.answer, /reemplazo/);
   assert.match(change.answer, /soporte@dracma\.club/);
+});
+
+
+test('attaches the card application tutorial video to card request answers', () => {
+  const hits = publicFaqKnowledge('¿Cómo puedo solicitar mi tarjeta Dracma?');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].payload.kb_video_url, 'https://tutorial.dracma.club/Tutorial-solicitar-tarjeta-Dracma.mp4');
+  assert.equal(hits[0].payload.kb_video_key, 'Tutorial-solicitar-tarjeta-Dracma.mp4');
+
+  const docs = faqKnowledgeDocuments();
+  assert.ok(docs.filter(doc => doc.id.startsWith('public-faq:card-activation:')).every(doc => doc.video === hits[0].payload.kb_video_url));
 });

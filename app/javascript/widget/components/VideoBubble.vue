@@ -2,6 +2,8 @@
 defineProps({
   url: { type: String, default: '' },
   readableTime: { type: String, default: '' },
+  autoplay: { type: Boolean, default: false },
+  muted: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['error']);
@@ -16,6 +18,9 @@ const onVideoError = () => {
     <video
       class="w-full max-w-[250px] h-auto"
       :src="url"
+      :autoplay="autoplay"
+      :muted="autoplay || muted"
+      playsinline
       controls
       @error="onVideoError"
     />

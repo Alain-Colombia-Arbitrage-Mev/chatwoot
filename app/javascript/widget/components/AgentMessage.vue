@@ -46,6 +46,11 @@ export default {
     };
   },
   computed: {
+    autoplayVideoUrl() {
+      return this.message.content_attributes?.autoplay_video
+        ? this.message.content_attributes?.video_url
+        : null;
+    },
     shouldDisplayAgentMessage() {
       if (
         this.contentType === 'input_select' &&
@@ -213,6 +218,19 @@ export default {
               :translating="isAwaitingTranslation"
               :translated="isAutoTranslated"
             />
+            <div
+              v-if="autoplayVideoUrl"
+              class="space-y-2 chat-bubble has-attachment agent bg-n-background dark:bg-n-solid-3"
+              :class="wrapClass"
+            >
+              <VideoBubble
+                :url="autoplayVideoUrl"
+                autoplay
+                muted
+                :readable-time="readableTime"
+                @error="onVideoLoadError"
+              />
+            </div>
             <div
               v-if="hasAttachments"
               class="space-y-2 chat-bubble has-attachment agent bg-n-background dark:bg-n-solid-3"
