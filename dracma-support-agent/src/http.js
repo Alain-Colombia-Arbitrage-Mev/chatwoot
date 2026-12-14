@@ -2,13 +2,15 @@ export async function fetchJson(url, { method = 'GET', headers = {}, body, timeo
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
     const response = await fetch(url, {
       method,
       headers: {
         Accept: 'application/json',
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...headers
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
       signal: controller.signal
     });
     const text = await response.text();

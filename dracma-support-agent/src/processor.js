@@ -370,15 +370,7 @@ export class WebhookProcessor {
       Boolean(handoffAcknowledgement) && this.config.chatwoot.publicReplies;
     if (shouldPublicReply && supportResult.direct === true) {
       const replyStart = startedAt();
-      const replySourceId = `mb-ai-public-${payload.id}`;
-      await this.chatwoot.createMessage(accountId, conversationId, {
-        content: supportResult.answer,
-        privateMessage: false,
-        sourceId: replySourceId,
-        contentAttributes: supportResult.video_url
-          ? { autoplay_video: true, video_url: supportResult.video_url }
-          : undefined,
-      });
+      await this.sendPublicReply(accountId, conversationId, payload, supportResult);
       timings.public_reply_ms = elapsedSince(replyStart);
       timings.total_ms = elapsedSince(started);
       this.logTiming(payload, timings, 'fast_public_reply');
@@ -431,14 +423,7 @@ export class WebhookProcessor {
     });
 
     if (shouldPublicReply) {
-      await this.chatwoot.createMessage(accountId, conversationId, {
-        content: normalizeCustomerCopy(supportResult.answer),
-        privateMessage: false,
-        sourceId: `mb-ai-public-${payload.id}`,
-        contentAttributes: supportResult.video_url
-          ? { autoplay_video: true, video_url: supportResult.video_url }
-          : undefined,
-      });
+      await this.sendPublicReply(accountId, conversationId, payload, supportResult);
     } else if (shouldSendHandoffAcknowledgement) {
       await this.chatwoot.createMessage(accountId, conversationId, {
         content: handoffAcknowledgement,
@@ -713,6 +698,78 @@ export class WebhookProcessor {
       video_url: videoUrl || null,
       sources: kb_title ? [{ title: kb_title }] : []
     };
+  }
+
+  async videoAttachments(videoUrl) {
+    if (!videoUrl) return [];
+    if (String(this.config.env || '').toLowerCase() === 'test') return [];
+    let parsed;
+    try { parsed = new URL(videoUrl); } catch { return []; }
+    const tutorialOrigin = this.config.knowledge?.tutorialOrigin;
+    const allowedHost = parsed.hostname === 'tutorial.dracma.club'
+      || (tutorialOrigin && parsed.origin === new URL(tutorialOrigin).origin);
+    if (!allowedHost) return [];
+    if (this.videoAttachmentCache?.url === videoUrl) return [this.videoAttachmentCache];
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    try {
+      const response = await fetch(videoUrl, { signal: controller.signal });
+      if (!response.ok) throw new Error(`video download failed: ${response.status}`);
+      const data = Buffer.from(await response.arrayBuffer());
+      const filename = decodeURIComponent(new URL(videoUrl).pathname.split('/').pop() || 'video.mp4');
+      this.videoAttachmentCache = {
+        url: videoUrl,
+        filename,
+        contentType: response.headers.get('content-type') || 'video/mp4',
+        data
+      };
+      return [this.videoAttachmentCache];
+    } catch (error) {
+      console.warn(JSON.stringify({
+        level: 'warn',
+        msg: 'support_video_attachment_failed',
+        error: error.message,
+      }));
+      return [];
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async sendPublicReply(accountId, conversationId, payload, supportResult) {
+    let attachments = await this.videoAttachments(supportResult.video_url);
+    const videoAttributes = supportResult.video_url
+      ? { autoplay_video: true, video_url: supportResult.video_url }
+      : undefined;
+
+    if (attachments.length) {
+      try {
+        await this.chatwoot.createMessage(accountId, conversationId, {
+          content: '',
+          privateMessage: false,
+          sourceId: `mb-ai-video-${payload.id}`,
+          contentAttributes: videoAttributes,
+          attachments
+        });
+      } catch (error) {
+        console.warn(JSON.stringify({
+          level: 'warn',
+          msg: 'support_video_message_failed',
+          conversationId,
+          messageId: payload.id,
+          error: error.message,
+        }));
+        attachments = [];
+      }
+    }
+
+    return this.chatwoot.createMessage(accountId, conversationId, {
+      content: normalizeCustomerCopy(supportResult.answer),
+      privateMessage: false,
+      sourceId: `mb-ai-public-${payload.id}`,
+      contentAttributes: attachments.length ? undefined : videoAttributes
+    });
   }
 
   async groundedChatReply(payload, triage, history, approvedHits = null) {

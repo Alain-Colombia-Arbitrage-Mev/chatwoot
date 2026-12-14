@@ -46,7 +46,7 @@ export default {
     };
   },
   computed: {
-    autoplayVideoUrl() {
+    videoAttributes() {
       let attributes = this.message.content_attributes;
       if (typeof attributes === 'string') {
         try {
@@ -55,7 +55,21 @@ export default {
           attributes = null;
         }
       }
-      return attributes?.autoplay_video ? attributes.video_url : null;
+      return attributes;
+    },
+    hasVideoAttachment() {
+      return (this.message.attachments || []).some(
+        attachment => attachment.file_type === 'video'
+      );
+    },
+    autoplayVideoUrl() {
+      if (this.hasVideoAttachment) return null;
+      return this.videoAttributes?.autoplay_video
+        ? this.videoAttributes.video_url
+        : null;
+    },
+    shouldAutoplayAttachedVideo() {
+      return Boolean(this.videoAttributes?.autoplay_video);
     },
     shouldDisplayAgentMessage() {
       if (
@@ -257,6 +271,8 @@ export default {
                 <VideoBubble
                   v-if="attachment.file_type === 'video' && !hasVideoError"
                   :url="attachment.data_url"
+                  :autoplay="shouldAutoplayAttachedVideo"
+                  :muted="shouldAutoplayAttachedVideo"
                   :readable-time="readableTime"
                   @error="onVideoLoadError"
                 />

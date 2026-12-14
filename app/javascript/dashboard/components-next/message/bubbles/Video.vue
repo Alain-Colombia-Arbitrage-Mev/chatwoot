@@ -10,7 +10,8 @@ import { ATTACHMENT_TYPES } from '../constants';
 const emit = defineEmits(['error']);
 const hasError = ref(false);
 const showGallery = ref(false);
-const { filteredCurrentChatAttachments, attachments } = useMessageContext();
+const { filteredCurrentChatAttachments, attachments, contentAttributes } =
+  useMessageContext();
 
 const handleError = () => {
   hasError.value = true;
@@ -24,6 +25,13 @@ const attachment = computed(() => {
 const isReel = computed(() => {
   return attachment.value.fileType === ATTACHMENT_TYPES.IG_REEL;
 });
+
+const shouldAutoplay = computed(() =>
+  Boolean(
+    contentAttributes.value?.autoplayVideo ||
+    contentAttributes.value?.autoplay_video
+  )
+);
 </script>
 
 <template>
@@ -41,6 +49,9 @@ const isReel = computed(() => {
       </div>
       <video
         controls
+        :autoplay="shouldAutoplay"
+        :muted="shouldAutoplay"
+        playsinline
         class="rounded-lg skip-context-menu max-h-[min(24rem,40vh)] w-auto"
         :src="attachment.dataUrl"
         :class="{

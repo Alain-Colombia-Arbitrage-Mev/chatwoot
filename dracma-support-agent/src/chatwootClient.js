@@ -196,19 +196,32 @@ export class ChatwootClient {
     });
   }
 
-  async createMessage(accountId, conversationId, { content, privateMessage = true, sourceId, botId, contentAttributes }) {
-    return this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}/messages`, {
-      method: 'POST',
-      body: {
-        content,
-        private: privateMessage,
-        message_type: 'outgoing',
-        content_type: 'text',
-        source_id: sourceId,
-        ...(botId ? { sender_type: 'AgentBot', sender_id: botId } : {}),
-        ...(contentAttributes ? { content_attributes: contentAttributes } : {})
-      }
-    });
+  async createMessage(accountId, conversationId, { content, privateMessage = true, sourceId, botId, contentAttributes, attachments = [] }) {
+    const path = `/api/v1/accounts/${accountId}/conversations/${conversationId}/messages`;
+    const body = {
+      content,
+      private: privateMessage,
+      message_type: 'outgoing',
+      content_type: 'text',
+      source_id: sourceId,
+      ...(botId ? { sender_type: 'AgentBot', sender_id: botId } : {}),
+      ...(contentAttributes ? { content_attributes: contentAttributes } : {})
+    };
+
+    if (!attachments.length) {
+      return this.request(path, { method: 'POST', body });
+    }
+
+    const form = new FormData();
+    for (const [key, value] of Object.entries(body)) {
+      if (value === undefined || value === null) continue;
+      form.append(key, key === 'content_attributes' ? JSON.stringify(value) : String(value));
+    }
+    for (const attachment of attachments) {
+      const blob = new Blob([attachment.data], { type: attachment.contentType || 'application/octet-stream' });
+      form.append('attachments[]', blob, attachment.filename || 'attachment');
+    }
+    return this.requestForm(path, form);
   }
 
   async setPriority(accountId, conversationId, priority) {
@@ -327,6 +340,23 @@ export class ChatwootClient {
     return this.request(`/api/v1/accounts/${accountId}/conversations/${conversationId}/labels`, {
       method: 'POST',
       body: { labels }
+    });
+  }
+
+  requestForm(path, formData) {
+    const headers = {};
+    if (this.authHeaders['access-token']) {
+      Object.assign(headers, this.authHeaders);
+    } else {
+      headers.api_access_token = this.token;
+    }
+    if (this.forwardedProto) headers['X-Forwarded-Proto'] = this.forwardedProto;
+
+    return fetchJson(`${this.baseUrl}${path}`, {
+      method: 'POST',
+      body: formData,
+      timeoutMs: Math.max(this.timeoutMs || 0, 60000),
+      headers
     });
   }
 
