@@ -218,7 +218,8 @@ export function classifySupportText(text) {
   if (positives === 0 && informational) positives = 1;
 
   const generalKycGuidance = isGeneralKycGuidance(normalized);
-  if (negative && positives === 0 && !generalKycGuidance) {
+  const generalWalletGuidance = isGeneralWalletGuidance(normalized);
+  if (negative && positives === 0 && !generalKycGuidance && !generalWalletGuidance) {
     return {
       support: false,
       category: 'non_support',
@@ -243,8 +244,8 @@ export function classifySupportText(text) {
   // Informational card questions (price, availability, activation, limits) are
   // product knowledge, not payment incidents. Keep the latter sensitive so the
   // grounded FAQ path can answer safely without exposing account operations.
-  const informationalCategory = (category === 'payments' && !SENSITIVE_CARD_CASE.test(text)) || generalKycGuidance;
-  const priority = generalKycGuidance ? 'normal' : (urgent || authUrgent)
+  const informationalCategory = (category === 'payments' && !SENSITIVE_CARD_CASE.test(text)) || generalKycGuidance || generalWalletGuidance;
+  const priority = (generalKycGuidance || generalWalletGuidance) ? 'normal' : (urgent || authUrgent)
     ? 'urgent'
     : !informationalCategory && (category === 'payments' || category === 'auth')
       ? 'high'
@@ -261,6 +262,13 @@ function isGeneralKycGuidance(text) {
   const pendingOrTiming = /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda)\b.*\bkyc\b.*\bpendiente\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b|\b(?:what happens if|what does it mean if|how long does|how long does it take|when will)\b.*\bkyc\b.*\b(?:pending|in review)\b|\b(?:my )?kyc (?:says|shows|appears|is) pending\b/.test(text);
   const generalRequirements = /\b(?:que documentos|documentos necesito|requisitos|kyc b[aá]sico|sin kyc|todos los productos|extractos? bancarios?|prueba de residencia|retiros? altos?|limite de retiro)\b.*\b(?:kyc|visa|mastercard|tarjeta de d[eé]bito|atm|residencia)\b|\b(?:what documents|requirements|basic kyc|without kyc|all products|bank statements?|proof of residence|high atm|withdrawal limit)\b.*\b(?:kyc|visa|mastercard|debit card|atm|residence)\b/.test(text);
   return pendingOrTiming || generalRequirements;
+}
+
+function isGeneralWalletGuidance(text) {
+  const personal = /\b(?:no me|no puedo|rechaz|bloque|fraud|estafa|perdid|error|pendiente|not received|missing)\b/i.test(text);
+  if (personal) return false;
+  const howTo = /\b(?:billetera interna|alchemy pay|efecty|bancolombia|bnb smart chain|usdt)\b.*\b(?:como|donde|usar|recargar|conectar|pagar|efectivo|saldo|red|tarda|demora|llega|referencia|identidad|alchemy)\b|\b(?:como|donde|usar|recargar|conectar|pagar|efectivo|red|tarda|demora|llega|referencia|identidad)\b.*\b(?:billetera interna|alchemy pay|efecty|bancolombia|bnb smart chain|usdt)\b/i;
+  return howTo.test(text);
 }
 
 export function buildSupportPrompt(payload, triage, relatedMemories = []) {
