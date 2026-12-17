@@ -123,16 +123,15 @@ export function buildHandoffAcknowledgement(content, crmTicket, crmTicketError =
   ].join('\n\n');
 }
 
-function tutorialVideoCopy(language) {
-  if (language === 'en') {
-    return {
-      video_title: 'Tutorial: how to request your Dracma card',
-      video_hint: 'Press play to watch the step-by-step guide.'
-    };
-  }
+function tutorialVideoCopy(language, title = '') {
+  const fallback = language === 'en'
+    ? 'Tutorial: Dracma card and wallet'
+    : 'Tutorial: tarjeta y billetera Dracma';
   return {
-    video_title: 'Tutorial: cómo solicitar tu tarjeta Dracma',
-    video_hint: 'Presiona play para ver el paso a paso.'
+    video_title: title || fallback,
+    video_hint: language === 'en'
+      ? 'Press play to watch the step-by-step guide.'
+      : 'Presiona play para ver el paso a paso.'
   };
 }
 
@@ -161,7 +160,7 @@ function deterministicReply(payload, triage) {
         sources: [{ title: publicFaq.title }],
         ...(publicFaq.video ? {
           video_url: publicFaq.video,
-          ...tutorialVideoCopy(publicFaq.language)
+          ...tutorialVideoCopy(publicFaq.language, publicFaq.title)
         } : {})
       };
     }
@@ -712,7 +711,7 @@ export class WebhookProcessor {
       escalate: false,
       direct: true,
       video_url: videoUrl || null,
-      ...(videoUrl ? tutorialVideoCopy(kb_language) : {}),
+      ...(videoUrl ? tutorialVideoCopy(kb_language, kb_title) : {}),
       sources: kb_title ? [{ title: kb_title }] : []
     };
   }
