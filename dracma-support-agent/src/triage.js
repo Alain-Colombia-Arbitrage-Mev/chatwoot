@@ -258,7 +258,9 @@ export function classifySupportText(text) {
 }
 
 function isGeneralKycGuidance(text) {
-  return /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda)\b.*\bkyc\b.*\bpendiente\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b|\b(?:what happens if|what does it mean if|how long does|how long does it take|when will)\b.*\bkyc\b.*\b(?:pending|in review)\b|\b(?:my )?kyc (?:says|shows|appears|is) pending\b/.test(text);
+  const pendingOrTiming = /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda)\b.*\bkyc\b.*\bpendiente\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b|\b(?:what happens if|what does it mean if|how long does|how long does it take|when will)\b.*\bkyc\b.*\b(?:pending|in review)\b|\b(?:my )?kyc (?:says|shows|appears|is) pending\b/.test(text);
+  const generalRequirements = /\b(?:que documentos|documentos necesito|requisitos|kyc b[aá]sico|sin kyc|todos los productos|extractos? bancarios?|prueba de residencia|retiros? altos?|limite de retiro)\b.*\b(?:kyc|visa|mastercard|tarjeta de d[eé]bito|atm|residencia)\b|\b(?:what documents|requirements|basic kyc|without kyc|all products|bank statements?|proof of residence|high atm|withdrawal limit)\b.*\b(?:kyc|visa|mastercard|debit card|atm|residence)\b/.test(text);
+  return pendingOrTiming || generalRequirements;
 }
 
 export function buildSupportPrompt(payload, triage, relatedMemories = []) {

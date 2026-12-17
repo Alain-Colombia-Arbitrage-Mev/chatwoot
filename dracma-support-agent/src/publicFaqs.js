@@ -4,6 +4,11 @@ const HELP_CENTER = 'https://ayuda.dracma.club/hc/user-guide';
 
 const KYC_PENDING_MATCH = /\b(?:que pasa si|que ocurre si|que significa|cuanto demora|cuanto tarda|cuanto tiempo demora|cuanto tiempo tarda|que hago si|verificacion)\b.*\bkyc\b.*\b(?:pendiente|verificacion)?\b|\b(?:mi )?kyc (?:dice|aparece|sale) pendiente\b/;
 const KYC_PENDING_MATCH_EN = /\b(?:what happens if|what does it mean if|what should i do if|how long does|how long does it take|when will)\b.*\bkyc\b.*\b(?:pending|in review|verification)\b|\b(?:my )?kyc (?:says|shows|appears|is|has been) pending\b/;
+const KYC_GENERAL_MATCH = /\b(?:kyc|verificaci[oó]n de identidad)\b.*\b(?:documentos?|requisitos?|b[aá]sico|sin|todos los productos|visa|mastercard|tarjeta de d[eé]bito|virtual|f[ií]sica|costo|cuesta|por qu[eé]|piden|seguridad|datos)\b|\b(?:documentos? necesito|requisitos|sin kyc|todos los productos|por qu[eé] (?:me )?piden kyc|kyc b[aá]sico|tarjeta de d[eé]bito visa|tarjeta de d[eé]bito mastercard)\b/i;
+const KYC_GENERAL_MATCH_EN = /\b(?:kyc|identity verification)\b.*\b(?:documents?|requirements?|basic|without|all products|visa|mastercard|debit card|virtual|physical|cost|why|ask|security|data)\b|\b(?:what documents|requirements|without kyc|all products|why.*kyc|basic kyc|debit card visa|debit card mastercard)\b|\b(?:all|every)\b.*\b(?:visa|mastercard|products?|cards?)\b.*\b(?:kyc|verification)\b/i;
+const KYC_HIGH_ATM_MATCH = /\b(?:extractos? bancarios?|prueba de residencia|residencia|l[ií]mite (?:alto|elevado) de retiro|high(?:er)? atm withdrawal limit)\b|\b(?:retiros?|atm|cajeros?|l[ií]mite (?:alto |elevado )?de retiro)\b.*\b(?:kyc|verificaci[oó]n|extractos?|residencia|alto|elevado)\b|\b(?:kyc|verificaci[oó]n)\b.*\b(?:retiros?|atm|extractos?|residencia)\b/i;
+const KYC_HIGH_ATM_MATCH_EN = /\b(?:bank statements?|proof of residence|residence|high(?:er)? atm withdrawal limit)\b|\b(?:withdrawals?|atm|cash withdrawals?|withdrawal limit)\b.*\b(?:kyc|verification|bank statements?|residence|high|higher|increase)\b|\b(?:kyc|verification)\b.*\b(?:withdrawals?|atm|bank statements?|residence)\b/i;
+const KYC_PERSONAL_MATCH = /\b(?:mi (?:kyc|cuenta|caso)|my (?:kyc|account|case)|sigue pendiente|still pending|ya envi[eé]|already sent|rechazad[oa]?|rejected)\b/i;
 const DELIVERY_ISSUE_MATCH = /\b(?:no llega|no llego|no ha llegado|no recibi|no he recibido|pasaron|reporto|reportar|reclamo)\b/;
 const DELIVERY_ISSUE_MATCH_EN = /\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b/;
 
@@ -250,6 +255,38 @@ const FAQ_TEXT = {
       'What should I do if my KYC has been pending for 48 hours?'
     ]
   },
+  'kyc-basic': {
+    titleEs: 'KYC básico para tarjetas Visa y Mastercard',
+    titleEn: 'Basic KYC for Visa and Mastercard cards',
+    questionsEs: [
+      '¿Qué KYC necesito para una tarjeta de débito Visa o Mastercard?',
+      '¿Todos los productos Visa y Mastercard piden KYC?',
+      '¿Puedo obtener una tarjeta de débito sin KYC?',
+      '¿Qué documentos necesito para el KYC básico?'
+    ],
+    questionsEn: [
+      'What KYC do I need for a Visa or Mastercard debit card?',
+      'Do all Visa and Mastercard products require KYC?',
+      'Can I get a debit card without KYC?',
+      'What documents do I need for basic KYC?'
+    ]
+  },
+  'kyc-high-atm': {
+    titleEs: 'KYC para retiros altos en ATM',
+    titleEn: 'KYC for high ATM withdrawals',
+    questionsEs: [
+      '¿Para qué tarjetas piden extractos bancarios o prueba de residencia?',
+      '¿Por qué me piden extractos bancarios para una tarjeta?',
+      '¿Qué sirve como prueba de residencia?',
+      '¿Puedo pedir un límite alto de retiro en ATM?'
+    ],
+    questionsEn: [
+      'Which cards require bank statements or proof of residence?',
+      'Why do you ask for bank statements for a card?',
+      'What counts as proof of residence?',
+      'Can I request a higher ATM withdrawal limit?'
+    ]
+  },
   'support-contact': {
     titleEs: 'Contacto y soporte',
     titleEn: 'Support and contact',
@@ -437,6 +474,26 @@ const FAQS = [
     followupEn: `See [gasless transfers](${HELP_CENTER}/articles/transferencias-sin-gas).`
   },
   {
+    id: 'kyc-high-atm',
+    title: 'KYC para retiros altos en ATM',
+    match: /\b(?:extractos? bancarios?|prueba de residencia|residencia|l[ií]mite (?:alto|elevado) de retiro|high(?:er)? atm withdrawal limit)\b|\b(?:retiros?|atm|cajeros?|l[ií]mite (?:alto |elevado )?de retiro)\b.*\b(?:kyc|verificaci[oó]n|extractos?|residencia|alto|elevado)\b|\b(?:kyc|verificaci[oó]n)\b.*\b(?:retiros?|atm|extractos?|residencia)\b/i,
+    matchEn: /\b(?:bank statements?|proof of residence|residence|high(?:er)? atm withdrawal limit)\b|\b(?:withdrawals?|atm|cash withdrawals?|withdrawal limit)\b.*\b(?:kyc|verification|bank statements?|residence|high|higher|increase)\b|\b(?:kyc|verification)\b.*\b(?:withdrawals?|atm|bank statements?|residence)\b/i,
+    answer: 'Para tarjetas con retiros altos en ATM o límites de retiro elevados, además del KYC básico se solicitan extractos bancarios recientes o una prueba de residencia. Es una verificación adicional por riesgo y límite, no un cobro. La app o soporte te dirá qué documento acepta; no envíes documentos sensibles por el chat. Si no estás solicitando un límite alto, el KYC básico puede ser suficiente. El aumento de límite no está garantizado.',
+    answerEn: 'For cards with high ATM withdrawals or elevated withdrawal limits, recent bank statements or proof of residence are requested in addition to basic KYC. This is additional risk/limit verification, not a fee. The app or support will tell you which document is accepted; do not send sensitive documents in chat. If you are not requesting a high limit, basic KYC may be enough. A limit increase is not guaranteed.',
+    followup: '**Si necesitas revisar tu caso:** [Contactar soporte](https://ayuda.dracma.club/hc/user-guide/articles/contactar-soporte-dracma). No compartas contraseñas, códigos OTP ni documentos por el chat.',
+    followupEn: '**If you need your case reviewed:** [Contact support](https://ayuda.dracma.club/hc/user-guide/articles/contactar-soporte-dracma). Do not share passwords, OTP codes or documents in chat.'
+  },
+  {
+    id: 'kyc-basic',
+    title: 'KYC básico para tarjetas Visa y Mastercard',
+    match: /\b(?:kyc|verificaci[oó]n de identidad)\b.*\b(?:documentos?|requisitos?|b[aá]sico|sin|todos los productos|visa|mastercard|tarjeta de d[eé]bito|virtual|f[ií]sica|costo|cuesta|por qu[eé]|piden|seguridad|datos)\b|\b(?:documentos? necesito|requisitos|sin kyc|todos los productos|por qu[eé] (?:me )?piden kyc|kyc b[aá]sico|tarjeta de d[eé]bito visa|tarjeta de d[eé]bito mastercard)\b/i,
+    matchEn: /\b(?:kyc|identity verification)\b.*\b(?:documents?|requirements?|basic|without|all products|visa|mastercard|debit card|virtual|physical|cost|why|ask|security|data)\b|\b(?:what documents|requirements|without kyc|all products|why.*kyc|basic kyc|debit card visa|debit card mastercard)\b|\b(?:all|every)\b.*\b(?:visa|mastercard|products?|cards?)\b.*\b(?:kyc|verification)\b/i,
+    answer: 'Todos los productos Visa y Mastercard que emiten tarjeta de débito requieren KYC básico antes de emitir o activar la tarjeta. El KYC básico valida tu identidad y tus datos personales; la app muestra los documentos exactos (normalmente documento de identidad vigente y verificación de identidad). Aplica también a la tarjeta virtual. No se puede obtener ni activar una tarjeta sin aprobar el KYC. No es un cobro: nunca pagues a nadie por "liberar" un KYC ni compartas contraseñas o códigos OTP.',
+    answerEn: 'All Visa and Mastercard products that issue a debit card require basic KYC before the card is issued or activated. Basic KYC verifies your identity and personal data; the app shows the exact documents (normally a valid identity document and identity verification). It also applies to the virtual card. You cannot obtain or activate a card without KYC approval. It is not a fee: never pay anyone to "release" a KYC or share passwords or OTP codes.',
+    followup: '**Si tu KYC está pendiente o fue rechazado:** [Revisar KYC](https://ayuda.dracma.club/hc/user-guide/articles/kyc-invalido-o-pendiente) o abre un ticket. No envíes documentos sensibles por el chat.',
+    followupEn: '**If your KYC is pending or was rejected:** [Review KYC](https://ayuda.dracma.club/hc/user-guide/articles/kyc-invalido-o-pendiente) or open a ticket. Do not send sensitive documents in chat.'
+  },
+  {
     id: 'card-limits',
     title: 'Límites y recargos',
     match: /\b(?:limite|limites|recargo|recargos|apple pay|google pay|comision|comisiones|cajero|cajeros|retirar|retiro|atm)\b.*\b(?:tarjeta|tarjetas|atm|cajero|cajeros)?\b/,
@@ -505,8 +562,12 @@ export function matchPublicFaq(content) {
   if (!text) return null;
   const language = detectLanguage(content);
   const safeKycStatusQuestion = (language === 'es' ? KYC_PENDING_MATCH : KYC_PENDING_MATCH_EN).test(text);
+  const safeKycGeneralQuestion = !KYC_PERSONAL_MATCH.test(text) && (language === 'es'
+    ? (KYC_GENERAL_MATCH.test(text) || KYC_HIGH_ATM_MATCH.test(text))
+    : (KYC_GENERAL_MATCH_EN.test(text) || KYC_HIGH_ATM_MATCH_EN.test(text)));
   const safeDeliveryIssue = (language === 'es' ? DELIVERY_ISSUE_MATCH : DELIVERY_ISSUE_MATCH_EN).test(text);
-  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeDeliveryIssue) return null;
+  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeKycGeneralQuestion && !safeDeliveryIssue) return null;
+  const highAtmQuestion = (language === 'es' ? KYC_HIGH_ATM_MATCH : KYC_HIGH_ATM_MATCH_EN).test(text) && !KYC_PERSONAL_MATCH.test(text);
   const genericHours = /\b(?:horario|atienden|atencion|en que horario|que dias|cuando hay|persona disponible|hours|business hours|support hours|when are you open|which days|speak with a support agent)\b/.test(text) &&
     !/\b(?:mi|mis|cuenta|caso|error|revision|my|account|case|error|review)\b/.test(text);
   const internationalUse = /\b(?:extranjero|exterior|internacional(?:es)?|fuera del pais|viaje|viajar|otro pais|abroad|international|overseas|foreign|travel)\b/.test(text);
@@ -515,11 +576,15 @@ export function matchPublicFaq(content) {
     !/\b(?:precio|cuanto cuesta|price|cost)\b/.test(text) && !safeDeliveryIssue;
   const faq = genericHours
     ? FAQS.find(item => item.id === 'support-hours')
-    : deliveryQuestion
-      ? FAQS.find(item => item.id === 'delivery')
-      : countryQuestion
-        ? FAQS.find(item => item.id === 'card-countries')
-        : FAQS.find(item => (language === 'en' ? item.matchEn : item.match).test(text));
+    : highAtmQuestion
+      ? FAQS.find(item => item.id === 'kyc-high-atm')
+      : safeKycGeneralQuestion
+        ? FAQS.find(item => item.id === 'kyc-basic')
+        : deliveryQuestion
+          ? FAQS.find(item => item.id === 'delivery')
+          : countryQuestion
+            ? FAQS.find(item => item.id === 'card-countries')
+            : FAQS.find(item => (language === 'en' ? item.matchEn : item.match).test(text));
   if (!faq) return null;
   const textByLanguage = {
     title: language === 'en'
