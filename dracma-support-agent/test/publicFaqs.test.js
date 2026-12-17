@@ -51,8 +51,8 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
 
 test('exports bilingual canonical FAQ memory with English question variants', () => {
   const documents = faqKnowledgeDocuments();
-  assert.equal(documents.length, 48);
-  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 182);
+  assert.equal(documents.length, 50);
+  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 202);
 
   for (const document of documents) {
     assert.ok(document.questions.length >= 3, document.id);

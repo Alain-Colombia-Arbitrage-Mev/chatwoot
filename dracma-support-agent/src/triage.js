@@ -219,7 +219,9 @@ export function classifySupportText(text) {
 
   const generalKycGuidance = isGeneralKycGuidance(normalized);
   const generalWalletGuidance = isGeneralWalletGuidance(normalized);
-  if (negative && positives === 0 && !generalKycGuidance && !generalWalletGuidance) {
+  const generalVirtualGuidance = isGeneralVirtualActivationGuidance(normalized);
+  if (positives === 0 && generalVirtualGuidance) positives = 1;
+  if (negative && positives === 0 && !generalKycGuidance && !generalWalletGuidance && !generalVirtualGuidance) {
     return {
       support: false,
       category: 'non_support',
@@ -244,8 +246,8 @@ export function classifySupportText(text) {
   // Informational card questions (price, availability, activation, limits) are
   // product knowledge, not payment incidents. Keep the latter sensitive so the
   // grounded FAQ path can answer safely without exposing account operations.
-  const informationalCategory = (category === 'payments' && !SENSITIVE_CARD_CASE.test(text)) || generalKycGuidance || generalWalletGuidance;
-  const priority = (generalKycGuidance || generalWalletGuidance) ? 'normal' : (urgent || authUrgent)
+  const informationalCategory = (category === 'payments' && !SENSITIVE_CARD_CASE.test(text)) || generalKycGuidance || generalWalletGuidance || generalVirtualGuidance;
+  const priority = (generalKycGuidance || generalWalletGuidance || generalVirtualGuidance) ? 'normal' : (urgent || authUrgent)
     ? 'urgent'
     : !informationalCategory && (category === 'payments' || category === 'auth')
       ? 'high'
@@ -269,6 +271,12 @@ function isGeneralWalletGuidance(text) {
   if (personal) return false;
   const howTo = /\b(?:billetera interna|alchemy pay|efecty|bancolombia|bnb smart chain|usdt)\b.*\b(?:como|donde|usar|recargar|conectar|pagar|efectivo|saldo|red|tarda|demora|llega|referencia|identidad|alchemy)\b|\b(?:como|donde|usar|recargar|conectar|pagar|efectivo|red|tarda|demora|llega|referencia|identidad)\b.*\b(?:billetera interna|alchemy pay|efecty|bancolombia|bnb smart chain|usdt)\b/i;
   return howTo.test(text);
+}
+
+function isGeneralVirtualActivationGuidance(text) {
+  const personal = /\b(?:rechaz|bloque|fraud|estafa|perdid|no me|no puedo|error)\b/i.test(text);
+  if (personal) return false;
+  return /\b(?:tarjetas? virtuales?|solicitudes por activar|verificar identidad|verificacion de identidad|identidad pendiente|pago confirmado|reenviar verificacion|pasaporte|cedula|selfie|ya pague|pagar otra vez|volver a pagar|datos personales|documentos)\b.*\b(?:activar|activo|pago|pague|pagar|identidad|verificar|verificacion|selfie|documento|pasaporte|cedula|tarjeta|virtual|cuanto|tarda|demora|fallo|reenviar)\b|\b(?:como|donde|activar|activo|pago|pague|pagar|identidad|verificar|verificacion|selfie|documento|cuanto|tarda|demora|fallo|reenviar)\b.*\b(?:tarjetas? virtuales?|solicitudes por activar|verificar identidad|identidad pendiente|pago confirmado|reenviar verificacion|pasaporte|cedula|selfie|datos personales|documentos)\b/i.test(text);
 }
 
 export function buildSupportPrompt(payload, triage, relatedMemories = []) {

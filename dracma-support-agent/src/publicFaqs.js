@@ -13,6 +13,8 @@ const CARD_DETAILS_MATCH = /\b(?:ver|veo|revisar|reviso|consultar|consulto|mostr
 const CARD_DETAILS_MATCH_EN = /\b(?:view|see|check|show|find|unlock|reveal|display|get|copy)\b.*\b(?:details|number|card number|cvv|reverse|expiry|expiration|back|security code)\b|\b(?:details|number|card number|cvv|reverse|expiry|expiration|security code)\b.*\b(?:card|view|show|unlock|reveal|where|how)\b|\b(?:not (?:showing|visible|found)|hidden|disappear\w*)\b.*\b(?:cvv|details|number|card|reverse|expiry|expiration|security code)\b|\b(?:cvv|details|number|card|reverse|expiry|expiration|security code)\b.*\b(?:not (?:showing|visible|found)|hidden|disappear\w*)\b|\b(?:fingerprint|face|pin|biometrics)\b.*\b(?:details|card|cvv|number)\b|\b(?:details|card|cvv|number)\b.*\b(?:fingerprint|face|pin|biometrics)\b|\b(?:how|use|using|details|number|cvv)\b.*\b(?:apple pay|google pay)\b|\b(?:apple pay|google pay)\b.*\b(?:how|use|using|details|number|cvv)\b|\b(?:15|fifteen) seconds\b.*\b(?:details|number|cvv|card)\b|\b(?:details|number|cvv|card)\b.*\b(?:15|fifteen) seconds\b/i;
 const WALLET_INTERNAL_MATCH = /\b(?:billetera interna|alchemy pay|efecty|bancolombia|bnb smart chain|usdt|conectar (?:mi )?billetera|pago en efectivo|referencia de pago)\b.*\b(?:que es|es|por que|como|donde|usar|recargar|conectar|pagar|efectivo|red|tarda|demora|llega|referencia|identidad|alchemy|billetera|bnb|usdt)\b|\b(?:que es|es|por que|como|donde|usar|recargar|conectar|pagar|efectivo|red|tarda|demora|llega|referencia|identidad|alchemy|billetera)\b.*\b(?:billetera interna|alchemy pay|efecty|bancolombia|bnb smart chain|usdt|pago en efectivo|referencia de pago)\b/i;
 const WALLET_INTERNAL_MATCH_EN = /\b(?:internal wallet|alchemy pay|efecty|bancolombia|bnb smart chain|usdt|cash payment|payment reference)\b.*\b(?:what is|is|why|how|where|use|recharge|connect|pay|cash|network|long|arrive|reference|identity|alchemy|wallet|bnb|usdt)\b|\b(?:what is|is|why|how|where|use|recharge|connect|pay|cash|network|long|arrive|reference|identity|alchemy|wallet)\b.*\b(?:internal wallet|alchemy pay|efecty|bancolombia|bnb smart chain|usdt|cash payment|payment reference)\b/i;
+const VIRTUAL_ACTIVATION_MATCH = /\b(?:solicitudes por activar|verificar identidad|verificacion de identidad|identidad pendiente|pago confirmado|reenviar verificacion|pasaporte|cedula|selfie|ya pague|pagar otra vez|volver a pagar|datos personales|verificacion fallo|cuanto tarda la verificacion)\b|\b(?:activar|activo)\b.*\b(?:identidad|pago|verificacion)\b|\b(?:identidad|pago|verificacion)\b.*\b(?:activar|activo|virtual|tarjeta)\b|\b(?:tarjetas? virtuales?)\b.*\b(?:pago|pague|pagar|identidad|verificar|verificacion|selfie|documento|pasaporte|cedula|solicitudes por activar)\b|\b(?:pago|pague|pagar|identidad|verificar|verificacion|selfie|documento|pasaporte|cedula|solicitudes por activar)\b.*\b(?:tarjetas? virtuales?)\b|\bdocumentos?\b.*\b(?:verificar|identidad|verificacion)\b/i;
+const VIRTUAL_ACTIVATION_MATCH_EN = /\b(?:pending activation|verify identity|identity verification|identity pending|payment confirmed|resubmit verification|passport|national id|selfie|already paid|pay again|personal data|verification failed|how long does verification take)\b|\b(?:activate|activation)\b.*\b(?:identity|payment|paid|pay|paying|verification)\b|\b(?:identity|payment|verification)\b.*\b(?:activate|activation|virtual|card)\b|\b(?:virtual cards?)\b.*\b(?:payment|paid|pay|paying|identity|verify|verification|selfie|document|passport|national id|pending activation)\b|\b(?:payment|paid|pay|paying|identity|verify|verification|selfie|document|passport|national id|pending activation)\b.*\b(?:virtual cards?)\b|\bdocuments?\b.*\b(?:verify|identity|verification)\b/i;
 const DELIVERY_ISSUE_MATCH = /\b(?:no llega|no llego|no ha llegado|no recibi|no he recibido|pasaron|reporto|reportar|reclamo)\b/;
 const DELIVERY_ISSUE_MATCH_EN = /\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b/;
 
@@ -259,6 +261,34 @@ const FAQ_TEXT = {
       'What is Alchemy Pay and how do I generate my payment reference?',
       'Why does Alchemy Pay ask me to verify my identity?',
       'How long does the internal wallet top-up take to arrive?'
+    ]
+  },
+  'virtual-activation': {
+    titleEs: 'Activar tarjetas virtuales y verificar identidad',
+    titleEn: 'Activate virtual cards and verify identity',
+    questionsEs: [
+      '¿Cómo activo mis tarjetas virtuales después de pagar?',
+      'Ya pagué, ¿tengo que pagar otra vez?',
+      '¿Dónde verifico mi identidad para activar la tarjeta virtual?',
+      '¿Qué documentos necesito para verificar mi identidad?',
+      '¿Cómo debo tomar la selfie con el documento?',
+      '¿Qué datos personales me piden?',
+      '¿Cuánto tarda la verificación?',
+      '¿Qué hago si la verificación falló?',
+      '¿Dónde activo mi tarjeta cuando aprueben la identidad?',
+      '¿Por qué me piden identidad si ya pagué?'
+    ],
+    questionsEn: [
+      'How do I activate my virtual cards after paying?',
+      'I already paid; do I have to pay again?',
+      'Where do I verify my identity to activate the virtual card?',
+      'What documents do I need to verify my identity?',
+      'How should I take the selfie with my document?',
+      'What personal data do you ask for?',
+      'How long does verification take?',
+      'What should I do if verification failed?',
+      'Where do I activate my card after identity approval?',
+      'Why do you ask for identity if I already paid?'
     ]
   },
   gasless: {
@@ -517,6 +547,17 @@ const FAQS = [
     followupEn: '**My recommendation:** the physical card for everything. [Request it here](https://app.dracma.club) → Cards → Request cards.'
   },
   {
+    id: 'virtual-activation',
+    title: 'Activar tarjetas virtuales y verificar identidad',
+    video: 'https://tutorial.dracma.club/Tutorial-activar-tarjetas-virtuales-Dracma.mp4',
+    match: VIRTUAL_ACTIVATION_MATCH,
+    matchEn: VIRTUAL_ACTIVATION_MATCH_EN,
+    answer: 'Entra al menú superior **Activar tarjetas virtuales**. En **Solicitudes por activar** verás las tarjetas que ya pagaste; tu solicitud muestra **Pago confirmado** e **Identidad pendiente**. Pulsa **Verificar identidad**. Tu pago ya está confirmado: **no vuelves a pagar**. Ten a mano tu pasaporte o cédula, donde se vea tu nacionalidad. La verificación tiene tres partes. **1)** Elige tu país de residencia, tu nacionalidad y el país que emitió tu documento; elige el tipo de documento, por ejemplo cédula; revisa la tarjeta que vas a activar y pulsa **Continuar**. **2)** Completa tus datos tal como aparecen en tu documento: departamento, ciudad, dirección, código postal y móvil; agrega WhatsApp o Telegram para que puedan contactarte y pulsa **Continuar**. **3)** Sube fotos claras, sin brillo y con el texto legible: frente y reverso de tu documento y una foto tuya sosteniéndolo; escribe tu número de documento. Para la selfie, sostén el documento junto a tu mejilla y deja tu rostro y el documento completos en la foto. Pulsa **Enviar verificación**; si una verificación anterior falló, el botón dice **Reenviar verificación**. El emisor revisará tus fotos y datos; puede tardar hasta **48 horas hábiles**. Cuando la aprueben, vuelve a **Activar tarjetas virtuales** y activa tu tarjeta.',
+    answerEn: 'Open **Activate virtual cards** in the top menu. Under **Pending activation** you will see the cards you already paid for; your request shows **Payment confirmed** and **Identity pending**. Tap **Verify identity**. Your payment is already confirmed: **you do not pay again**. Have your passport or national ID ready, showing your nationality. Verification has three parts. **1)** Choose your country of residence, nationality and the country that issued your document; choose the document type, for example national ID; review the card you are activating and tap **Continue**. **2)** Complete your data exactly as it appears on your document: department, city, address, postal code and mobile; add WhatsApp or Telegram so they can contact you and tap **Continue**. **3)** Upload clear photos without glare and with legible text: front and back of your document and a photo of you holding it; enter your document number. For the selfie, hold the document next to your cheek and keep your face and the document fully in the photo. Tap **Submit verification**; if a previous verification failed, the button says **Resubmit verification**. The issuer will review your photos and data; it can take up to **48 business hours**. When approved, return to **Activate virtual cards** and activate your card.',
+    followup: '**Mira el video con el paso a paso.** No envíes documentos ni datos sensibles por el chat: usa siempre el formulario de la app. Si la verificación falló, revisa la legibilidad y el brillo de las fotos antes de reenviar.',
+    followupEn: '**Watch the step-by-step video.** Do not send documents or sensitive data in chat: always use the app form. If verification failed, check photo legibility and glare before resubmitting.'
+  },
+  {
     id: 'wallet-internal',
     title: 'Billetera interna y recarga en efectivo',
     video: 'https://tutorial.dracma.club/Tutorial-billetera-interna-recarga-Dracma.mp4',
@@ -652,7 +693,8 @@ export function matchPublicFaq(content) {
   const safeDeliveryIssue = (language === 'es' ? DELIVERY_ISSUE_MATCH : DELIVERY_ISSUE_MATCH_EN).test(text);
   const safeCardDetailsQuestion = (language === 'es' ? CARD_DETAILS_MATCH : CARD_DETAILS_MATCH_EN).test(text);
   const safeWalletGuideQuestion = (language === 'es' ? WALLET_INTERNAL_MATCH : WALLET_INTERNAL_MATCH_EN).test(text) && !/\b(?:no me|no puedo|rechaz|bloque|fraud|estafa|perdid|error|pendiente|funds missing|not received)\b/i.test(text);
-  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeKycGeneralQuestion && !safeDeliveryIssue && !safeCardDetailsQuestion && !safeWalletGuideQuestion) return null;
+  const safeVirtualActivationQuestion = (language === 'es' ? VIRTUAL_ACTIVATION_MATCH : VIRTUAL_ACTIVATION_MATCH_EN).test(text) && !/\b(?:switch|change|physical|f[ií]sica|cambiar|pasar|reemplaz|replacement)\b/i.test(text);
+  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeKycGeneralQuestion && !safeDeliveryIssue && !safeCardDetailsQuestion && !safeWalletGuideQuestion && !safeVirtualActivationQuestion) return null;
   const highAtmQuestion = (language === 'es' ? KYC_HIGH_ATM_MATCH : KYC_HIGH_ATM_MATCH_EN).test(text) && !KYC_PERSONAL_MATCH.test(text);
   const genericHours = /\b(?:horario|atienden|atencion|en que horario|que dias|cuando hay|persona disponible|hours|business hours|support hours|when are you open|which days|speak with a support agent)\b/.test(text) &&
     !/\b(?:mi|mis|cuenta|caso|error|revision|my|account|case|error|review)\b/.test(text);
@@ -664,13 +706,15 @@ export function matchPublicFaq(content) {
     ? FAQS.find(item => item.id === 'support-hours')
     : highAtmQuestion
       ? FAQS.find(item => item.id === 'kyc-high-atm')
-      : safeKycGeneralQuestion
-        ? FAQS.find(item => item.id === 'kyc-basic')
-        : safeCardDetailsQuestion
-          ? FAQS.find(item => item.id === 'card-details')
-          : safeWalletGuideQuestion
-            ? FAQS.find(item => item.id === 'wallet-internal')
-            : deliveryQuestion
+      : safeVirtualActivationQuestion
+        ? FAQS.find(item => item.id === 'virtual-activation')
+        : safeKycGeneralQuestion
+          ? FAQS.find(item => item.id === 'kyc-basic')
+          : safeCardDetailsQuestion
+            ? FAQS.find(item => item.id === 'card-details')
+            : safeWalletGuideQuestion
+              ? FAQS.find(item => item.id === 'wallet-internal')
+              : deliveryQuestion
           ? FAQS.find(item => item.id === 'delivery')
           : countryQuestion
             ? FAQS.find(item => item.id === 'card-countries')
