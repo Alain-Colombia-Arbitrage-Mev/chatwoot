@@ -11,6 +11,8 @@ const KYC_HIGH_ATM_MATCH_EN = /\b(?:bank statements?|proof of residence|residenc
 const KYC_PERSONAL_MATCH = /\b(?:mi (?:kyc|cuenta|caso)|my (?:kyc|account|case)|sigue pendiente|still pending|ya envi[eé]|already sent|rechazad[oa]?|rejected)\b/i;
 const CARD_DETAILS_MATCH = /\b(?:ver|veo|revisar|reviso|consultar|consulto|mostrar|muestro|obtener|obtengo|sacar|saco|mirar|miro|encontrar|encuentro|desbloquear|desbloqueo|autorizar|autorizo|revelar|revelo|copiar|copio)\b.*\b(?:datos|n[uú]mero|cvv|reverso|vencimiento|detalles|codigo de seguridad)\b|\b(?:datos|n[uú]mero|cvv|reverso|vencimiento|detalles|codigo de seguridad)\b.*\b(?:tarjeta|ver|mostrar|desbloquear|autorizar|donde|como)\b|\b(?:no (?:me )?(?:aparece|veo|encuentro|sale|salen)|se (?:ocultan|ocultaron)|desapareci\w*)\b.*\b(?:cvv|datos|n[uú]mero|tarjeta|reverso|vencimiento|codigo de seguridad)\b|\b(?:cvv|datos|n[uú]mero|tarjeta|reverso|vencimiento|codigo de seguridad)\b.*\b(?:no (?:me )?(?:aparece|veo|encuentro|sale|salen)|se (?:ocultan|ocultaron)|desapareci\w*)\b|\b(?:huella|rostro|pin|biometr[ií]a)\b.*\b(?:datos|tarjeta|cvv|n[uú]mero)\b|\b(?:datos|tarjeta|cvv|n[uú]mero)\b.*\b(?:huella|rostro|pin|biometr[ií]a)\b|\b(?:como|usar|uso|datos|n[uú]mero|cvv)\b.*\b(?:apple pay|google pay)\b|\b(?:apple pay|google pay)\b.*\b(?:como|usar|uso|datos|n[uú]mero|cvv)\b|\b(?:15|quince) segundos\b.*\b(?:datos|n[uú]mero|cvv|tarjeta)\b|\b(?:datos|n[uú]mero|cvv|tarjeta)\b.*\b(?:15|quince) segundos\b/i;
 const CARD_DETAILS_MATCH_EN = /\b(?:view|see|check|show|find|unlock|reveal|display|get|copy)\b.*\b(?:details|number|card number|cvv|reverse|expiry|expiration|back|security code)\b|\b(?:details|number|card number|cvv|reverse|expiry|expiration|security code)\b.*\b(?:card|view|show|unlock|reveal|where|how)\b|\b(?:not (?:showing|visible|found)|hidden|disappear\w*)\b.*\b(?:cvv|details|number|card|reverse|expiry|expiration|security code)\b|\b(?:cvv|details|number|card|reverse|expiry|expiration|security code)\b.*\b(?:not (?:showing|visible|found)|hidden|disappear\w*)\b|\b(?:fingerprint|face|pin|biometrics)\b.*\b(?:details|card|cvv|number)\b|\b(?:details|card|cvv|number)\b.*\b(?:fingerprint|face|pin|biometrics)\b|\b(?:how|use|using|details|number|cvv)\b.*\b(?:apple pay|google pay)\b|\b(?:apple pay|google pay)\b.*\b(?:how|use|using|details|number|cvv)\b|\b(?:15|fifteen) seconds\b.*\b(?:details|number|cvv|card)\b|\b(?:details|number|cvv|card)\b.*\b(?:15|fifteen) seconds\b/i;
+const WALLET_INTERNAL_MATCH = /\b(?:billetera interna|alchemy pay|efecty|bancolombia|bnb smart chain|usdt|conectar (?:mi )?billetera|pago en efectivo|referencia de pago)\b.*\b(?:que es|es|por que|como|donde|usar|recargar|conectar|pagar|efectivo|red|tarda|demora|llega|referencia|identidad|alchemy|billetera|bnb|usdt)\b|\b(?:que es|es|por que|como|donde|usar|recargar|conectar|pagar|efectivo|red|tarda|demora|llega|referencia|identidad|alchemy|billetera)\b.*\b(?:billetera interna|alchemy pay|efecty|bancolombia|bnb smart chain|usdt|pago en efectivo|referencia de pago)\b/i;
+const WALLET_INTERNAL_MATCH_EN = /\b(?:internal wallet|alchemy pay|efecty|bancolombia|bnb smart chain|usdt|cash payment|payment reference)\b.*\b(?:what is|is|why|how|where|use|recharge|connect|pay|cash|network|long|arrive|reference|identity|alchemy|wallet|bnb|usdt)\b|\b(?:what is|is|why|how|where|use|recharge|connect|pay|cash|network|long|arrive|reference|identity|alchemy|wallet)\b.*\b(?:internal wallet|alchemy pay|efecty|bancolombia|bnb smart chain|usdt|cash payment|payment reference)\b/i;
 const DELIVERY_ISSUE_MATCH = /\b(?:no llega|no llego|no ha llegado|no recibi|no he recibido|pasaron|reporto|reportar|reclamo)\b/;
 const DELIVERY_ISSUE_MATCH_EN = /\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b/;
 
@@ -229,6 +231,34 @@ const FAQ_TEXT = {
       'How do I add funds to my Dracma wallet?',
       'Which methods can I use to top up my wallet?',
       'How do I deposit money into the Dracma wallet?'
+    ]
+  },
+  'wallet-internal': {
+    titleEs: 'Billetera interna y recarga en efectivo',
+    titleEn: 'Internal wallet and cash top-up',
+    questionsEs: [
+      '¿Qué es la billetera interna Dracma?',
+      '¿Cómo conecto mi billetera interna?',
+      '¿Cómo recargo mi billetera interna?',
+      '¿Cómo recargo en efectivo con Efecty o Bancolombia?',
+      '¿Qué red usa la billetera interna?',
+      '¿Cómo recibo USDT en mi billetera interna?',
+      '¿Dónde veo mis saldos de DRACMA, USDT y BNB?',
+      '¿Qué es Alchemy Pay y cómo genero mi referencia?',
+      '¿Por qué me pide validar identidad en Alchemy Pay?',
+      '¿Cuánto tarda en llegar la recarga a la billetera interna?'
+    ],
+    questionsEn: [
+      'What is the Dracma internal wallet?',
+      'How do I connect my internal wallet?',
+      'How do I top up my internal wallet?',
+      'How do I top up with cash using Efecty or Bancolombia?',
+      'Which network does the internal wallet use?',
+      'How do I receive USDT in my internal wallet?',
+      'Where can I see my DRACMA, USDT and BNB balances?',
+      'What is Alchemy Pay and how do I generate my payment reference?',
+      'Why does Alchemy Pay ask me to verify my identity?',
+      'How long does the internal wallet top-up take to arrive?'
     ]
   },
   gasless: {
@@ -487,6 +517,17 @@ const FAQS = [
     followupEn: '**My recommendation:** the physical card for everything. [Request it here](https://app.dracma.club) → Cards → Request cards.'
   },
   {
+    id: 'wallet-internal',
+    title: 'Billetera interna y recarga en efectivo',
+    video: 'https://tutorial.dracma.club/Tutorial-billetera-interna-recarga-Dracma.mp4',
+    match: WALLET_INTERNAL_MATCH,
+    matchEn: WALLET_INTERNAL_MATCH_EN,
+    answer: 'Abre **Billetera → Abrir billetera**. Tu billetera interna está en **BNB Smart Chain**. Pulsa **Conectar billetera interna**; escribe tu correo, aprueba el enlace de inicio de sesión y el código de 6 dígitos. Verás tus saldos de **DRACMA, USDT y BNB**. Para recibir fondos, comparte tu dirección o QR y usa **solo BNB Smart Chain**. Para recargar en efectivo: pulsa **Recargar**, elige la moneda que quieres recibir (por ejemplo USDT), selecciona **Banco y métodos locales**, tu país y **Pago en efectivo**; escribe el monto en pesos y pulsa **Ir al pago**. En **Alchemy Pay** revisa la cotización y pulsa **Proceder**; la primera vez escribe tu correo, acepta los términos y el código que llega al correo. Elige **Cash → Efecty** (o Bancolombia) y pulsa **Proceder** para generar tu referencia. La primera vez la pasarela valida tu identidad, una sola vez por pasarela. Paga en Efecty con la referencia y tus USDT llegan a tu billetera interna.',
+    answerEn: 'Open **Wallet → Open wallet**. Your internal wallet is on **BNB Smart Chain**. Tap **Connect internal wallet**; enter your email, approve the login link and the 6-digit code. You will see your **DRACMA, USDT and BNB** balances. To receive funds, share your address or QR code and use **BNB Smart Chain only**. To top up with cash: tap **Top up**, choose the currency you want to receive (for example USDT), select **Bank and local methods**, your country and **Cash payment**; enter the amount in local currency and tap **Go to payment**. In **Alchemy Pay**, review the quote and tap **Proceed**; the first time enter your email, accept the terms and the code sent to your email. Choose **Cash → Efecty** (or Bancolombia) and tap **Proceed** to generate your reference. The first time the gateway verifies your identity, once per gateway. Pay at Efecty with the reference and your USDT arrives in your internal wallet.',
+    followup: '**Mira el video con el paso a paso.** No compartas claves, códigos de acceso ni datos sensibles por el chat. Si pagaste y no ves el saldo, abre un ticket con la referencia de pago y la hora.',
+    followupEn: '**Watch the step-by-step video.** Do not share passwords, login codes or sensitive data in chat. If you paid and do not see the balance, open a ticket with the payment reference and time.'
+  },
+  {
     id: 'wallet-overview',
     title: 'Qué es la billetera Dracma',
     match: /\b(?:que es|como funciona|para que sirve)\b.*\b(?:wallet|billetera)\b|\b(?:wallet|billetera)\b.*\b(?:que es|como funciona|para que sirve)\b/,
@@ -500,7 +541,7 @@ const FAQS = [
     id: 'wallet-recharge',
     title: 'Recarga de la billetera',
     match: /\b(?:recargar|recargo|recarga|cargar saldo|cargar|meter plata|depositar|deposito|anadir|agregar)\b.*\b(?:wallet|billetera|saldo|dinero)\b|\b(?:wallet|billetera|saldo|dinero)\b.*\b(?:recargar|recargo|recarga|cargar|meter|depositar|deposito|anadir|agregar)\b/,
-    matchEn: /\b(?:top up|recharge|add funds|add money|deposit|load)\b.*\b(?:wallet|balance)\b|\b(?:wallet|balance)\b.*\b(?:top up|recharge|add funds|add money|deposit|load)\b/,
+    matchEn: /\b(?:top[ -]?up|recharge|add funds|add money|deposit|load)\b.*\b(?:wallet|balance)\b|\b(?:wallet|balance)\b.*\b(?:top[ -]?up|recharge|add funds|add money|deposit|load)\b/,
     answer: 'Puedes cargar saldo a la billetera Dracma desde los métodos habilitados en tu cuenta, como pasarelas locales, tarjeta de crédito o débito, transferencia bancaria o una wallet Web3 compatible. Revisa el método, sus condiciones y el saldo antes de confirmar.',
     answerEn: 'You can add funds to the Dracma wallet using the methods enabled for your account, such as local payment gateways, a credit or debit card, a bank transfer, or a compatible Web3 wallet. Review the method, its terms, and the balance before confirming.',
     followup: `Guía completa: [Billetera Dracma](${HELP_CENTER}/articles/como-funciona-la-billetera-dracma). No compartas claves, códigos ni datos completos de tarjetas.`,
@@ -610,7 +651,8 @@ export function matchPublicFaq(content) {
     : (KYC_GENERAL_MATCH_EN.test(text) || KYC_HIGH_ATM_MATCH_EN.test(text)));
   const safeDeliveryIssue = (language === 'es' ? DELIVERY_ISSUE_MATCH : DELIVERY_ISSUE_MATCH_EN).test(text);
   const safeCardDetailsQuestion = (language === 'es' ? CARD_DETAILS_MATCH : CARD_DETAILS_MATCH_EN).test(text);
-  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeKycGeneralQuestion && !safeDeliveryIssue && !safeCardDetailsQuestion) return null;
+  const safeWalletGuideQuestion = (language === 'es' ? WALLET_INTERNAL_MATCH : WALLET_INTERNAL_MATCH_EN).test(text) && !/\b(?:no me|no puedo|rechaz|bloque|fraud|estafa|perdid|error|pendiente|funds missing|not received)\b/i.test(text);
+  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeKycGeneralQuestion && !safeDeliveryIssue && !safeCardDetailsQuestion && !safeWalletGuideQuestion) return null;
   const highAtmQuestion = (language === 'es' ? KYC_HIGH_ATM_MATCH : KYC_HIGH_ATM_MATCH_EN).test(text) && !KYC_PERSONAL_MATCH.test(text);
   const genericHours = /\b(?:horario|atienden|atencion|en que horario|que dias|cuando hay|persona disponible|hours|business hours|support hours|when are you open|which days|speak with a support agent)\b/.test(text) &&
     !/\b(?:mi|mis|cuenta|caso|error|revision|my|account|case|error|review)\b/.test(text);
@@ -626,7 +668,9 @@ export function matchPublicFaq(content) {
         ? FAQS.find(item => item.id === 'kyc-basic')
         : safeCardDetailsQuestion
           ? FAQS.find(item => item.id === 'card-details')
-          : deliveryQuestion
+          : safeWalletGuideQuestion
+            ? FAQS.find(item => item.id === 'wallet-internal')
+            : deliveryQuestion
           ? FAQS.find(item => item.id === 'delivery')
           : countryQuestion
             ? FAQS.find(item => item.id === 'card-countries')
