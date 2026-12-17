@@ -14,6 +14,8 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
     ['como contacto soporte', /soporte@dracma\.club/i],
     ['horario de atencion', /lunes a viernes/i],
     ['¿Qué pasa si mi KYC dice pendiente?', /48 horas/],
+    ['no puedo ver el CVV', /15 segundos/],
+    ['I cannot see my CVV', /15 seconds/],
     ['cuánto demora el kyc pendiente', /soporte@dracma\.club/i],
     ['mi kyc aparece pendiente', /48 horas/],
     ['How much do Dracma cards cost?', /10 USD/],
@@ -36,13 +38,11 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
   for (const text of [
     'mi tarjeta fue rechazada',
     'mi KYC sigue pendiente y ya envié los documentos',
-    'no puedo ver el CVV',
     'necesito ver mi saldo',
     'quiero un reembolso',
     'no me llega el código de verificación',
     'My KYC is still pending after 48 hours',
     'My card was rejected',
-    'I cannot see my CVV',
     'I need to check my balance'
   ]) {
     assert.equal(matchPublicFaq(text), null, text);
@@ -51,8 +51,8 @@ test('answers safe common FAQs and keeps account incidents for humans', () => {
 
 test('exports bilingual canonical FAQ memory with English question variants', () => {
   const documents = faqKnowledgeDocuments();
-  assert.equal(documents.length, 44);
-  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 140);
+  assert.equal(documents.length, 46);
+  assert.equal(documents.reduce((total, doc) => total + doc.questions.length, 0), 162);
 
   for (const document of documents) {
     assert.ok(document.questions.length >= 3, document.id);
@@ -68,6 +68,13 @@ test('exports bilingual canonical FAQ memory with English question variants', ()
   assert.ok(englishKyc.questions.includes('What happens if my KYC says pending?'));
   assert.match(englishKyc.answer, /48 hours/);
   assert.match(englishKyc.answer, /soporte@dracma\.club/);
+
+  const details = documents.find(doc => doc.id === 'public-faq:card-details:es');
+  assert.ok(details);
+  assert.equal(details.video, 'https://tutorial.dracma.club/Tutorial-ver-datos-tarjeta-Dracma.mp4');
+  const detailsHit = publicFaqKnowledge('¿Cómo veo el CVV de mi tarjeta?')[0];
+  assert.equal(detailsHit.payload.kb_video_url, 'https://tutorial.dracma.club/Tutorial-ver-datos-tarjeta-Dracma.mp4');
+  assert.equal(detailsHit.payload.kb_video_key, 'Tutorial-ver-datos-tarjeta-Dracma.mp4');
 
   const physical = documents.find(doc => doc.id === 'public-faq:physical-card-request:es');
   assert.ok(physical.questions.includes('¿Cómo pido la tarjeta física?'));

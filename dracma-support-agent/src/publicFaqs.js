@@ -9,6 +9,8 @@ const KYC_GENERAL_MATCH_EN = /\b(?:kyc|identity verification)\b.*\b(?:documents?
 const KYC_HIGH_ATM_MATCH = /\b(?:extractos? bancarios?|prueba de residencia|residencia|l[ií]mite (?:alto|elevado) de retiro|high(?:er)? atm withdrawal limit)\b|\b(?:retiros?|atm|cajeros?|l[ií]mite (?:alto |elevado )?de retiro)\b.*\b(?:kyc|verificaci[oó]n|extractos?|residencia|alto|elevado)\b|\b(?:kyc|verificaci[oó]n)\b.*\b(?:retiros?|atm|extractos?|residencia)\b/i;
 const KYC_HIGH_ATM_MATCH_EN = /\b(?:bank statements?|proof of residence|residence|high(?:er)? atm withdrawal limit)\b|\b(?:withdrawals?|atm|cash withdrawals?|withdrawal limit)\b.*\b(?:kyc|verification|bank statements?|residence|high|higher|increase)\b|\b(?:kyc|verification)\b.*\b(?:withdrawals?|atm|bank statements?|residence)\b/i;
 const KYC_PERSONAL_MATCH = /\b(?:mi (?:kyc|cuenta|caso)|my (?:kyc|account|case)|sigue pendiente|still pending|ya envi[eé]|already sent|rechazad[oa]?|rejected)\b/i;
+const CARD_DETAILS_MATCH = /\b(?:ver|veo|revisar|reviso|consultar|consulto|mostrar|muestro|obtener|obtengo|sacar|saco|mirar|miro|encontrar|encuentro|desbloquear|desbloqueo|autorizar|autorizo|revelar|revelo)\b.*\b(?:datos|n[uú]mero|cvv|reverso|vencimiento|detalles|codigo de seguridad)\b|\b(?:datos|n[uú]mero|cvv|reverso|vencimiento|detalles|codigo de seguridad)\b.*\b(?:tarjeta|ver|mostrar|desbloquear|autorizar|donde|como)\b|\b(?:no (?:me )?(?:aparece|veo|encuentro)|se (?:ocultan|ocultaron)|desapareci\w*)\b.*\b(?:cvv|datos|n[uú]mero|tarjeta|reverso|vencimiento|codigo de seguridad)\b|\b(?:cvv|datos|n[uú]mero|tarjeta|reverso|vencimiento|codigo de seguridad)\b.*\b(?:no (?:me )?(?:aparece|veo|encuentro)|se (?:ocultan|ocultaron)|desapareci\w*)\b|\b(?:huella|rostro|pin|biometr[ií]a)\b.*\b(?:datos|tarjeta|cvv|n[uú]mero)\b|\b(?:datos|tarjeta|cvv|n[uú]mero)\b.*\b(?:huella|rostro|pin|biometr[ií]a)\b|\b(?:como|usar|uso|datos|n[uú]mero|cvv)\b.*\b(?:apple pay|google pay)\b|\b(?:apple pay|google pay)\b.*\b(?:como|usar|uso|datos|n[uú]mero|cvv)\b|\b(?:15|quince) segundos\b.*\b(?:datos|n[uú]mero|cvv|tarjeta)\b|\b(?:datos|n[uú]mero|cvv|tarjeta)\b.*\b(?:15|quince) segundos\b/i;
+const CARD_DETAILS_MATCH_EN = /\b(?:view|see|check|show|find|unlock|reveal|display|get)\b.*\b(?:details|number|card number|cvv|reverse|expiry|expiration|back|security code)\b|\b(?:details|number|card number|cvv|reverse|expiry|expiration|security code)\b.*\b(?:card|view|show|unlock|reveal|where|how)\b|\b(?:not (?:showing|visible|found)|hidden|disappear\w*)\b.*\b(?:cvv|details|number|card|reverse|expiry|expiration|security code)\b|\b(?:cvv|details|number|card|reverse|expiry|expiration|security code)\b.*\b(?:not (?:showing|visible|found)|hidden|disappear\w*)\b|\b(?:fingerprint|face|pin|biometrics)\b.*\b(?:details|card|cvv|number)\b|\b(?:details|card|cvv|number)\b.*\b(?:fingerprint|face|pin|biometrics)\b|\b(?:how|use|using|details|number|cvv)\b.*\b(?:apple pay|google pay)\b|\b(?:apple pay|google pay)\b.*\b(?:how|use|using|details|number|cvv)\b|\b(?:15|fifteen) seconds\b.*\b(?:details|number|cvv|card)\b|\b(?:details|number|cvv|card)\b.*\b(?:15|fifteen) seconds\b/i;
 const DELIVERY_ISSUE_MATCH = /\b(?:no llega|no llego|no ha llegado|no recibi|no he recibido|pasaron|reporto|reportar|reclamo)\b/;
 const DELIVERY_ISSUE_MATCH_EN = /\b(?:not arrive|did not arrive|has not arrived|not received|have not received|report|missing)\b/;
 
@@ -137,6 +139,36 @@ const FAQ_TEXT = {
       'How do I activate or issue a Dracma card?',
       'Where can I request a Dracma card?',
       'How can I get a Dracma card?'
+    ]
+  },
+  'card-details': {
+    titleEs: 'Cómo ver los datos y el CVV de la tarjeta',
+    titleEn: 'How to view card details and CVV',
+    questionsEs: [
+      '¿Cómo veo el número de mi tarjeta?',
+      '¿Dónde veo el CVV de mi tarjeta?',
+      'No me aparece el CVV',
+      '¿Cómo veo los datos de mi tarjeta?',
+      '¿Cómo desbloqueo los datos de mi tarjeta?',
+      '¿Cómo uso mi tarjeta en Apple Pay o Google Pay?',
+      '¿Por qué se ocultan los datos a los 15 segundos?',
+      '¿Cómo veo el reverso de mi tarjeta?',
+      '¿Cómo veo la fecha de vencimiento de mi tarjeta?',
+      '¿Cómo veo el código de seguridad de mi tarjeta?',
+      '¿Por qué me pide huella para ver los datos?'
+    ],
+    questionsEn: [
+      'How do I see my card number?',
+      'Where can I see my card CVV?',
+      'The CVV is not showing',
+      'How do I view my card details?',
+      'How do I unlock my card details?',
+      'How do I use my card with Apple Pay or Google Pay?',
+      'Why do the details hide after 15 seconds?',
+      'How do I see the back of my card?',
+      'How do I see my card expiry date?',
+      'How do I see my card security code?',
+      'Why does it ask for my fingerprint to view the details?'
     ]
   },
   'physical-card-request': {
@@ -423,6 +455,17 @@ const FAQS = [
     followupEn: '**Request it here:** [app.dracma.club](https://app.dracma.club) → Cards → Request cards. I can guide you step by step to leave your application ready.'
   },
   {
+    id: 'card-details',
+    title: 'Cómo ver los datos y el CVV de la tarjeta',
+    video: 'https://tutorial.dracma.club/Tutorial-ver-datos-tarjeta-Dracma.mp4',
+    match: CARD_DETAILS_MATCH,
+    matchEn: CARD_DETAILS_MATCH_EN,
+    answer: 'Abre **Tarjetas → Mis tarjetas** y elige la tarjeta que quieres consultar. Pulsa **Ver detalles**. Luego pulsa **Desbloquear con mi dispositivo** y autoriza con tu huella, tu rostro o tu PIN. Verás el número de la tarjeta y la fecha de vencimiento; por seguridad, se ocultan a los **15 segundos**. Para ver el CVV, pulsa **Ver reverso** y después **Mostrar CVV**; autoriza de nuevo con tu huella. Con esos datos puedes usar tu tarjeta en Apple Pay o Google Pay.',
+    answerEn: 'Open **Cards → My cards** and choose the card you want to check. Tap **View details**. Then tap **Unlock with my device** and authorize with your fingerprint, face or PIN. You will see the card number and expiry date; for security, they hide after **15 seconds**. To see the CVV, tap **View back** and then **Show CVV**; authorize again with your fingerprint. You can use those details with Apple Pay or Google Pay.',
+    followup: '**Mira el video con el paso a paso.** Si no puedes desbloquear, revisa que la biometría o el PIN del dispositivo estén activos. No compartas el número completo, el CVV ni códigos OTP por el chat.',
+    followupEn: '**Watch the step-by-step video.** If you cannot unlock, check that the device biometrics or PIN are enabled. Do not share the full card number, CVV or OTP codes in chat.'
+  },
+  {
     id: 'card-activation',
     title: 'Cómo activar o emitir una tarjeta',
     video: 'https://tutorial.dracma.club/Tutorial-solicitar-tarjeta-Dracma.mp4',
@@ -566,7 +609,8 @@ export function matchPublicFaq(content) {
     ? (KYC_GENERAL_MATCH.test(text) || KYC_HIGH_ATM_MATCH.test(text))
     : (KYC_GENERAL_MATCH_EN.test(text) || KYC_HIGH_ATM_MATCH_EN.test(text)));
   const safeDeliveryIssue = (language === 'es' ? DELIVERY_ISSUE_MATCH : DELIVERY_ISSUE_MATCH_EN).test(text);
-  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeKycGeneralQuestion && !safeDeliveryIssue) return null;
+  const safeCardDetailsQuestion = (language === 'es' ? CARD_DETAILS_MATCH : CARD_DETAILS_MATCH_EN).test(text);
+  if (PERSONAL.test(text) && !safeKycStatusQuestion && !safeKycGeneralQuestion && !safeDeliveryIssue && !safeCardDetailsQuestion) return null;
   const highAtmQuestion = (language === 'es' ? KYC_HIGH_ATM_MATCH : KYC_HIGH_ATM_MATCH_EN).test(text) && !KYC_PERSONAL_MATCH.test(text);
   const genericHours = /\b(?:horario|atienden|atencion|en que horario|que dias|cuando hay|persona disponible|hours|business hours|support hours|when are you open|which days|speak with a support agent)\b/.test(text) &&
     !/\b(?:mi|mis|cuenta|caso|error|revision|my|account|case|error|review)\b/.test(text);
@@ -580,7 +624,9 @@ export function matchPublicFaq(content) {
       ? FAQS.find(item => item.id === 'kyc-high-atm')
       : safeKycGeneralQuestion
         ? FAQS.find(item => item.id === 'kyc-basic')
-        : deliveryQuestion
+        : safeCardDetailsQuestion
+          ? FAQS.find(item => item.id === 'card-details')
+          : deliveryQuestion
           ? FAQS.find(item => item.id === 'delivery')
           : countryQuestion
             ? FAQS.find(item => item.id === 'card-countries')
@@ -616,7 +662,7 @@ export function publicFaqKnowledge(content) {
       kb_language: faq.language,
       kb_title: faq.title,
       kb_answer: faq.answer,
-      ...(faq.video ? { kb_video_url: faq.video, kb_video_key: 'Tutorial-solicitar-tarjeta-Dracma.mp4' } : {}),
+      ...(faq.video ? { kb_video_url: faq.video, kb_video_key: faq.video.split('/').pop() } : {}),
       content: [
         ...(source?.questions || []),
         faq.answer
